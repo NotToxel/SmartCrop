@@ -1,0 +1,8 @@
+node_modules/
+dist/
+*.log
+
+.impeccable/hook.cache.json
+.impeccable/
+SmartCrop.html
+SmartCrop-source.zip

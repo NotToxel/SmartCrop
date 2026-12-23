@@ -1,0 +1,1106 @@
+import {
+  useLayoutEffect,
+  useMemo,
+  useState,
+  useEffect,
+  useRef,
+  type ReactNode,
+} from "react";
+import { createRoot } from "react-dom/client";
+import {
+  Pause,
+  Play,
+  CircleHelp,
+  Download,
+  FolderPlus,
+  ImagePlus,
+  Images,
+  ShieldCheck,
+  ChevronDown,
+  X,
+  Check,
+  RotateCcw,
+  Trash2,
+  ChevronLeft,
+  ChevronRight,
+  Expand,
+  FileArchive,
+  FolderDown,
+  Files,
+  LockKeyhole,
+  TriangleAlert,
+} from "lucide-react";
+
+import "./style.css";
+import {
+  defaults,
+  frame,
+  keys,
+  shape,
+  clamp,
+  type Config,
+  type Photo,
+  type Crop,
+} from "./crop";
+import { scan, detector, concurrency, releaseExtraWorkers } from "./scanner";
+import { photo, save, dropped } from "./media";
+import { isImage, accept } from "./convert";
+import { OutputPreview } from "./OutputPreview";
+import { Settings, Select } from "./Settings";
+import lake from "./Lake.jpg";
+import peaks from "./Peaks.jpg";
+import sunset from "./Sunset.jpg";
+import portrait from "./Portrait.jpg";
+import friends from "./Friends.jpg";
+const storage = "smartcrop-v2";
+function load() {
+  try {
+    return {
+      ...defaults,
+      ...JSON.parse(
+        localStorage.getItem(storage) ||
+          localStorage.getItem("smartcrop-v1") ||
+          "{}",
+      ),
+      ...(!localStorage.getItem(storage) ? { route: "Crop both" } : {}),
+    } as Config;
+  } catch {
+    return defaults;
+  }
+}
+const percent = (v: number) => 100 * v + "%";
+function View({
+  t,
+  boxes,
+  shade,
+  edit,
+}: {
+  t: Crop;
+  boxes: boolean;
+  shade: boolean;
+  edit: (changes: Partial<Photo>) => void;
+}) {
+  const { photo: p, key: k } = t;
+  let lastX = t.x,
+    lastY = t.y;
+  function move(x: number, y: number) {
+    x = clamp(x, 1 - t.w);
+    y = clamp(y, 1 - t.h);
+    if (x === lastX && y === lastY) return;
+    lastX = x;
+    lastY = y;
+    const keep = { ...p.keep };
+    delete keep[k];
+    edit({ manual: { ...p.manual, [k]: { x, y } }, keep });
+  }
+  return (
+    <div className="pane">
+      <div className="stage">
+        <div
+          className="view"
+          role="group"
+          tabIndex={0}
+          aria-label={k + " crop, drag or use arrow keys"}
+          style={{
+            aspectRatio: p.w / p.h,
+            width: "min(100cqw, " + (100 * p.w) / p.h + "cqh)",
+          }}
+          onKeyDown={(e) => {
+            if (e.key.startsWith("Arrow")) {
+              e.preventDefault();
+              e.stopPropagation();
+              move(
+                t.x +
+                  (e.key === "ArrowLeft"
+                    ? -0.01
+                    : e.key === "ArrowRight"
+                      ? 0.01
+                      : 0),
+                t.y +
+                  (e.key === "ArrowUp"
+                    ? -0.01
+                    : e.key === "ArrowDown"
+                      ? 0.01
+                      : 0),
+              );
+            }
+          }}
+          onPointerDown={(e) => {
+            if (e.currentTarget.closest("fieldset:disabled")) return;
+            const el = e.currentTarget,
+              r = el.getBoundingClientRect(),
+              sx = e.clientX,
+              sy = e.clientY;
+            el.setPointerCapture(e.pointerId);
+            el.onpointermove = (ev) =>
+              move(
+                t.x + (ev.clientX - sx) / r.width,
+                t.y + (ev.clientY - sy) / r.height,
+              );
+            el.onlostpointercapture = () => {
+              el.onpointermove = null;
+            };
+          }}
+        >
+          <img src={p.src} draggable={false} alt={p.file.name} />
+          <div
+            className={
+              "frame " + (shade ? "shade " : "") + (t.kept ? "" : "skipped")
+            }
+            style={{
+              left: percent(t.x),
+              top: percent(t.y),
+              width: percent(t.w),
+              height: percent(t.h),
+            }}
+          />
+          {boxes &&
+            t.faces.map((f, i) => (
+              <div
+                key={i}
+                className="face"
+                style={{
+                  left: percent(f.x),
+                  top: percent(f.y),
+                  width: percent(f.w),
+                  height: percent(f.h),
+                }}
+              />
+            ))}
+        </div>
+      </div>
+      <div className="row">
+        <strong>{k}</strong>
+        <small>
+          {t.faces.length
+            ? t.fit + "% fit"
+            : p.manual[k]
+              ? "No face"
+              : "Centered"}
+          {p.manual[k] ? " · Edited" : ""}
+        </small>
+        <button
+          className={t.kept ? "keep" : "skip"}
+          title={t.kept ? "Skip crop" : "Keep crop"}
+          onClick={() => edit({ keep: { ...p.keep, [k]: !t.kept } })}
+        >
+          {t.kept ? <Check /> : <X />}
+          {t.kept ? "Kept" : "Skipped"}
+        </button>
+      </div>
+    </div>
+  );
+}
+function Dialog({
+  title,
+  close,
+  children,
+  large = false,
+}: {
+  title: string;
+  close: () => void;
+  children: ReactNode;
+  large?: boolean;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    ref.current?.showModal();
+  }, []);
+  return (
+    <dialog
+      ref={ref}
+      className={large ? "large" : ""}
+      onCancel={close}
+      onClick={(e) => {
+        if (e.target === ref.current) close();
+      }}
+    >
+      <div className="dialogBody">
+        <div className="row">
+          <h2>{title}</h2>
+          <button aria-label="Close" onClick={close}>
+            <X />
+          </button>
+        </div>
+        {children}
+      </div>
+    </dialog>
+  );
+}
+function Gallery<T>({
+  items,
+  render,
+  grid,
+  stacked,
+}: {
+  items: T[];
+  render: (item: T) => ReactNode;
+  grid: React.RefObject<HTMLDivElement | null>;
+  stacked: boolean;
+}) {
+  const [bounds, resize] = useState({ width: 0, height: 0 });
+  const [top, scroll] = useState(0);
+  useLayoutEffect(() => {
+    const el = grid.current!;
+    const measure = () =>
+      resize({ width: el.clientWidth, height: el.clientHeight });
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [grid]);
+  const gap = 16;
+  const columns = Math.max(1, Math.floor((bounds.width + gap) / (340 + gap)));
+  const rowHeight = stacked && bounds.width <= 450 ? 706 : 404;
+  const stride = rowHeight + gap;
+  const count = Math.ceil(items.length / columns);
+  // Keep two rows on either side of the viewport for smooth scrolling.
+  const y = Math.min(top, Math.max(0, count * stride - gap - bounds.height));
+  const first = Math.max(0, Math.floor(y / stride) - 2);
+  const end = Math.min(count, Math.ceil((y + bounds.height) / stride) + 2);
+  return (
+    <div
+      className="grid"
+      ref={grid}
+      onScroll={(e) => scroll(e.currentTarget.scrollTop)}
+    >
+      {count ? (
+        <div
+          className="cards"
+          style={{
+            gridTemplateColumns: "repeat(" + columns + ", minmax(0,1fr))",
+            gridAutoRows: rowHeight,
+            gap,
+            paddingTop: first * stride,
+            paddingBottom: (count - end) * stride,
+          }}
+        >
+          {items.slice(first * columns, end * columns).map(render)}
+        </div>
+      ) : (
+        <p>No photos match these filters.</p>
+      )}
+    </div>
+  );
+}
+function App() {
+  const [c, config] = useState(load),
+    [photos, set] = useState<Photo[]>([]),
+    [issues, report] = useState<string[]>([]);
+  const [busy, status] = useState(""),
+    [paused, pause] = useState(false),
+    [message, tell] = useState(""),
+    [ready, mark] = useState("Starting face detection");
+  const [preview, previewOutput] = useState(false);
+  const [modal, show] = useState(""),
+    [filter, filterBy] = useState("All photos"),
+    [orient, orientBy] = useState("All shapes"),
+    [view, changeView] = useState("Both sizes"),
+    [boxes, box] = useState(true),
+    [shade, dim] = useState(true),
+    [drag, hover] = useState(false);
+  const inputs = useRef<HTMLInputElement>(null),
+    folders = useRef<HTMLInputElement>(null),
+    job = useRef({ stop: false, paused: false, running: false });
+  const task = job.current;
+
+  const grid = useRef<HTMLDivElement>(null);
+  const [progress, progressTo] = useState({ done: 0, total: 0, rate: 0 });
+  const [exporting, exportStatus] = useState("");
+  const cancelExport = useRef(false);
+  const locked = !!exporting;
+  const scanning = !!busy || locked;
+  const canExport = !locked && (!scanning || paused);
+  const removed = useRef(new Set<string>());
+  function scrollToStart() {
+    grid.current?.scrollTo(0, 0);
+  }
+
+  const init = async () => {
+    mark("Starting face detection");
+    try {
+      await detector();
+      mark("Face detection ready");
+    } catch (e) {
+      console.warn(e);
+      mark("Retry face detection");
+    }
+  };
+  useEffect(() => {
+    void init();
+  }, []);
+  useEffect(() => {
+    try {
+      localStorage.setItem(storage, JSON.stringify(c));
+    } catch {}
+  }, [c]);
+  useEffect(() => {
+    if (message) {
+      const timer = setTimeout(() => tell(""), 3800);
+      return () => clearTimeout(timer);
+    }
+  }, [message]);
+  function patch(p: Photo, changes: Partial<Photo>) {
+    set((items) =>
+      items.map((it) => (it.id === p.id ? { ...it, ...changes } : it)),
+    );
+  }
+  function finish() {
+    task.stop = task.paused = task.running = false;
+    pause(false);
+    status("");
+  }
+  async function run(batch: Photo[], cfg = c, deep = false) {
+    if (task.running || !batch.length) return;
+    task.running = true;
+    removed.current.clear();
+    status("Scanning");
+    progressTo({ done: 0, total: batch.length, rate: 0 });
+    let cursor = 0,
+      published = 0,
+      last = 0;
+    const results = new Map<number, Photo>();
+    const start = performance.now();
+    let pausedMS = 0;
+    const rescan = new Set(photos.map((p) => p.id));
+    function flush(force = false) {
+      const now = performance.now();
+      if (!force && last && now - last < 175) return;
+      last = now;
+      const group: Photo[] = [];
+      while (results.has(published)) {
+        const p = results.get(published)!;
+        results.delete(published++);
+        if (removed.current.has(p.id)) {
+          URL.revokeObjectURL(p.src);
+          continue;
+        }
+        group.push(p);
+      }
+      if (group.length) {
+        const updates = new Map(group.map((p) => [p.id, p]));
+        const additions = group.filter((p) => !rescan.has(p.id));
+        for (const p of group) {
+          const old = batch[batchIndex.get(p.id)!];
+          if (old.src && old.src !== p.src) URL.revokeObjectURL(old.src);
+        }
+        set((list) => [
+          ...(updates.size === additions.length
+            ? list
+            : list.map((old) => {
+                const next = updates.get(old.id);
+                return next
+                  ? { ...next, manual: old.manual, keep: old.keep }
+                  : old;
+              })),
+          ...additions,
+        ]);
+      }
+      progressTo({
+        done: published,
+        total: batch.length,
+        rate: (published * 1000) / Math.max(1, now - start - pausedMS),
+      });
+    }
+    const batchIndex = new Map(batch.map((p, i) => [p.id, i]));
+    async function lane(index: number) {
+      while (cursor < batch.length && !task.stop) {
+        if (task.paused) {
+          const before = performance.now();
+          flush(true);
+          while (task.paused && !task.stop)
+            await new Promise((r) => setTimeout(r, 80));
+          if (!index) pausedMS += performance.now() - before;
+          continue;
+        }
+        const i = cursor++,
+          p = batch[i];
+        let next: Photo;
+        try {
+          next = await scan(p, cfg, deep, index);
+        } catch {
+          next = { ...p, error: "Could not process this file." };
+        }
+        results.set(i, next);
+        flush();
+      }
+    }
+    try {
+      await Promise.all(
+        Array.from({ length: Math.min(batch.length, concurrency) }, (_, i) =>
+          lane(i),
+        ),
+      );
+    } finally {
+      flush(true);
+      releaseExtraWorkers();
+      finish();
+    }
+  }
+  function add(files: File[]) {
+    if (task.running || locked) {
+      tell("Finish the current batch first.");
+      return;
+    }
+    const ids = new Set(photos.map((p) => p.id)),
+      batch: Photo[] = [],
+      warnings: string[] = [];
+    for (const f of files) {
+      if (/^(\.|thumbs.db$|desktop.ini$)/i.test(f.name)) continue;
+      if (!isImage(f)) {
+        warnings.push(f.name + " · Unsupported file");
+        continue;
+      }
+      const p = photo(f);
+      if (ids.has(p.id)) {
+        warnings.push(f.name + " · Duplicate");
+        continue;
+      }
+      batch.push(p);
+      ids.add(p.id);
+    }
+    report((old) => old.concat(warnings));
+    if (warnings.length) tell(warnings.length + " files skipped. See issues.");
+    else if (!batch.length) tell("No new photos found.");
+    scrollToStart();
+    filterBy("All photos");
+    orientBy("All shapes");
+    changeView("Both sizes");
+    void run(batch);
+  }
+  async function demo() {
+    const samples = {
+      Portrait: portrait,
+      Lake: lake,
+      Friends: friends,
+      Peaks: peaks,
+      Sunset: sunset,
+    };
+    add(
+      await Promise.all(
+        Object.entries(samples).map(
+          async ([name, data]) =>
+            new File([await (await fetch(data)).blob()], name + ".jpg", {
+              type: "image/jpeg",
+              lastModified: 1,
+            }),
+        ),
+      ),
+    );
+  }
+  function update(changes: Partial<Config>) {
+    const next = { ...c, ...changes };
+    if (task.running && next.range !== c.range) {
+      next.range = c.range;
+      tell("Finish scanning before changing detection mode.");
+    }
+    config(next);
+    if (next.range !== c.range)
+      void run(
+        photos.filter((p) => !p.error),
+        next,
+      );
+  }
+  const rowFor = useMemo(() => {
+    function evaluate(p: Photo) {
+      return {
+        p,
+        crops: keys.flatMap((k) => frame(p, c, k) ?? []),
+        count: p.faces.filter((f) => f.score * 100 >= c.confidence).length,
+      };
+    }
+    const cache = new WeakMap<Photo, ReturnType<typeof evaluate>>();
+    return (p: Photo) => {
+      let row = cache.get(p);
+      if (!row) {
+        row = evaluate(p);
+        cache.set(p, row);
+      }
+      return row;
+    };
+  }, [
+    c.Portrait,
+    c.Landscape,
+    c.confidence,
+    c.weight,
+    c.head,
+    c.margin,
+    c.all,
+    c.route,
+  ]);
+  const rows = useMemo(() => photos.map(rowFor), [photos, rowFor]);
+  const tasks = rows.flatMap((r) => r.crops.filter((t) => t.kept));
+  const problems = rows.filter((r) => r.p.error || r.p.warning);
+  const total = issues.length + problems.length;
+  const [draggingId, setDraggingId] = useState("");
+  const visible = rows.filter(
+    ({ p, count, crops }) =>
+      (orient === "All shapes" || shape(p) === orient) &&
+      (filter === "All photos" ||
+        (filter === "Faces found"
+          ? count
+          : filter === "No face"
+            ? !count && !p.error
+            : filter === "Issues"
+              ? p.error || p.warning
+              : p.id === draggingId ||
+                !crops.length ||
+                crops.some((t) => !t.kept))),
+  );
+  const selected = rows.find((r) => r.p.id === modal);
+  function step(d: number) {
+    const list = visible.filter((r) => !r.p.error);
+    if (list.length)
+      show(
+        list[(list.indexOf(selected!) + d + list.length) % list.length].p.id,
+      );
+  }
+  useEffect(() => {
+    function key(e: KeyboardEvent) {
+      if (selected && !e.defaultPrevented) {
+        if (e.key === "ArrowRight") step(1);
+        if (e.key === "ArrowLeft") step(-1);
+      }
+    }
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  });
+  async function output(mode: string, items = tasks) {
+    if (!canExport) return;
+    close();
+    cancelExport.current = false;
+    exportStatus("Preparing export");
+    try {
+      const ok = await save(items, c, mode, (i) => {
+        exportStatus("Exporting " + i + " of " + items.length);
+        return !cancelExport.current;
+      });
+      tell(
+        ok
+          ? mode === "Folder"
+            ? "Saved to folder"
+            : "Download started"
+          : "Export canceled",
+      );
+    } catch (e) {
+      if ((e as Error).name !== "AbortError")
+        tell("Export failed. " + (e as Error).message);
+    } finally {
+      exportStatus("");
+    }
+  }
+  const close = () => {
+    show("");
+    previewOutput(false);
+  };
+  const buttons = (
+    <>
+      <button
+        className="primary"
+        disabled={scanning}
+        onClick={() => inputs.current?.click()}
+      >
+        <ImagePlus />
+        Add photos
+      </button>
+      <button
+        className="outline"
+        disabled={scanning}
+        onClick={() => folders.current?.click()}
+      >
+        <FolderPlus />
+        Add folder
+      </button>
+    </>
+  );
+  const issueButton = total > 0 && (
+    <button className="issue" onClick={() => show("issues")}>
+      <TriangleAlert />
+      Issues ({total})
+    </button>
+  );
+  function views(r: (typeof rows)[number], big = false) {
+    const { p, crops, count } = r;
+    const shown = crops.filter(
+      (t) => big || view === "Both sizes" || view === t.key,
+    );
+    return (
+      <>
+        <div className="row info">
+          <small>
+            {p.w} × {p.h} · {count} {count === 1 ? "face" : "faces"}
+            {p.converted && " · Converted"}
+          </small>
+          {(Object.keys(p.manual).length > 0 ||
+            Object.keys(p.keep).length > 0) && (
+            <button onClick={() => patch(p, { manual: {}, keep: {} })}>
+              <RotateCcw />
+              Reset
+            </button>
+          )}
+        </div>
+        {big && !!shown.length && (
+          <button className="outline" onClick={() => previewOutput(!preview)}>
+            {preview ? "Adjust crops" : "Preview output"}
+          </button>
+        )}
+        <div className="panes">
+          {shown.map((t) =>
+            big && preview ? (
+              <OutputPreview key={p.id + t.key} crop={t} c={c} />
+            ) : (
+              <View
+                key={t.key}
+                t={t}
+                boxes={boxes}
+                shade={shade}
+                edit={(changes) => patch(p, changes)}
+              />
+            ),
+          )}
+          {!shown.length && (
+            <div className="excluded">
+              <img src={p.src} alt="" />
+              {crops.length ? "Hidden by size filter" : "No matching size"}
+            </div>
+          )}
+        </div>
+      </>
+    );
+  }
+  return (
+    <div
+      className="app"
+      onDragOver={(e) => {
+        e.preventDefault();
+        if (!scanning) hover(true);
+      }}
+      onDragLeave={(e) => {
+        if (!e.relatedTarget) hover(false);
+      }}
+      onDrop={async (e) => {
+        e.preventDefault();
+        hover(false);
+        try {
+          add(await dropped(e.dataTransfer));
+        } catch {
+          tell("Could not read the folder. Try Add folder.");
+        }
+      }}
+    >
+      <header>
+        <div className="brand">
+          <svg viewBox="0 0 40 40" width="37" height="37">
+            <rect width="40" height="40" rx="11" fill="currentColor" />
+            <path
+              d="M12 7v18q0 3 3 3h18M7 12h18q3 0 3 3v18"
+              stroke="white"
+              strokeWidth="3.2"
+              strokeLinecap="round"
+              fill="none"
+            />
+            <circle cx="20" cy="20" r="2.7" fill="white" />
+          </svg>
+          SmartCrop
+        </div>
+        <span className="local">
+          <LockKeyhole size={15} />
+          Processed locally
+        </span>
+        <button className="help" aria-label="Help" onClick={() => show("help")}>
+          <CircleHelp size={20} />
+        </button>
+        <button
+          className="primary export"
+          disabled={!tasks.length || !canExport}
+          onClick={() => show("export")}
+        >
+          <Download />
+          Export{tasks.length ? " (" + tasks.length + ")" : ""}
+          <ChevronDown size={15} />
+        </button>
+      </header>
+      <input
+        hidden
+        multiple
+        type="file"
+        accept={accept}
+        ref={inputs}
+        onChange={(e) => {
+          add(Array.from(e.target.files ?? []));
+          e.target.value = "";
+        }}
+      />
+      <input
+        hidden
+        multiple
+        type="file"
+        {...{ webkitdirectory: "" }}
+        ref={folders}
+        onChange={(e) => {
+          add(Array.from(e.target.files ?? []));
+          e.target.value = "";
+        }}
+      />
+      <main>
+        <div className="toolbar">
+          <h1>
+            Photos <span>{photos.length}</span>
+          </h1>
+          {photos.length ? (
+            <>
+              {buttons}
+              <button
+                title="Clear all"
+                onClick={() => show("clear")}
+                disabled={scanning}
+              >
+                <Trash2 />
+              </button>
+            </>
+          ) : (
+            <button className="sample" disabled={scanning} onClick={demo}>
+              <Images />
+              Try sample photos
+            </button>
+          )}
+        </div>
+        {(scanning || locked) && (
+          <div className="progress">
+            <div className="meter">
+              <div className="meterLine">
+                <strong>{exporting || (paused ? "Paused" : "Scanning")}</strong>
+                {!locked && (
+                  <span>
+                    {progress.done.toLocaleString()} of{" "}
+                    {progress.total.toLocaleString()} photos
+                    {progress.done >= 5 && !paused
+                      ? " · " + progress.rate.toFixed(1) + "/s"
+                      : ""}
+                  </span>
+                )}
+              </div>
+              {!locked && (
+                <progress max={progress.total || 1} value={progress.done} />
+              )}
+            </div>
+            {!locked && (
+              <button
+                className="outline"
+                onClick={() => {
+                  task.paused = !paused;
+                  pause(!paused);
+                }}
+              >
+                {paused ? <Play /> : <Pause />}
+                {paused ? "Resume" : "Pause"}
+              </button>
+            )}
+            <button
+              className="cancel"
+              onClick={() => {
+                if (locked) cancelExport.current = true;
+                else task.stop = true;
+              }}
+            >
+              Cancel
+            </button>
+          </div>
+        )}
+        {!photos.length ? (
+          <div className="drop">
+            <div className="photos" aria-hidden>
+              <img src={sunset} />
+              <img src={lake} />
+              <img src={peaks} />
+            </div>
+            <h2>Drop photos or folders here</h2>
+            <p>Automatically crop around faces in multiple sizes at once.</p>
+            <div className="actions">{buttons}</div>
+            <small>JPG, PNG, HEIC, TIFF, WebP, AVIF and more</small>
+          </div>
+        ) : (
+          <fieldset disabled={locked}>
+            <div className="filters">
+              <Select
+                label="Filter"
+                value={filter}
+                options={[
+                  "All photos",
+                  "Faces found",
+                  "No face",
+                  "Skipped",
+                  "Issues",
+                ]}
+                onChange={(v) => {
+                  filterBy(v);
+                  scrollToStart();
+                }}
+              />
+              <Select
+                label="Orientation"
+                value={orient}
+                options={["All shapes", ...keys, "Square"]}
+                onChange={(v) => {
+                  orientBy(v);
+                  scrollToStart();
+                }}
+              />
+              <Select
+                label="Preview sizes"
+                value={view}
+                options={["Both sizes", ...keys]}
+                onChange={changeView}
+              />
+              <label>
+                <input
+                  type="checkbox"
+                  checked={boxes}
+                  onChange={() => box(!boxes)}
+                />
+                Face boxes
+              </label>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={shade}
+                  onChange={() => dim(!shade)}
+                />
+                Shade
+              </label>
+              <button
+                disabled={scanning}
+                onClick={() => {
+                  const missed = rows
+                    .filter((r) => !r.count && !r.p.error)
+                    .map((r) => r.p);
+                  if (!missed.length) tell("No missed faces to rescan.");
+                  void run(missed, c, true);
+                }}
+              >
+                Retry missed
+              </button>
+            </div>
+            <Gallery
+              grid={grid}
+              items={visible}
+              stacked={
+                view === "Both sizes" && visible.some((r) => r.crops.length > 1)
+              }
+              render={(r) => (
+                <article
+                  key={r.p.id}
+                  onGotPointerCapture={() => setDraggingId(r.p.id)}
+                  onLostPointerCapture={() => setDraggingId("")}
+                >
+                  <div className="row">
+                    <strong>{r.p.file.name}</strong>
+                    {!r.p.error && (
+                      <button title="Open preview" onClick={() => show(r.p.id)}>
+                        <Expand />
+                      </button>
+                    )}
+                    <button
+                      title="Remove"
+                      onClick={() => {
+                        removed.current.add(r.p.id);
+                        URL.revokeObjectURL(r.p.src);
+                        set((list) => list.filter((x) => x !== r.p));
+                      }}
+                    >
+                      <X />
+                    </button>
+                  </div>
+                  {r.p.error ? (
+                    <>
+                      <p>{r.p.error}</p>
+                      <button disabled={scanning} onClick={() => run([r.p])}>
+                        Retry
+                      </button>
+                    </>
+                  ) : (
+                    views(r)
+                  )}
+                </article>
+              )}
+            />
+          </fieldset>
+        )}
+        <footer>
+          <button
+            disabled={!ready.startsWith("Retry") || scanning}
+            onClick={init}
+          >
+            <span className={ready.includes("ready") ? "dot" : "dot warn"} />
+            {ready}
+          </button>
+          {issueButton}
+          <span>
+            {tasks.length} {tasks.length === 1 ? "crop" : "crops"} ready
+          </span>
+        </footer>
+      </main>
+      <fieldset className="sidebar" disabled={locked}>
+        <Settings
+          c={c}
+          update={update}
+          reset={() => {
+            update(defaults);
+            tell("Settings restored");
+          }}
+          resetDrags={() => {
+            set((list) => list.map((p) => ({ ...p, manual: {} })));
+            tell("Manual crops reset");
+          }}
+        />
+      </fieldset>
+      {drag && <div className="overlay">Drop photos or folders here</div>}
+      {modal === "help" && (
+        <Dialog title="Using SmartCrop" close={close}>
+          <p>
+            1. Add photos or drop a folder. SmartCrop looks for faces and
+            centers photos when it finds none.
+          </p>
+          <p>
+            2. Both crops appear for every photo by default. Drag the frame to
+            adjust it. Moving a crop keeps it even below the face fit threshold.
+            Click Kept or Skipped to change the decision.
+          </p>
+          <p>
+            3. Set your file format and watermark in Output. Export includes all
+            kept crops, even when filtered.
+          </p>
+          <p>
+            <ShieldCheck /> Photos stay on this device. Only settings persist
+            after refresh. SmartCrop automatically converts HEIC, TIFF and other
+            supported images when needed. Multi-page and animated files export
+            as stills.
+          </p>
+        </Dialog>
+      )}
+      {modal === "clear" && (
+        <Dialog title="Clear all photos?" close={close}>
+          <p>
+            This removes the batch and manual adjustments. Original files stay
+            untouched.
+          </p>
+          <div className="actions">
+            <button onClick={close}>Cancel</button>
+            <button
+              className="primary"
+              onClick={() => {
+                photos.forEach((p) => URL.revokeObjectURL(p.src));
+                set([]);
+                report([]);
+                close();
+              }}
+            >
+              Clear photos
+            </button>
+          </div>
+        </Dialog>
+      )}
+      {modal === "issues" && (
+        <Dialog title="Import issues" close={close}>
+          {issues.map((s, i) => (
+            <p key={i}>{s}</p>
+          ))}
+          {problems.map(({ p }) => (
+            <p key={p.id}>
+              {p.file.name} · {p.error || p.warning}
+            </p>
+          ))}
+          {!!problems.length && (
+            <button
+              className="outline"
+              disabled={scanning}
+              onClick={() => {
+                close();
+                void run(problems.map((r) => r.p));
+              }}
+            >
+              Retry all
+            </button>
+          )}
+          {!!issues.length && (
+            <button
+              onClick={() => {
+                report([]);
+                close();
+              }}
+            >
+              Dismiss import notices
+            </button>
+          )}
+        </Dialog>
+      )}
+      {modal === "export" && (
+        <Dialog
+          title={
+            "Export " + tasks.length + (tasks.length === 1 ? " crop" : " crops")
+          }
+          close={close}
+        >
+          {tasks.length >= 500 && (
+            <p>
+              For large batches, save to a folder when available. ZIP files are
+              limited to 4 GB.
+            </p>
+          )}
+          <p>
+            {paused ? "Includes completed photos only. " : ""}Includes all kept
+            crops across filters. {c.format} format.
+          </p>
+          <button className="primary" onClick={() => output("ZIP")}>
+            <FileArchive />
+            Download ZIP
+          </button>
+          {"showDirectoryPicker" in window && (
+            <button className="outline" onClick={() => output("Folder")}>
+              <FolderDown />
+              Save to folder
+            </button>
+          )}
+          <button className="outline" onClick={() => output("Files")}>
+            <Files />
+            Download individual files
+          </button>
+          <small>Your browser may ask to allow multiple downloads.</small>
+        </Dialog>
+      )}
+      {selected && (
+        <Dialog large title={selected.p.file.name} close={close}>
+          {views(selected, true)}
+          <div className="row">
+            <button onClick={() => step(-1)}>
+              <ChevronLeft />
+              Previous
+            </button>
+            <button onClick={() => step(1)}>
+              Next
+              <ChevronRight />
+            </button>
+            <button
+              disabled={!canExport || !selected.crops.some((t) => t.kept)}
+              className="primary"
+              onClick={() =>
+                output(
+                  "Files",
+                  selected.crops.filter((t) => t.kept),
+                )
+              }
+            >
+              Download kept
+            </button>
+          </div>
+        </Dialog>
+      )}
+      {message && (
+        <div role="status" className="toast">
+          {message}
+        </div>
+      )}
+    </div>
+  );
+}
+createRoot(document.getElementById("root")!).render(<App />);
