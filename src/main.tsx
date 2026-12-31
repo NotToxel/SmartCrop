@@ -160,10 +160,27 @@ function View({
           }}
         >
           <img src={p.src} draggable={false} alt={p.file.name} />
+          {shade && (
+            <div
+              className="zebra"
+              style={{
+                clipPath:
+                  "polygon(evenodd,0 0,100% 0,100% 100%,0 100%,0 0," +
+                  [
+                    [t.x, t.y],
+                    [t.x + t.w, t.y],
+                    [t.x + t.w, t.y + t.h],
+                    [t.x, t.y + t.h],
+                    [t.x, t.y],
+                  ]
+                    .map(([x, y]) => percent(x) + " " + percent(y))
+                    .join(",") +
+                  ")",
+              }}
+            />
+          )}
           <div
-            className={
-              "frame " + (shade ? "shade " : "") + (t.kept ? "" : "skipped")
-            }
+            className={"frame " + (t.kept ? "" : "skipped")}
             style={{
               left: percent(t.x),
               top: percent(t.y),

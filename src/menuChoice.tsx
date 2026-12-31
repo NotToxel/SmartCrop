@@ -80,7 +80,7 @@ const symbols: Record<string, Entry> = {
 export function menuChoice(label: string, value: string): Choice | undefined {
   if (label === "Font")
     return {
-      icon: <span style={{ fontFamily: value, fontSize: 16 }}>Aa</span>,
+      icon: <Type size={17} />,
     };
   if (label === "Position") {
     const x = value.includes("left") ? 4 : value.includes("right") ? 16 : 10;

@@ -18,6 +18,14 @@ try {
     await preset.click();
     const box = await preset.locator("option").last().boundingBox();
     assert.ok(box.y + box.height < 880);
+    const trigger = await preset.boundingBox(),
+      first = await preset.locator("option").first().boundingBox();
+    assert.ok(
+      Math.min(
+        Math.abs(first.y - trigger.y - trigger.height),
+        Math.abs(box.y + box.height - trigger.y),
+      ) < 22,
+    );
     await p.keyboard.press("Escape");
   }
   await portrait.selectOption("Social post · 4:5");

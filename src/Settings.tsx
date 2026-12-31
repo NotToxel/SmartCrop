@@ -28,14 +28,18 @@ const presets = {
   Portrait: [
     ["Galaxy S24", 1080, 2340],
     ["Galaxy S24+ / Ultra", 1440, 3120],
-    ["Tall 9:16", 2052, 3648],
+    ["4K vertical · 9:16", 2160, 3840],
+    ["Vertical HD · 9:16", 720, 1280],
+    ["Tablet · 10:16", 1600, 2560],
+    ["Print 5 × 7 · 5:7", 1500, 2100],
+    ["Print 8 × 10 · 4:5", 2400, 3000],
     ["Stories & Reels · 9:16", 1080, 1920],
     ["Social post · 4:5", 1080, 1350],
     ["Square · 1:1", 1080, 1080],
-    ["Photo · 2:3", 1200, 1800],
-    ["Portrait · 3:4", 1536, 2048],
-    ["Pin · 2:3", 1000, 1500],
-    ["Phone · 9:19.5", 1170, 2535],
+    ["Print 4 × 6 · 2:3", 1200, 1800],
+    ["Classic portrait · 3:4", 1536, 2048],
+    ["Pinterest pin · 2:3", 1000, 1500],
+    ["Tall wallpaper · 9:19.5", 1170, 2535],
     ["A4 · 300 ppi", 2480, 3508],
   ],
   Landscape: [
@@ -48,6 +52,9 @@ const presets = {
     ["Photo · 3:2", 1800, 1200],
     ["Tablet · 4:3", 2048, 1536],
     ["Laptop · 16:10", 2560, 1600],
+    ["WUXGA · 16:10", 1920, 1200],
+    ["Wide HD · 16:10", 1280, 800],
+    ["Wide UHD · 16:10", 3840, 2400],
     ["Ultrawide", 3440, 1440],
     ["Profile banner · 3:1", 1500, 500],
     ["A4 · 300 ppi", 3508, 2480],
@@ -128,6 +135,18 @@ function previewSize(w: number, h: number): Choice {
     ),
   };
 }
+function placeMenu(e: React.SyntheticEvent<HTMLSelectElement>) {
+  const el = e.currentTarget;
+  if (!el.classList.contains("presetMenu")) return;
+  const rect = el.getBoundingClientRect(),
+    above = rect.top,
+    below = innerHeight - rect.bottom;
+  el.dataset.above = String(above > below);
+  el.style.setProperty(
+    "--space",
+    Math.max(100, Math.max(above, below) - 18) + "px",
+  );
+}
 export function Select({
   label,
   value,
@@ -177,6 +196,9 @@ export function Select({
           )}
           <select
             className={current?.badge ? "presetMenu" : undefined}
+            style={label === "Font" ? { fontFamily: value } : undefined}
+            onPointerDown={placeMenu}
+            onKeyDown={placeMenu}
             {...hint(label)}
             title={current?.detail ?? hint(label).title}
             aria-label={label}
@@ -208,7 +230,11 @@ export function Select({
                       {choice.icon}
                     </span>
                   )}
-                  <span className="optionText" data-detail={choice?.detail}>
+                  <span
+                    className="optionText"
+                    style={label === "Font" ? { fontFamily: s } : undefined}
+                    data-detail={choice?.detail}
+                  >
                     {choice?.title ?? s}
                   </span>
                 </option>
@@ -406,9 +432,13 @@ export function Settings({
                 return o
                   ? {
                       ...previewSize(o[1], o[2]),
-                      title: v
-                        .replace(/ · [\d.]+:[\d.]+$/, "")
-                        .replace("Tall 9:16", "Tall"),
+                      title: v,
+                      ...(/ · (16:10|10:16|9:19.5)$/.test(v)
+                        ? {
+                            badge: v.split(" · ")[1],
+                            detail: o[1] + " × " + o[2] + " px",
+                          }
+                        : {}),
                     }
                   : previewSize(s.w, s.h);
               }}

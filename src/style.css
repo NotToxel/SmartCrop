@@ -608,8 +608,15 @@ article {
   border: 2px solid white;
   pointer-events: none;
 }
-.shade {
-  box-shadow: 0 0 0 100vmax #0a10228a;
+.zebra {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    135deg,
+    #0711288c 0 5px,
+    #07112855 5px 9px
+  );
 }
 .skipped {
   border-color: #ffad59;
@@ -1656,22 +1663,25 @@ main .effectBar strong {
 @supports (appearance: base-select) {
   @media (min-width: 901px) {
     .illustrated select.presetMenu::picker(select) {
-      position: fixed;
-      position-area: none;
-      position-try-fallbacks: none;
-      inset: 0 clamp(20px, 3vw, 64px) 0 auto;
-      margin-block: auto;
-      width: min(630px, calc(100vw - 72px));
-      max-height: calc(100dvh - 48px);
+      position-area: bottom span-left;
+      justify-self: end;
+      position-try-fallbacks: flip-block;
+      margin-block: 5px;
+      width: min(650px, calc(100vw - 80px));
+      max-height: var(--space, 46dvh);
       grid-template-columns: repeat(2, minmax(0, 1fr));
       padding: 10px;
       gap: 4px;
+    }
+    .illustrated select.presetMenu[data-above="true"]::picker(select) {
+      position-area: top span-left;
     }
     .illustrated select.presetMenu:open::picker(select) {
       display: grid;
     }
     .illustrated select.presetMenu option {
-      min-height: 58px;
+      padding: 5px 9px;
+      min-height: 44px;
     }
   }
 }
@@ -2274,5 +2284,19 @@ main .selectionPanel .effectBar small {
   }
   .selectionPanel .selection small {
     font-size: 10px;
+  }
+}
+@supports (appearance: base-select) {
+  @media (min-width: 901px) and (max-height: 790px) {
+    .illustrated select.presetMenu::picker(select) {
+      width: min(840px, calc(100vw - 70px));
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 2px;
+      padding: 6px;
+    }
+    .illustrated select.presetMenu option {
+      padding: 3px 6px;
+      min-height: 38px;
+    }
   }
 }
