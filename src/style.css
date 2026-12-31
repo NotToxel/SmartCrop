@@ -2361,3 +2361,192 @@ main .selectionPanel .effectBar small {
   background: repeating-conic-gradient(#c9d4e3 0 25%, #eef2f7 0 50%) 0 0/16px
     16px;
 }
+.aiAction,
+.exportOptions button.reviewLink {
+  color: var(--blue);
+  background: #eef3ff;
+  border: 0;
+  justify-content: center;
+  padding: 9px;
+  min-height: 34px;
+}
+dialog.large:has(.quickLayout) {
+  width: min(1340px, 96vw);
+  max-height: 96dvh;
+}
+.quickLayout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 312px;
+  gap: 20px;
+}
+.quickCanvas,
+.quickTools {
+  min-width: 0;
+}
+.quickTools {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: #f6f8fc;
+  border-radius: 14px;
+  padding: 14px;
+  overflow: auto;
+  max-height: calc(96dvh - 165px);
+}
+.quickTools h3 {
+  font-size: 14px;
+  margin: 0;
+}
+.quickTools h3:not(:first-child) {
+  border-top: 1px solid var(--line);
+  padding-top: 13px;
+  margin-top: 4px;
+}
+.quickTools svg {
+  width: 16px;
+  height: 16px;
+}
+.quickTools small,
+.scope {
+  font-size: 12px;
+  line-height: 1.45;
+}
+.previewModes,
+.slotTabs,
+.options > div:last-child,
+.customDims {
+  display: flex;
+  gap: 4px;
+}
+.customDims {
+  gap: 9px;
+}
+.customDims .numeric {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+}
+.customDims .num {
+  width: 100%;
+}
+.previewModes,
+.slotTabs,
+.options > div:last-child {
+  border: 1px solid var(--line);
+  padding: 3px;
+  background: white;
+  border-radius: 10px;
+}
+.quickLayout button {
+  font-size: 12px;
+}
+.previewModes button,
+.slotTabs button,
+.options > div:last-child button {
+  flex: 1;
+  padding: 7px 4px;
+}
+.previewModes button {
+  min-height: 37px;
+}
+.previewModes svg {
+  width: 16px;
+  height: 16px;
+}
+.quickLayout button[aria-pressed="true"] {
+  background: #e5edff;
+  color: #194bd2;
+}
+.previewModes button[aria-pressed="true"] {
+  background: var(--blue);
+  color: white;
+}
+.scope {
+  display: block;
+  padding: 10px 0 2px;
+}
+.options .row {
+  font-size: 12px;
+  margin-bottom: 5px;
+}
+.large .quickLayout .stage {
+  height: clamp(220px, calc(88dvh - 300px), 640px);
+}
+.reviewGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(210px, 100%), 1fr));
+  gap: 12px;
+}
+.reviewGrid button {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  background: #f3f6fb;
+  padding: 10px;
+}
+.reviewGrid strong {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.reviewGrid img {
+  width: 100%;
+  height: 180px;
+  object-fit: contain;
+  background: repeating-conic-gradient(#d8dfe9 0 25%, #f5f8ff 0 50%) 0/16px 16px;
+}
+@media (max-width: 1040px) {
+  .quickLayout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .quickTools {
+    max-height: none;
+  }
+  .large .quickLayout .stage {
+    height: 31dvh;
+  }
+  .large .quickLayout .panes {
+    flex-direction: row;
+  }
+  .quickLayout .options button,
+  .quickLayout .slotTabs button {
+    min-height: 40px;
+  }
+}
+@media (max-width: 600px) {
+  .imports .reviewAll {
+    display: none;
+  }
+  .previewModes {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .large .quickLayout .panes {
+    flex-direction: column;
+  }
+  .large .quickLayout .stage {
+    height: 26dvh;
+  }
+  .large .quickLayout .info {
+    height: auto;
+    margin: 8px 0;
+  }
+  .large:has(.quickLayout) .dialogBody > .row:last-child {
+    position: sticky;
+    bottom: 0;
+    background: white;
+    padding: 6px 0;
+    z-index: 2;
+  }
+}
+
+.customDims .num span {
+  white-space: nowrap;
+  flex: none;
+}
+.customDims .num input[type="number"] {
+  min-width: 0;
+  flex: 1;
+}

@@ -45,6 +45,9 @@ const hints: Record<string, string> = {
     "Higher JPEG or WebP quality usually means a larger file. PNG ignores this setting.",
   "Keep photo metadata":
     "Include available EXIF dates, author, copyright, camera and lens names. File creation time is separate.",
+  "Upscale to":
+    "Use the chosen output dimensions or multiply cropped source pixels.",
+  Zoom: "Magnify this crop and drag to reframe it.",
   "Resize engine":
     "Browser is fastest. Pica sharpens edges. AI upscale estimates detail for enlargements.",
   "Remove background":

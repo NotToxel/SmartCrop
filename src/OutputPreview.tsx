@@ -1,13 +1,13 @@
 import { useEffect, useState } from "react";
 import { render, measurements } from "./media";
-import type { Config, Crop } from "./crop";
+import { dimensions, type Config, type Crop } from "./crop";
 
 // Use the export renderer so sizing, compositing, and encoding match the download.
 export function OutputPreview({ crop, c }: { crop: Crop; c: Config }) {
   const [src, set] = useState("");
   const [stats, report] = useState("");
   const [failed, fail] = useState("");
-  const { w, h } = c[crop.key];
+  const { w, h } = dimensions(crop, c);
   useEffect(() => {
     let active = true,
       url = "";
@@ -47,6 +47,8 @@ export function OutputPreview({ crop, c }: { crop: Crop; c: Config }) {
       if (url) URL.revokeObjectURL(url);
     };
   }, [
+    w,
+    h,
     crop.photo.effects,
     crop.photo.file,
     crop.key,

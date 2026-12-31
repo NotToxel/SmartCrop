@@ -60,7 +60,10 @@ try {
   await click("Preview output");
   await p.locator(".finished").waitFor();
   assert.match(await p.locator(".stats").innerText(), /AI upscale/);
-  await p.locator("dialog").getByLabel("Photo resize").selectOption("Pica");
+  await p
+    .locator("dialog")
+    .getByRole("button", { name: "Pica", exact: true })
+    .click();
   await p.locator(".stats").filter({ hasText: "Pica" }).waitFor();
   await p.screenshot({ path: "dist/single.png" });
   await p.keyboard.press("Escape");

@@ -24,7 +24,15 @@ import {
   ArrowLeftRight,
   ShieldCheck,
 } from "lucide-react";
-import { defaults, engines, keys, clamp, type Config, type Key } from "./crop";
+import {
+  targets,
+  defaults,
+  engines,
+  keys,
+  clamp,
+  type Config,
+  type Key,
+} from "./crop";
 const presets = {
   Portrait: [
     ["Galaxy S24", 1080, 2340],
@@ -305,7 +313,7 @@ function NumberField({
     </div>
   );
 }
-function Num(props: NumericProps) {
+export function Num(props: NumericProps) {
   return (
     <div className="numeric">
       <span>{props.label}</span>
@@ -343,7 +351,7 @@ function Toggle({
     />
   );
 }
-function Slider({
+export function Slider({
   label,
   value,
   change,
@@ -715,7 +723,7 @@ export function Settings({
               )}
             </section>
             <section>
-              <h3>Resize engine</h3>
+              <h3>Resize &amp; AI upscale</h3>
               <Select
                 label="Resize engine"
                 options={engines}
@@ -723,12 +731,28 @@ export function Settings({
                 value={c.engine}
                 onChange={(engine) => update({ engine })}
               />
+              {c.engine === "AI upscale" ? (
+                <Select
+                  label="Upscale to"
+                  options={targets}
+                  initial={targets[0]}
+                  value={c.upscale}
+                  onChange={(upscale) => update({ upscale })}
+                />
+              ) : (
+                <button
+                  className="aiAction"
+                  onClick={() => update({ engine: "AI upscale" })}
+                >
+                  Enable AI upscale
+                </button>
+              )}
               <p>
                 {c.engine === "Browser"
                   ? "Canvas resizes photos using your browser’s high-quality smoothing. Fast for batches."
                   : c.engine === "Pica"
                     ? "Magic Kernel Sharp adds edge contrast. Try it for detailed enlargements."
-                    : "Enhance enlargements locally with a 3× model. Output stays at the selected size. Smaller outputs use Browser. Large batches can take longer."}
+                    : "The 3× model fits your chosen resolution or enlarges the cropped source by 2× or 3×. Reductions use Browser."}
               </p>
             </section>
             {block(

@@ -1,5 +1,11 @@
 import { RotateCcw } from "lucide-react";
-import { engines, type Effects, type Photo, type Config } from "./crop";
+import {
+  targets,
+  engines,
+  type Effects,
+  type Photo,
+  type Config,
+} from "./crop";
 import { Select } from "./Settings";
 
 export function PhotoEffects({
@@ -56,6 +62,8 @@ export function PhotoEffects({
             (hiddenCount ? " (" + hiddenCount + " hidden)" : "")}
       </strong>
       {field("engine", "Photo resize", engines, c.engine)}
+      {items.some((p) => (p.effects?.engine ?? c.engine) === "AI upscale") &&
+        field("upscale", "Upscale to", targets, c.upscale)}
       {field(
         "background",
         "Photo background",
@@ -66,7 +74,13 @@ export function PhotoEffects({
         <button
           className="quiet"
           title="Restore batch settings for these photos"
-          onClick={() => apply({ engine: undefined, background: undefined })}
+          onClick={() =>
+            apply({
+              engine: undefined,
+              background: undefined,
+              upscale: undefined,
+            })
+          }
         >
           <RotateCcw size={14} />
           Use batch

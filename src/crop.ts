@@ -14,6 +14,7 @@ export const defaults = {
   quality: 90,
   metadata: false,
   engine: "Browser",
+  upscale: "Chosen resolution",
   removeBackground: false,
   subject: "General",
   boost: false,
@@ -50,19 +51,26 @@ export type Point = { x: number; y: number };
 type Box = Point & { w: number; h: number };
 export type Face = Box & { score: number };
 export const engines = ["Browser", "Pica", "AI upscale"];
-export type Effects = { engine?: string; background?: string };
+export const targets = ["Chosen resolution", "2× crop", "3× crop"];
+export type Effects = {
+  upscale?: string;
+  engine?: string;
+  background?: string;
+};
 export function outputSettings(c: Config, effects?: Effects) {
   if (!effects) return c;
   const { engine, background } = effects;
   return {
     ...c,
     engine: engine ?? c.engine,
+    upscale: effects.upscale ?? c.upscale,
     removeBackground: background ? background !== "Keep" : c.removeBackground,
     subject: background ?? c.subject,
   };
 }
 export type Photo = {
   picked?: boolean;
+  edits?: Partial<Record<Key, { w?: number; h?: number; zoom?: number }>>;
   effects?: Effects;
   file: File;
   converted?: boolean;
@@ -113,9 +121,14 @@ export function frame(photo: Photo, c: Config, key: Key) {
     )
   )
     return;
-  const ratio = ((preset.w / preset.h) * photo.h) / photo.w;
-  const w = Math.min(1, ratio),
-    h = Math.min(1, 1 / ratio);
+  const {
+    w: width = preset.w,
+    h: height = preset.h,
+    zoom = 100,
+  } = photo.edits?.[key] ?? {};
+  const ratio = ((width / height) * photo.h) / photo.w;
+  const w = (Math.min(1, ratio) * 100) / zoom,
+    h = (Math.min(1, 1 / ratio) * 100) / zoom;
   const faces = photo.faces.filter((f) => f.score * 100 >= c.confidence);
   const coverage = (box: Box) =>
     faces.map((f) => (100 * intersection(box, f)) / (f.w * f.h));
@@ -171,6 +184,18 @@ export function frame(photo: Photo, c: Config, key: Key) {
   };
 }
 export type Crop = NonNullable<ReturnType<typeof frame>>;
+export function dimensions(t: Crop, c: Config) {
+  const { engine, upscale } = outputSettings(c, t.photo.effects);
+  const edit = t.photo.edits?.[t.key];
+  if (engine === "AI upscale" && targets.slice(1).includes(upscale)) {
+    const factor = upscale === "2× crop" ? 2 : 3;
+    return {
+      w: Math.max(1, Math.round(t.w * t.photo.w)) * factor,
+      h: Math.max(1, Math.round(t.h * t.photo.h)) * factor,
+    };
+  }
+  return { w: edit?.w ?? c[t.key].w, h: edit?.h ?? c[t.key].h };
+}
 export function formatFor(c: Config, name: string) {
   return c.format === "Original"
     ? /\.png$/i.test(name)
@@ -196,16 +221,21 @@ export const tokens = {
 };
 export function filename(
   c: Config,
-  crop: Pick<Crop, "key"> & {
-    photo: { file: Pick<File, "name" | "lastModified" | "webkitRelativePath"> };
-  },
+  crop:
+    | Crop
+    | (Pick<Crop, "key"> & {
+        photo: {
+          file: Pick<File, "name" | "lastModified" | "webkitRelativePath">;
+        };
+      }),
   index: number,
   ext: string,
   total = 1,
 ) {
   const file = crop.photo.file,
     stem = file.name.replace(/\.[^.]+$/, "");
-  const size = c[crop.key];
+  const size =
+    "w" in crop ? { ...c[crop.key], ...dimensions(crop, c) } : c[crop.key];
   const d = new Date(file.lastModified ?? 0);
   const pad = (n: number) => String(n).padStart(2, "0");
   const values: Record<string, string> = {

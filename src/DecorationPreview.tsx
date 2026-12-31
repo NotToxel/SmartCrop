@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { ChevronLeft, ChevronRight, ChevronDown } from "lucide-react";
-import { keys, type Config, type Crop } from "./crop";
+import { dimensions, keys, type Config, type Crop } from "./crop";
 import { decorate } from "./watermark";
 import lake from "./Lake.jpg";
 
@@ -14,6 +14,7 @@ export function DecorationPreview({ c, tasks }: { c: Config; tasks: Crop[] }) {
   const at = index < count ? index : 0;
   const t = tasks[at],
     key = t?.key ?? sizes[at];
+  const size = t ? dimensions(t, c) : c[key];
   useEffect(() => {
     if (!open || !key) return;
     let current = true;
@@ -23,7 +24,7 @@ export function DecorationPreview({ c, tasks }: { c: Config; tasks: Crop[] }) {
         img.src = t?.photo.src || lake;
         await img.decode();
         if (!current) return;
-        const { w, h } = c[key],
+        const { w, h } = size,
           scale = Math.min(1, 900 / Math.max(w, h));
         const buffer = document.createElement("canvas");
         buffer.width = Math.max(1, Math.round(w * scale));
@@ -94,7 +95,7 @@ export function DecorationPreview({ c, tasks }: { c: Config; tasks: Crop[] }) {
             aria-label="Watermark and border preview"
           />
           <small>
-            {t?.photo.file.name || "Sample"} · {key} · {c[key].w} × {c[key].h}
+            {t?.photo.file.name || "Sample"} · {key} · {size.w} × {size.h}
           </small>
         </>
       )}

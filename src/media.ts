@@ -1,6 +1,6 @@
 import { retain } from "./metadata";
 import pica from "pica";
-import { outputSettings } from "./crop";
+import { dimensions, outputSettings } from "./crop";
 let resizer: ReturnType<typeof pica> | undefined;
 import { enhance } from "./enhance";
 import { decorate } from "./watermark";
@@ -63,6 +63,7 @@ function original(photo: Photo) {
 // A new crop, different file or settings change must never reuse stale pixels.
 type Preview = {
   effects: Photo["effects"];
+  edits: Photo["edits"];
   x: number;
   y: number;
   w: number;
@@ -77,6 +78,7 @@ export function render(t: Crop, c: Config, preview = false) {
   const cached = found?.get(t.key);
   if (
     cached &&
+    cached.edits === t.photo.edits &&
     cached.effects === t.photo.effects &&
     cached.x === t.x &&
     cached.y === t.y &&
@@ -92,7 +94,15 @@ export function render(t: Crop, c: Config, preview = false) {
       activeConfig = c;
     }
     const { x, y, w, h } = t;
-    entries.set(t.key, { x, y, w, h, result, effects: t.photo.effects });
+    entries.set(t.key, {
+      x,
+      y,
+      w,
+      h,
+      result,
+      edits: t.photo.edits,
+      effects: t.photo.effects,
+    });
     result.catch(() => {
       if (entries.get(t.key)?.result === result) entries.delete(t.key);
     });
@@ -109,8 +119,12 @@ async function encode(t: Crop, c: Config) {
   img.src = URL.createObjectURL(await original(t.photo));
   try {
     await img.decode();
-    const { w, h } = c[t.key],
-      ctx = canvas(w, h);
+    const { w, h } = dimensions(t, c);
+    if (w > 16384 || h > 16384 || w * h > 67108864)
+      throw Error(
+        "Output exceeds 64 megapixels or 16,384 px per side. Choose a smaller resolution.",
+      );
+    const ctx = canvas(w, h);
     const format = formatFor(c, t.photo.file.name);
     if (format === "JPEG") {
       ctx.fillStyle = "white";

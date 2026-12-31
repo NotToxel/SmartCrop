@@ -1,3 +1,4 @@
+import { PreviewModes, QuickTools, PreviewAll } from "./QuickEdit";
 import { device } from "./device";
 import { useSelection } from "./useSelection";
 import { PhotoEffects } from "./PhotoEffects";
@@ -42,6 +43,8 @@ import {
 import "./style.css";
 import {
   defaults,
+  dimensions,
+  outputSettings,
   frame,
   keys,
   shape,
@@ -114,7 +117,7 @@ function View({
       <div className="stage">
         <div
           className="view"
-          data-axis={t.w < 1 ? "x" : "y"}
+          data-axis={t.w < 1 && t.h === 1 ? "x" : "y"}
           role="group"
           tabIndex={0}
           aria-label={k + " crop, drag or use arrow keys"}
@@ -376,7 +379,7 @@ function App() {
     [paused, pause] = useState(false),
     [message, tell] = useState(""),
     [ready, mark] = useState("Starting face detection");
-  const [preview, previewOutput] = useState(false);
+  const [preview, previewOutput] = useState(0);
   const [modal, show] = useState(""),
     [filter, filterBy] = useState("All photos"),
     [orient, orientBy] = useState("All shapes"),
@@ -494,6 +497,7 @@ function App() {
                   ? {
                       ...next,
                       manual: old.manual,
+                      edits: old.edits,
                       keep: old.keep,
                       picked: old.picked,
                       effects: old.effects,
@@ -676,12 +680,26 @@ function App() {
         const effects = { ...p.effects, ...changes };
         return {
           ...p,
-          effects: effects.engine || effects.background ? effects : undefined,
+          effects:
+            effects.engine || effects.background || effects.upscale
+              ? effects
+              : undefined,
         };
       }),
     );
   }
   const selected = rows.find((r) => r.p.id === modal);
+  const proof = useMemo(() => {
+    if (!selected || preview === 0 || preview === 3) return c;
+    const effective = outputSettings(c, selected.p.effects);
+    return {
+      ...effective,
+      border: false,
+      watermark: false,
+      engine: preview === 1 ? effective.engine : "Browser",
+      removeBackground: preview === 2 && effective.removeBackground,
+    };
+  }, [c, preview, selected?.p.effects, !!selected]);
   function step(d: number) {
     const list = visible.filter((r) => !r.p.error);
     if (list.length)
@@ -698,6 +716,7 @@ function App() {
       }
       if (
         selected &&
+        !(e.target instanceof HTMLInputElement) &&
         !e.defaultPrevented &&
         !(
           e.target instanceof HTMLSelectElement ||
@@ -769,7 +788,7 @@ function App() {
   }
   const close = () => {
     show("");
-    previewOutput(false);
+    previewOutput(0);
   };
   const buttons = (
     <>
@@ -809,23 +828,31 @@ function App() {
             {p.w} × {p.h} · {count} {count === 1 ? "face" : "faces"}
             {p.converted && " · Converted"}
           </small>
-          {(Object.keys(p.manual).length > 0 ||
+          {(p.edits ||
+            Object.keys(p.manual).length > 0 ||
             Object.keys(p.keep).length > 0) && (
-            <button onClick={() => patch(p, { manual: {}, keep: {} })}>
+            <button
+              onClick={() =>
+                patch(p, { manual: {}, keep: {}, edits: undefined })
+              }
+            >
               <RotateCcw />
               Reset
             </button>
           )}
         </div>
-        {big && !!shown.length && (
-          <button className="outline" onClick={() => previewOutput(!preview)}>
-            {preview ? "Adjust crops" : "Preview output"}
-          </button>
-        )}
         <div className="panes">
           {shown.map((t) =>
             big && preview ? (
-              <OutputPreview key={p.id + t.key} crop={t} c={c} />
+              <OutputPreview
+                key={p.id + t.key}
+                crop={
+                  proof === c
+                    ? t
+                    : { ...t, photo: { ...t.photo, effects: undefined } }
+                }
+                c={proof}
+              />
             ) : (
               <View
                 key={t.key}
@@ -958,6 +985,13 @@ function App() {
           </h1>
           {photos.length ? (
             <div className="imports">
+              <button
+                className="outline reviewAll"
+                disabled={!tasks.length || !canExport}
+                onClick={() => show("review")}
+              >
+                Preview all
+              </button>
               {buttons}
               <button
                 title="Clear all"
@@ -1195,13 +1229,21 @@ function App() {
                         title="Edit photo effects"
                         onClick={() => show(r.p.id)}
                       >
-                        {[r.p.effects.engine, r.p.effects.background]
+                        {[
+                          r.p.effects.engine,
+                          r.p.effects.upscale,
+                          r.p.effects.background,
+                        ]
                           .filter(Boolean)
                           .join(" · ")}
                       </button>
                     )}
                     {!r.p.error && (
-                      <button title="Open preview" onClick={() => show(r.p.id)}>
+                      <button
+                        title="Open preview"
+                        aria-label="Quick edit"
+                        onClick={() => show(r.p.id)}
+                      >
                         <Expand />
                       </button>
                     )}
@@ -1285,7 +1327,9 @@ function App() {
             tell("Settings restored");
           }}
           resetDrags={() => {
-            set((list) => list.map((p) => ({ ...p, manual: {} })));
+            set((list) =>
+              list.map((p) => ({ ...p, manual: {}, edits: undefined })),
+            );
             tell("Manual crops reset");
           }}
         />
@@ -1411,12 +1455,25 @@ function App() {
               {paused ? "Includes completed photos only. " : ""}All kept crops
               across filters · {c.format} format
             </p>
+            <button className="reviewLink" onClick={() => show("review")}>
+              Preview all
+            </button>
             <div className="exportSizes">
               {keys.map(
                 (k) =>
                   tasks.some((t) => t.key === k) && (
                     <span key={k}>
-                      {k} · {c[k].w} × {c[k].h}
+                      {k} ·{" "}
+                      {Array.from(
+                        new Set(
+                          tasks
+                            .filter((t) => t.key === k)
+                            .map((t) => {
+                              const { w, h } = dimensions(t, c);
+                              return w + " × " + h;
+                            }),
+                        ),
+                      ).join(", ")}
                     </span>
                   ),
               )}
@@ -1462,15 +1519,41 @@ function App() {
           </div>
         </Dialog>
       )}
+      {modal === "review" && (
+        <Dialog large title="Preview all" close={close}>
+          <PreviewAll
+            c={c}
+            tasks={tasks}
+            open={(t) => {
+              previewOutput(3);
+              show(t.photo.id);
+            }}
+          />
+        </Dialog>
+      )}
       {selected && (
         <Dialog large title={selected.p.file.name} close={close}>
-          <PhotoEffects
-            single
-            c={c}
-            items={[selected.p]}
-            apply={(changes) => applyEffects([selected.p], changes)}
-          />
-          {views(selected, true)}
+          <div className="quickLayout">
+            <div className="quickCanvas">
+              {!!selected.crops.length && (
+                <PreviewModes
+                  mode={preview}
+                  change={previewOutput}
+                  c={c}
+                  p={selected.p}
+                />
+              )}
+              {views(selected, true)}
+            </div>
+            <QuickTools
+              c={c}
+              p={selected.p}
+              crops={selected.crops}
+              edit={(changes) => patch(selected.p, changes)}
+              apply={(changes) => applyEffects([selected.p], changes)}
+              change={previewOutput}
+            />
+          </div>
           <div className="row">
             <button onClick={() => step(-1)}>
               <ChevronLeft />
