@@ -1,5 +1,5 @@
 import * as ort from "onnxruntime-web/wasm";
-import { unpack } from "./unpack";
+import { inflateModel, unpack } from "./unpack";
 import { clamp, dedupe, type Face } from "./crop";
 
 let model: ort.InferenceSession;
@@ -7,7 +7,7 @@ let model: ort.InferenceSession;
 async function init(parts: string[]) {
   ort.env.wasm.numThreads = 1;
   ort.env.wasm.proxy = false;
-  ort.env.wasm.wasmBinary = unpack(parts[0]);
+  ort.env.wasm.wasmBinary = await inflateModel(parts[0]);
   model = await ort.InferenceSession.create(unpack(parts[1]), {
     executionProviders: ["wasm"],
   });
@@ -89,6 +89,7 @@ self.onmessage = async ({ data }) => {
     surface.height = Math.max(1, Math.round(bitmap.height * scale));
     ctx.imageSmoothingQuality = "medium";
     ctx.drawImage(bitmap, 0, 0, surface.width, surface.height);
+    bitmap.close();
     const thumb = await surface.convertToBlob({
       type: "image/jpeg",
       quality: data.compact ? 0.77 : 0.84,
