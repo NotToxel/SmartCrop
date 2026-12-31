@@ -29,7 +29,11 @@ try {
     await p.keyboard.press("Escape");
   }
   const landscape = menu("Landscape preset");
-  await landscape.selectOption("WUXGA · 16:10");
+  for (const preset of [portrait, landscape])
+    assert.equal(await preset.locator("option").count(), 7);
+  await p.getByRole("button", { name: "More Landscape options" }).click();
+  await p.getByRole("button", { name: /WUXGA/ }).click();
+  assert.equal(await landscape.inputValue(), "WUXGA · 16:10");
   assert.equal(await p.locator(".ratioBadge").last().innerText(), "16:10");
   await portrait.selectOption("Social post · 4:5");
   assert.equal(await p.locator(".ratioBadge").first().innerText(), "4:5");

@@ -69,6 +69,77 @@ const presets = {
     ["A4 · 300 ppi", 3508, 2480],
   ],
 } as const;
+const common: Record<Key, string[]> = {
+  Portrait: [
+    "Stories & Reels · 9:16",
+    "Social post · 4:5",
+    "Square · 1:1",
+    "Classic portrait · 3:4",
+    "Print 4 × 6 · 2:3",
+    "Galaxy S24",
+  ],
+  Landscape: [
+    "Full HD · 1080p",
+    "4K UHD",
+    "QHD · 1440p",
+    "Laptop · 16:10",
+    "Photo · 3:2",
+    "HD thumbnail · 16:9",
+  ],
+};
+function MorePresets({
+  slot,
+  value,
+  choose,
+}: {
+  slot: Key;
+  value: string;
+  choose: (name: string) => void;
+}) {
+  const panel = usePanel();
+  return (
+    <>
+      <button
+        className="morePresets"
+        aria-label={"More " + slot + " options"}
+        {...panel.button}
+      >
+        More options <ChevronDown size={13} />
+      </button>
+      <div
+        {...panel.body}
+        className="floatingPanel extraPresets"
+        role="group"
+        aria-label={slot + " options"}
+      >
+        <div className="row">
+          <strong>More {slot.toLowerCase()} sizes</strong>
+          <button onClick={panel.close}>Close</button>
+        </div>
+        {presets[slot]
+          .filter(([name]) => !common[slot].includes(name))
+          .map(([name, w, h]) => (
+            <button
+              key={name}
+              aria-pressed={value === name}
+              onClick={() => {
+                choose(name);
+                panel.close();
+              }}
+            >
+              {previewSize(w, h).icon}
+              <span>
+                {name}
+                <small>
+                  {w} × {h} px
+                </small>
+              </span>
+            </button>
+          ))}
+      </div>
+    </>
+  );
+}
 function Restore({
   label,
   action,
@@ -162,12 +233,14 @@ export function Select({
   options,
   initial,
   describe,
+  extra,
   onChange,
 }: {
   label: string;
   value: string;
   initial?: string;
   options: string[];
+  extra?: ReactNode;
   describe?: (option: string) => Choice;
   onChange: (s: string) => void;
 }) {
@@ -184,7 +257,7 @@ export function Select({
         "File format",
         "Resize engine",
       ].includes(label) && (
-        <span className="fieldName choiceHeading">
+        <div className="fieldName choiceHeading">
           {label}
           {current?.badge && (
             <span
@@ -194,7 +267,8 @@ export function Select({
               {current.badge}
             </span>
           )}
-        </span>
+          {extra}
+        </div>
       )}
       <div className="selectLine">
         <div className="selectBox">
@@ -421,6 +495,11 @@ export function Settings({
     const s = c[k],
       opts = presets[k],
       names = opts.map((o) => o[0] as string);
+    function choosePreset(name: string) {
+      const o = opts[names.indexOf(name)];
+      if (o) patch({ preset: name, w: o[1], h: o[2] });
+      else patch({ preset: "" });
+    }
     const patch = (v: Partial<typeof s>) => update({ [k]: { ...s, ...v } });
     return (
       <section key={k}>
@@ -446,7 +525,16 @@ export function Settings({
           <>
             <Select
               label={k + " preset"}
-              options={[...names, "Custom"]}
+              options={[
+                ...common[k],
+                ...names.filter(
+                  (n) => n === s.preset && !common[k].includes(n),
+                ),
+                "Custom",
+              ]}
+              extra={
+                <MorePresets slot={k} value={s.preset} choose={choosePreset} />
+              }
               describe={(v) => {
                 const o = opts[names.indexOf(v)];
                 return o
@@ -463,11 +551,7 @@ export function Settings({
                   : previewSize(s.w, s.h);
               }}
               value={names.includes(s.preset) ? s.preset : "Custom"}
-              onChange={(v) => {
-                const o = opts[names.indexOf(v)];
-                if (o) patch({ preset: v, w: o[1], h: o[2] });
-                else patch({ preset: "" });
-              }}
+              onChange={choosePreset}
             />
             <div className="dims">
               <Num
