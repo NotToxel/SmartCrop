@@ -15,6 +15,7 @@ try {
       JSON.stringify({
         Portrait: slot(320, 400),
         Landscape: slot(640, 360),
+        format: "JPEG",
         watermark: true,
         caption: "Test",
         border: true,
@@ -22,14 +23,17 @@ try {
     );
   });
   await page.goto(new URL("../SmartCrop.html", import.meta.url).href);
+  // PNG inputs use the separate encode-only worker even on large exports.
   await page
     .locator("input[type=file]")
     .first()
     .setInputFiles(
       Array.from({ length: 10 }, (_, i) => ({
-        name: "image" + i + ".jpg",
-        mimeType: "image/jpeg",
-        buffer: readFileSync("src/" + ["Lake", "Portrait"][i % 2] + ".jpg"),
+        name: "image" + i + ".png",
+        mimeType: "image/png",
+        buffer: readFileSync(
+          "src/samples/" + ["camera", "astronaut"][i % 2] + ".png",
+        ),
       })),
     );
   await page.locator("article").first().waitFor();

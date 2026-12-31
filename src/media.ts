@@ -214,11 +214,14 @@ async function encode(t: Crop, c: Config, encoder?: JpegEncoder) {
   const start = performance.now();
   const area = region(t, c);
   if (area) {
-    const simple = await browserJpegs({
-      file: t.photo.file,
-      regions: [area],
-      quality: c.quality / 100,
-    }).catch(() => null);
+    const simple = await browserJpegs(
+      {
+        file: t.photo.file,
+        regions: [area],
+        quality: c.quality / 100,
+      },
+      c.watermark || c.border ? c : undefined,
+    ).catch(() => null);
     if (simple) {
       const encoded = simple[0];
       const result = c.metadata
@@ -351,7 +354,7 @@ export async function save(
     return w * h;
   };
   const pool =
-    tasks.length >= 20 && mode !== "Files" && !c.watermark && !c.border
+    tasks.length >= 20 && mode !== "Files"
       ? exportPool(tasks, c, (t) => previewIndex(t, c) >= 0)
       : undefined;
   if (pool) signal.addEventListener("abort", pool.close, { once: true });

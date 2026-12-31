@@ -1,6 +1,45 @@
 import type { Config } from "./crop";
+type DrawingContext =
+  CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
+type Logo = ImageBitmap | HTMLImageElement;
+
+// The UI normalizes imported and background-removed logos to local PNGs.
+// A worker owns one export and one configuration. Reuse the decoded logo
+// across both orientations and all its photos, without retaining past edits.
+const logos = new WeakMap<Config, Promise<Logo>>();
+async function decodeLogo(src: string): Promise<Logo> {
+  if (!src) throw Error("Choose a watermark image in Output.");
+  if (!src.startsWith("data:image/png;base64,"))
+    throw Error("Choose a valid watermark image in Output.");
+  if (typeof createImageBitmap !== "undefined") {
+    try {
+      const blob = await (await fetch(src)).blob();
+      return await createImageBitmap(blob);
+    } catch {
+      // Let the page try its native image element if bitmap decoding fails.
+    }
+  }
+  if (typeof Image === "undefined")
+    throw Error("Watermark decoding unavailable");
+  const image = new Image();
+  image.src = src;
+  await image.decode();
+  return image;
+}
+function loadLogo(c: Config) {
+  let image = logos.get(c);
+  if (!image) {
+    image = decodeLogo(c.logo).catch((error) => {
+      logos.delete(c);
+      throw error;
+    });
+    logos.set(c, image);
+  }
+  return image;
+}
+
 export async function decorate(
-  ctx: CanvasRenderingContext2D,
+  ctx: DrawingContext,
   c: Config,
   w = ctx.canvas.width,
   h = ctx.canvas.height,
@@ -12,21 +51,12 @@ export async function decorate(
     ctx.strokeRect(0, 0, w, h);
   }
 }
-async function watermark(
-  ctx: CanvasRenderingContext2D,
-  c: Config,
-  w: number,
-  h: number,
-) {
+async function watermark(ctx: DrawingContext, c: Config, w: number, h: number) {
   const short = Math.min(w, h),
     scale = short / 1080;
-  const logo = c.markType === "Image" ? new Image() : null;
+  const logo = c.markType === "Image" ? await loadLogo(c) : null;
   const text = c.caption;
-  if (logo) {
-    if (!c.logo) throw Error("Choose a watermark image in Output.");
-    logo.src = c.logo;
-    await logo.decode();
-  } else if (!text.trim()) throw Error("Enter watermark text in Output.");
+  if (!logo && !text.trim()) throw Error("Enter watermark text in Output.");
   ctx.save();
   ctx.globalAlpha = c.opacity / 100;
   ctx.font = "600 " + c.size * scale + "px " + c.font;

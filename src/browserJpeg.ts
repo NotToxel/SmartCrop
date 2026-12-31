@@ -1,3 +1,5 @@
+import { decorate } from "./watermark";
+import type { Config } from "./crop";
 // The preview and worker use the same decode, coordinates and smoothing.
 export type Region = {
   x: number;
@@ -15,7 +17,10 @@ const active = new WeakMap<
   File,
   { image: Promise<ImageBitmap>; users: number }
 >();
-export async function browserJpegs({ file, regions, quality }: JpegJob) {
+export async function browserJpegs(
+  { file, regions, quality }: JpegJob,
+  style?: Config,
+) {
   let entry = active.get(file);
   if (!entry) {
     entry = { image: createImageBitmap(file), users: 0 };
@@ -44,6 +49,7 @@ export async function browserJpegs({ file, regions, quality }: JpegJob) {
           r.width,
           r.height,
         );
+        if (style) await decorate(ctx, style);
         const result = await surface.convertToBlob({
           type: "image/jpeg",
           quality,

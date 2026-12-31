@@ -17,8 +17,6 @@ export function region(t: Crop, c: Config) {
     w * h > 32_000_000 ||
     c.engine !== "Browser" ||
     c.removeBackground ||
-    c.watermark ||
-    c.border ||
     formatFor(c, file.name) !== "JPEG" ||
     typeof OffscreenCanvas === "undefined" ||
     typeof createImageBitmap === "undefined"
@@ -38,7 +36,7 @@ class Lane {
     this.worker?.terminate();
     this.finish?.(null);
   }
-  run(job: JpegJob): Promise<Blob[] | null> {
+  run(job: JpegJob, style?: Config): Promise<Blob[] | null> {
     if (this.disabled) return Promise.resolve(null);
     return new Promise((resolve) => {
       const fail = () => this.close();
@@ -49,6 +47,7 @@ class Lane {
         resolve(value);
       };
       try {
+        const first = !this.worker;
         const worker = (this.worker ??= new ExportWorker());
         worker.onerror = (e) => {
           e.preventDefault();
@@ -56,7 +55,7 @@ class Lane {
         };
         worker.onmessageerror = fail;
         worker.onmessage = ({ data }) => this.finish?.(data);
-        worker.postMessage(job);
+        worker.postMessage(first && style ? { ...job, style } : job);
       } catch {
         fail();
       }
@@ -80,6 +79,16 @@ export function exportPool(
       : memory >= 8 && cores >= 6
         ? 2
         : 1;
+  // Send settings once per worker. A removed background may leave a second,
+  // full-size original logo in the editor that is never needed for drawing.
+  const style =
+    c.border || c.watermark
+      ? {
+          ...c,
+          originalLogo: "",
+          logo: c.watermark && c.markType === "Image" ? c.logo : "",
+        }
+      : undefined;
   const lanes = Array.from({ length: count }, () => new Lane());
   let cursor = 0;
   let closed = false;
@@ -105,7 +114,7 @@ export function exportPool(
         regions: b ? [a, b] : [a],
         quality: c.quality / 100,
       };
-      ready.set(index, { lane, job, result: lane.run(job) });
+      ready.set(index, { lane, job, result: lane.run(job, style) });
       break;
     }
   }
@@ -117,7 +126,8 @@ export function exportPool(
       const { job, lane, result } = item;
       const processed = await result;
       if (closed) return null;
-      const blobs = processed ?? (await browserJpegs(job).catch(() => null));
+      const blobs =
+        processed ?? (await browserJpegs(job, style).catch(() => null));
       if (closed) return null;
       ready.delete(i);
       add(lane);
