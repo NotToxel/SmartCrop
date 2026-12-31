@@ -242,3 +242,37 @@ The final build (`2428188`) also skips empty progress updates when decodes finis
 | Final build | 77% | 100% | 398.52 | 64.98 s | 2,410 MB |
 
 These three subsequent checks on the same 1,000 inputs also matched the original detections and thumbnail byte count. The six earlier passes started with 23–48% whole-machine CPU utilization. In the slowest final check, Chrome averaged about 5.6 CPU cores of work (412.58 CPU seconds divided by 74.24 wall seconds), compared with about eight during the faster queue trials. This is evidence of less CPU time available per second under contention. The preceding second includes browser startup activity and does not measure competing processes in isolation. Workload varied between runs, so the measurements cannot establish a single cause for the original 74-second scan or guarantee a fixed reduction. In the last consecutive pair the gain was 1.89 s (2.8%).
+
+## JPEG export with watermarks and borders (v1.4.0 development)
+
+With v1.3.0, enabling either decoration moved the crop and drawing work back to the page. In `6fab19d`, each worker decodes the original once, draws both sizes with the same decoration code as the preview, then encodes both JPEGs. Each worker receives the style once per export and reuses its decoded logo.
+
+### Matched comparison on 100 originals
+
+Each row compares the same first 100 originals and 200 outputs in offline Chrome 159.0.8154.113. Times start at Download ZIP and end when the download is complete. Scanning and subsequent verification are excluded. The timer column measures the 95th percentile interval of a 50 ms timer on the page during export.
+
+| Watermark with 32 px border | v1.3.0 | v1.4.0 dev | Speedup | Timer p95, old → new | Renderer peak, old → new |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Text | 41.81 s | 9.13 s | 4.58× | 224 → 56 ms | 1,498 → 1,435 MB |
+| Transparent PNG | 39.21 s | 9.11 s | 4.30× | 208 → 54 ms | 1,507 → 1,542 MB |
+
+These are single runs during fixture preparation. Load and timing can vary. Peak renderer working set rose slightly for the logo. ZIPs grew by about 0.7% with the switch to the same offscreen renderer used for plain JPEG exports. The new build does not guarantee byte identity with v1.3.0.
+
+### Full-size validation
+
+The 1,000 Unsplash Lite originals match the ordered input digest above. Each file has a distinct SHA-256 and decoded 64 × 64 thumbnail. Inputs range from 12 to 24 MP (mean 19 MP). Each run uses a fresh offline browser, Browser resizing, JPEG quality 90, portrait 1080 × 2340 and landscape 1920 × 1080. The bottom-right watermark is either text or a 600 × 200 transparent PNG. Both runs include a 32 px border. Face scanning is on, both minimum fit thresholds are zero and metadata is off.
+
+```powershell
+$env:DECORATION = 'text,logo'
+$env:CHECK_POOL = '1'
+node tests/hires.mjs C:/path/to/photos SmartCrop.html 1000 12 24
+```
+
+| Watermark with border | Scan | ZIP export | Crops/s | ZIP size | Timer p95 / max | Renderer peak |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Text | 41.76 s | 104.25 s | 19.18 | 881.1 MB | 59 / 173 ms | 1,553 MB |
+| Transparent PNG | 45.12 s | 101.33 s | 19.74 | 869.6 MB | 59 / 203 ms | 1,584 MB |
+
+Each run completed 1,000 worker jobs with 2,000 JPEG results, four style transfers and no page fallback. The main JavaScript heap after garbage collection was 33 MB in both cases. Renderer peaks are sampled working sets, excluding other Chrome processes. These two full runs measure the development build only.
+
+Across both archives, all 4,000 entries passed CRC, filename, JPEG format and dimension checks. The test also sampled the border at the midpoint of each side and counted watermark-colored pixels in the expected region of each crop. These checks confirm placement and presence at sample points. They do not measure perceptual quality.

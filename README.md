@@ -36,7 +36,7 @@ In **Rename files**, choose a pattern and insert fields at the cursor. Add liter
 
 Export shows progress for the kept crops. For 20 or more crops, the progress window estimates throughput and time remaining after the first few saves. Canceling a ZIP discards it before download. Canceling a folder or individual export leaves previously written files or download requests in place. Check the browser’s Downloads view for transfer status.
 
-For large JPEG exports, choose **Browser** resizing and **Save to folder** where available. This writes each result directly and avoids holding a ZIP until the download starts. Both ZIP and folder exports of at least 20 crops can process multiple JPEGs in the background. SmartCrop chooses one to four workers based on device capacity and handles both sizes together. This path supports JPEG originals up to 32 MP and JPEG outputs up to 5 MP each, with optional metadata. Other formats, larger sizes, borders, watermarks, background removal and other resize engines use the standard renderer.
+For large JPEG exports, choose **Browser** resizing and **Save to folder** where available. This writes each result directly and avoids holding a ZIP until the download starts. Both ZIP and folder exports of at least 20 crops can process multiple JPEGs in the background. SmartCrop chooses one to four workers based on device capacity and handles both sizes together. This path supports JPEG originals up to 32 MP and JPEG outputs up to 5 MP each, including borders, text or image watermarks and optional metadata. Rotated and tiled watermarks work too. Other formats, larger sizes, background removal and other resize engines use the standard renderer.
 
 ## Features
 
@@ -106,6 +106,7 @@ node tests/subjects.mjs # offline samples, framing and phone layout
 node tests/design.mjs # mobile preview, saved naming template and PNG comparison
 node tests/export.mjs # routing, cancellation and simulated folder writes
 node tests/enhance.mjs # offline AI, resize, and watermark checks
+node tests/decorated-export.mjs # compare watermarks and borders across ZIP, folder, fallback and preview
 node tests/jpeg-worker.mjs # compare JPEG encoding with the fallback path
 node tests/scan-order.mjs # first visible photos when decodes finish out of order
 node tests/hires.mjs /path/to/photos # full export with 1,000 distinct JPEGs and Python Pillow
