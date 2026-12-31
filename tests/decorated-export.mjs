@@ -38,6 +38,31 @@ try {
       if (/^https?:/.test(r.url())) errors.push(r.url());
     });
     await page.addInitScript((style) => {
+      window.saved = [];
+      window.showDirectoryPicker = async () => ({
+        getDirectoryHandle: async (folder) => ({
+          getFileHandle: async (name, options) => {
+            if (!options?.create)
+              throw new DOMException("missing", "NotFoundError");
+            let digest;
+            return {
+              createWritable: async () => ({
+                write: async (blob) => {
+                  const bytes = await blob.arrayBuffer();
+                  digest = Array.from(
+                    new Uint8Array(
+                      await crypto.subtle.digest("SHA-256", bytes),
+                    ),
+                    (n) => n.toString(16).padStart(2, "0"),
+                  ).join("");
+                },
+                close: async () =>
+                  window.saved.push([folder + "/" + name, digest]),
+              }),
+            };
+          },
+        }),
+      });
       const slot = (w, h) => ({ enabled: true, w, h, min: 0, preset: "" });
       const logo = document.createElement("canvas");
       logo.width = 100;
@@ -125,6 +150,14 @@ try {
     assert.equal(metrics[0], metrics[1]);
     assert.deepEqual(metrics.slice(2), [10, 10]);
     for (let i = 2; i < 20; i++) assert.equal(normal[i][1], normal[i % 2][1]);
+    await page.locator("button.export").click();
+    await page.getByRole("button", { name: "Save to folder" }).click();
+    await page.getByText(/Saved to folder/).waitFor();
+    assert.deepEqual(
+      await page.evaluate(() => window.saved.slice().sort()),
+      normal.slice().sort(),
+    );
+    assert.equal(await page.evaluate(() => window.results), 20);
     await page.evaluate(() => {
       window.block = true;
     });
@@ -166,7 +199,7 @@ try {
     }
     assert.deepEqual(errors, []);
     console.log(
-      "Passed worker, fallback and preview",
+      "Passed ZIP, folder, fallback and preview",
       JSON.stringify(settings),
     );
     await page.close();
