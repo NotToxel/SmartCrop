@@ -27,6 +27,7 @@ try {
     );
     await page.getByRole("button", { name: "Close" }).click();
     await page.getByRole("button", { name: /Try sample/ }).click();
+    await page.getByRole("button", { name: /Add selected/ }).click();
     const first = page.locator(".pickCorner").first();
     await first.waitFor();
     if (touch) await first.tap();

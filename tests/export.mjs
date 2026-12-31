@@ -34,6 +34,7 @@ try {
     p.getByRole("button", { name, exact: typeof name === "string" });
   const click = async (name) => btn(name).click();
   await click(/Try sample/);
+  await p.getByRole("button", { name: /Add selected/ }).click();
   await p.locator("article").first().waitFor();
   await p.locator(".progress").waitFor({ state: "hidden" });
   await p.getByRole("switch", { name: "Landscape" }).click();

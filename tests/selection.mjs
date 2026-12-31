@@ -9,6 +9,7 @@ try {
   p.setDefaultTimeout(7000);
   await p.goto(new URL("../SmartCrop.html", import.meta.url).href);
   await p.getByRole("button", { name: /Try sample/ }).click();
+  await p.getByRole("button", { name: /Add selected/ }).click();
   await p.locator("article").nth(4).waitFor();
   const box = (i) => p.locator('[data-pick="' + i + '"]');
   const title = (i) => p.locator("article .pick strong").nth(i);

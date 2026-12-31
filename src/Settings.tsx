@@ -389,6 +389,7 @@ export function Slider({
   );
 }
 export function Settings({
+  dirty,
   tasks,
   tab,
   set,
@@ -397,6 +398,7 @@ export function Settings({
   resetDrags,
   reset,
 }: {
+  dirty: boolean;
   tasks: Job[];
   tab: string;
   set: (value: string) => void;
@@ -562,10 +564,22 @@ export function Settings({
     <aside>
       <div className="settings-title">
         <h2>Crop settings</h2>
-        <button className="quiet" onClick={reset}>
-          <RotateCcw size={14} />
-          Reset all
-        </button>
+        {(dirty ||
+          Object.keys(defaults).some((field) => {
+            const key = field as keyof Config;
+            const a = c[key],
+              b = defaults[key];
+            if (typeof b === "object" && typeof a === "object")
+              return Object.entries(b).some(
+                ([k, v]) => Reflect.get(a, k) !== v,
+              );
+            return a !== b;
+          })) && (
+          <button className="quiet" onClick={reset}>
+            <RotateCcw size={14} />
+            Reset all
+          </button>
+        )}
       </div>
       <nav>
         {[

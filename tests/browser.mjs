@@ -24,6 +24,7 @@ try {
   await page.setViewportSize({ width: 1360, height: 880 });
   const click = (name) => page.getByRole("button", { name }).first().click();
   await click("Try sample");
+  await page.getByRole("button", { name: /Add selected/ }).click();
   await page.locator("article").nth(4).waitFor();
   await page.locator(".progress").waitFor({ state: "hidden" });
   console.log((await body()).slice(0, 750));

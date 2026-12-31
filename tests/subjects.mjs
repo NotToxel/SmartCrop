@@ -13,14 +13,16 @@ try {
   const toggle = (name) => p.getByRole("switch", { name, exact: true }).click();
   await click("Framing");
   await toggle("AI subject framing");
-  await click(/Browse all/);
-  assert.equal(await p.locator(".samples img").count(), 15);
+  await click(/Try sample/);
+  assert.equal(await p.locator(".samples img").count(), 20);
   assert.ok(
     await p.locator(".samples img").evaluateAll(async (imgs) => {
       await Promise.all(imgs.map((i) => i.decode()));
       return imgs.every((i) => i.naturalHeight > 0);
     }),
   );
+  await click("Select all");
+  await click("Clear selection");
   for (const name of [/eagle/i, /rocket/i, /peaks/i, /coffee/i])
     await click(name);
   await click(/Add selected/);

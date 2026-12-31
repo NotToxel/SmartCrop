@@ -2630,3 +2630,121 @@ dialog.large:has(.quickLayout) {
     padding-inline: 4px;
   }
 }
+
+dialog.large:has(.samples, .reviewSheet) {
+  width: min(1320px, 96vw);
+  max-height: 94dvh;
+}
+.dialogBody:has(.samples, .reviewSheet) {
+  max-height: 94dvh;
+  gap: 12px;
+}
+.samples,
+.reviewSheet {
+  overflow: auto;
+  overscroll-behavior: contain;
+  min-height: 0;
+}
+.samples.reviewGrid {
+  grid-template-columns: repeat(auto-fit, minmax(min(192px, 100%), 1fr));
+  gap: 8px;
+  padding: 3px;
+}
+.samples.reviewGrid img {
+  height: clamp(96px, 15vh, 165px);
+}
+.samples.reviewGrid button {
+  padding: 5px;
+  font-size: 13px;
+}
+.sampleChoices,
+.sampleActions,
+.sampleActions label,
+.focusBanner {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 13px;
+}
+.sampleChoices button,
+.sampleActions label {
+  min-height: 36px;
+}
+.sampleChoices button[aria-pressed="true"] {
+  background: #e5edff;
+  color: #1845c4;
+}
+.sampleChoices button:last-child,
+.sampleActions button,
+.focusBanner button {
+  margin-left: auto;
+}
+.sampleActions {
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+.focusBanner {
+  border-radius: 9px;
+  background: #e7efff;
+  color: #224fba;
+  padding: 4px 10px;
+  margin: 0 0 8px;
+}
+.focusBanner span {
+  font-size: 12px;
+}
+@media (max-width: 600px) {
+  .samples.reviewGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .sampleActions label,
+  .sampleChoices button,
+  .focusBanner,
+  .focusBanner button {
+    font-size: 11px;
+  }
+  .sampleChoices,
+  .sampleActions,
+  .focusBanner {
+    gap: 4px;
+  }
+  .sampleActions button {
+    flex: none;
+    padding: 0 10px;
+    font-size: 12px;
+  }
+  .focusBanner span {
+    display: none;
+  }
+}
+@media (min-width: 901px) {
+  dialog:has(.guide) {
+    width: min(1170px, 94vw);
+  }
+  .guideBody {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    max-height: 76dvh;
+    gap: 16px 32px;
+  }
+  .guideBody > .environment,
+  .guideBody > p {
+    grid-column: 1/-1;
+  }
+  .guideBody section {
+    border-top: 1px solid var(--line);
+    padding: 12px 0 0;
+    border-radius: 0;
+  }
+  .guideBody p {
+    font-size: 14px;
+  }
+}
+
+@media (min-width: 1050px) {
+  .samples.reviewGrid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  .samples.reviewGrid img {
+    height: clamp(94px, calc((90dvh - 355px) / 4), 165px);
+  }
+}

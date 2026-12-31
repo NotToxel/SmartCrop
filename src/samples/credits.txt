@@ -10,3 +10,10 @@ Eagle — Dayane Machado, CC0
 Grass — CC0 texture, grayscale crop from scikit-image
 Horse — Andreas Preuss, CC0
 Rocket — SpaceX, public domain
+
+Off-centre photographs from Unsplash (https://unsplash.com/license)
+Kingfisher https://images.unsplash.com/photo-1444464666168-49d633b86797
+Pug https://images.unsplash.com/photo-1517849845537-4d257902454a
+Elephant https://images.unsplash.com/photo-1549366021-9f761d450615
+Half Dome https://images.unsplash.com/photo-1472396961693-142e6e269027
+Truck https://images.unsplash.com/photo-1501700493788-fa1a4fc9fe62

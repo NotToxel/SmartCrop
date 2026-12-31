@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Check } from "lucide-react";
+import { Check, ScanSearch } from "lucide-react";
 import portrait from "./Portrait.jpg";
 import lake from "./Lake.jpg";
 import friends from "./Friends.jpg";
@@ -15,7 +15,7 @@ const library = [
   ),
   ...Object.entries(more).map(([path, data]) => [path.split("/").pop()!, data]),
 ];
-export async function sampleFiles(indices = [0, 1, 2, 3, 4]) {
+async function sampleFiles(indices: number[]) {
   return Promise.all(
     indices.map(async (i) => {
       const [name, data] = library[i];
@@ -27,20 +27,48 @@ export async function sampleFiles(indices = [0, 1, 2, 3, 4]) {
 export function Samples({
   add,
   existing,
+  autoFocus,
 }: {
-  add: (files: File[]) => void;
+  autoFocus: boolean;
+  add: (files: File[], ai: boolean) => void;
   existing: File[];
 }) {
-  const [chosen, select] = useState<number[]>([]);
   const available = library
     .map((_, i) => i)
     .filter(
       (i) =>
         !existing.some((f) => f.name === library[i][0] && f.lastModified === 1),
     );
+  const starter = available.filter((i) => i < 5);
+  const examples = available.filter((i) =>
+    /^(Kingfisher|Pug|Truck|Half_Dome|Elephant)\./.test(library[i][0]),
+  );
+  const [chosen, select] = useState(() => starter);
+  const [ai, setAI] = useState(autoFocus);
   return (
     <>
-      <div className="row">
+      <div className="sampleChoices">
+        <button
+          disabled={!starter.length}
+          aria-pressed={!!chosen.length && chosen.join() === starter.join()}
+          onClick={() => {
+            select(starter);
+            setAI(autoFocus);
+          }}
+        >
+          Starter mix
+        </button>
+        <button
+          disabled={!examples.length}
+          aria-pressed={!!chosen.length && chosen.join() === examples.join()}
+          onClick={() => {
+            select(examples);
+            setAI(true);
+          }}
+        >
+          <ScanSearch size={16} />
+          Off-centre subjects
+        </button>
         <button
           onClick={() =>
             select(chosen.length === available.length ? [] : available)
@@ -49,13 +77,6 @@ export function Samples({
           {chosen.length === available.length
             ? "Clear selection"
             : "Select all"}
-        </button>
-        <button
-          className="primary"
-          disabled={!chosen.length}
-          onClick={async () => add(await sampleFiles(chosen))}
-        >
-          Add selected ({chosen.length})
         </button>
       </div>
       <div className="reviewGrid samples">
@@ -74,11 +95,30 @@ export function Samples({
           >
             <img src={url} alt="" />
             <span>
-              {chosen.includes(i) && <Check size={15} />}
+              {!available.includes(i)
+                ? "Added · "
+                : chosen.includes(i) && <Check size={15} />}
               {name.split(".")[0].replaceAll("_", " ")}
             </span>
           </button>
         ))}
+      </div>
+      <div className="sampleActions">
+        <label>
+          <input
+            type="checkbox"
+            checked={ai}
+            onChange={(e) => setAI(e.target.checked)}
+          />
+          AI subject framing for this batch
+        </label>
+        <button
+          className="primary"
+          disabled={!chosen.length}
+          onClick={async () => add(await sampleFiles(chosen), ai)}
+        >
+          Add selected ({chosen.length})
+        </button>
       </div>
     </>
   );

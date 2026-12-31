@@ -1,5 +1,5 @@
 import peaks from "./Peaks.jpg";
-import { Samples, sampleFiles } from "./Samples";
+import { Samples } from "./Samples";
 import { focalPoint } from "./focus";
 import { PreviewModes, QuickTools, PreviewAll } from "./QuickEdit";
 import { device } from "./device";
@@ -624,9 +624,7 @@ function App() {
     changeView("Both sizes");
     void run(batch);
   }
-  async function demo() {
-    add(await sampleFiles());
-  }
+
   function update(changes: Partial<Config>) {
     const next = { ...c, ...changes };
     if (task.running && next.range !== c.range) {
@@ -1033,12 +1031,31 @@ function App() {
               </button>
             </div>
           ) : (
-            <button className="sample" disabled={scanning} onClick={demo}>
+            <button
+              className="sample"
+              disabled={scanning}
+              onClick={() => show("samples")}
+            >
               <Images />
               Try sample photos
             </button>
           )}
         </div>
+        {c.autoFocus && !!photos.length && (
+          <div className="focusBanner" role="status">
+            <ScanFace size={17} />
+            <strong>AI subject framing</strong>
+            <span>
+              {pending ? queue.length + " remaining" : "On · Faces first"}
+            </span>
+            <button
+              disabled={locked}
+              onClick={() => update({ autoFocus: false })}
+            >
+              Turn off
+            </button>
+          </div>
+        )}
         {scanning && !locked && (
           <div className="progress">
             <div className="meter">
@@ -1095,13 +1112,6 @@ function App() {
             <p>Automatically crop around faces in multiple sizes at once.</p>
             <div className="actions">{buttons}</div>
             <small>JPG, PNG, HEIC, TIFF, WebP, AVIF and more</small>
-            <button
-              className="sample"
-              disabled={scanning}
-              onClick={() => show("samples")}
-            >
-              Browse all 15 samples
-            </button>
           </div>
         ) : (
           <fieldset disabled={locked}>
@@ -1358,6 +1368,14 @@ function App() {
       </nav>
       <fieldset ref={settingsPane} className="sidebar" disabled={locked}>
         <Settings
+          dirty={
+            !boxes ||
+            !shade ||
+            filter !== "All photos" ||
+            orient !== "All shapes" ||
+            view !== "Both sizes" ||
+            photos.some((p) => p.effects !== undefined)
+          }
           tasks={tasks}
           tab={tab}
           set={switchPanel}
@@ -1389,7 +1407,9 @@ function App() {
         <Dialog large title="Sample library" close={close}>
           <Samples
             existing={photos.map((p) => p.file)}
-            add={(files) => {
+            autoFocus={c.autoFocus}
+            add={(files, autoFocus) => {
+              update({ autoFocus });
               close();
               add(files);
             }}
