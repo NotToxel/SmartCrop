@@ -76,6 +76,9 @@ const hints: Record<string, string> = {
   "Border color": "Choose the color of the frame.",
   Thickness: "Border width in output pixels.",
   "Rename files": "Apply a naming pattern to each exported crop.",
+  Red: "Red intensity from 0 to 255.",
+  Green: "Green intensity from 0 to 255.",
+  Blue: "Blue intensity from 0 to 255.",
   "Naming pattern":
     "Use ORIGINAL-NAME for the source name and xxx for the sequence number.",
   "Starting number": "The first number used for xxx in this export.",

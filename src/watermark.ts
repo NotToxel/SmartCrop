@@ -1,7 +1,24 @@
 import type { Config } from "./crop";
-export async function watermark(ctx: CanvasRenderingContext2D, c: Config) {
-  const { width: w, height: h } = ctx.canvas,
-    short = Math.min(w, h),
+export async function decorate(
+  ctx: CanvasRenderingContext2D,
+  c: Config,
+  w = ctx.canvas.width,
+  h = ctx.canvas.height,
+) {
+  if (c.watermark) await watermark(ctx, c, w, h);
+  if (c.border) {
+    ctx.strokeStyle = c.color;
+    ctx.lineWidth = c.thickness * 2;
+    ctx.strokeRect(0, 0, w, h);
+  }
+}
+async function watermark(
+  ctx: CanvasRenderingContext2D,
+  c: Config,
+  w: number,
+  h: number,
+) {
+  const short = Math.min(w, h),
     scale = short / 1080;
   const logo = c.markType === "Image" ? new Image() : null;
   const text =
@@ -24,7 +41,7 @@ export async function watermark(ctx: CanvasRenderingContext2D, c: Config) {
   ctx.fillStyle = c.ink;
   if (!logo) {
     ctx.shadowColor = "#0009";
-    ctx.shadowBlur = 5 * scale;
+    ctx.shadowBlur = (5 * scale * ctx.canvas.width) / w;
   }
   const width = logo ? (w * c.logoWidth) / 100 : ctx.measureText(text).width,
     height = logo ? (width * logo.height) / logo.width : c.size * scale * 1.2;

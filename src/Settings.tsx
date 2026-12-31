@@ -1,6 +1,7 @@
+import { DecorationPreview } from "./DecorationPreview";
 import { menuChoice, type Choice } from "./menuChoice";
 import { device } from "./device";
-import { aspectRatio } from "./crop";
+import { aspectRatio, type Crop as Job } from "./crop";
 import { hint } from "./Guide";
 import { useState, type ReactNode } from "react";
 import {
@@ -346,6 +347,7 @@ function Slider({
   );
 }
 export function Settings({
+  tasks,
   tab,
   set,
   c,
@@ -353,6 +355,7 @@ export function Settings({
   resetDrags,
   reset,
 }: {
+  tasks: Job[];
   tab: string;
   set: (value: string) => void;
   c: Config;
@@ -697,6 +700,9 @@ export function Settings({
                 </p>
               </>,
             )}
+            {(c.watermark || c.border) && (
+              <DecorationPreview c={c} tasks={tasks} />
+            )}
             {block(
               "Watermark",
               "watermark",
@@ -830,16 +836,11 @@ export function Settings({
                       value={c.font}
                       onChange={(font) => update({ font })}
                     />
-                    <label>
-                      Text color
-                      <input
-                        type="color"
-                        {...hint("Text color")}
-                        aria-label="Text color"
-                        value={c.ink}
-                        onChange={(e) => update({ ink: e.target.value })}
-                      />
-                    </label>
+                    <Color
+                      label="Text color"
+                      value={c.ink}
+                      change={(ink) => update({ ink })}
+                    />
                     <Slider
                       label="Text size"
                       min={8}
@@ -921,16 +922,11 @@ export function Settings({
               "Border",
               "border",
               <>
-                <label className="fieldName">
-                  Border color
-                  <input
-                    type="color"
-                    {...hint("Border color")}
-                    aria-label="Border color"
-                    value={c.color}
-                    onChange={(e) => update({ color: e.target.value })}
-                  />
-                </label>
+                <Color
+                  label="Border color"
+                  value={c.color}
+                  change={(color) => update({ color })}
+                />
                 <Num
                   label="Thickness"
                   initial={defaults.thickness}
@@ -972,5 +968,101 @@ export function Settings({
         )}
       </div>
     </aside>
+  );
+}
+function Color({
+  label,
+  value,
+  change,
+}: {
+  label: string;
+  value: string;
+  change: (value: string) => void;
+}) {
+  const [open, expand] = useState(false),
+    [draft, write] = useState<string | null>(null);
+  const colors = [
+    "#ffffff",
+    "#e2e8f0",
+    "#64748b",
+    "#182338",
+    "#000000",
+    "#f34e54",
+    "#f59e0b",
+    "#10b981",
+    "#2563eb",
+    "#805ad5",
+  ];
+  const rgb = [1, 3, 5].map((i) => parseInt(value.slice(i, i + 2), 16));
+  return (
+    <div className="colors">
+      <div className="row">
+        <button
+          aria-label={label}
+          aria-expanded={open}
+          {...hint(label)}
+          onClick={() => expand(!open)}
+        >
+          <span style={{ background: value }} />
+          {label}
+          <ChevronDown />
+        </button>
+        <input
+          {...hint(label)}
+          aria-label={label + " hex"}
+          maxLength={7}
+          spellCheck={false}
+          value={draft ?? value}
+          onChange={(e) => {
+            const hex = e.target.value;
+            write(hex);
+            if (/^#?[a-f0-9]{6}$/i.test(hex)) change("#" + hex.slice(-6));
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") e.currentTarget.blur();
+          }}
+          onBlur={() => {
+            if (draft && /^#?[a-f0-9]{3}$/i.test(draft))
+              change("#" + draft.slice(-3).replace(/./g, "$&$&"));
+            write(null);
+          }}
+        />
+      </div>
+      {open && (
+        <>
+          <div className="swatches">
+            {colors.map((v) => (
+              <button
+                aria-label={label + " " + v}
+                key={v}
+                style={{ background: v }}
+                aria-pressed={v === value}
+                onClick={() => change(v)}
+              />
+            ))}
+          </div>
+          {["Red", "Green", "Blue"].map((channel, i) => (
+            <Slider
+              key={channel}
+              label={channel}
+              unit=""
+              value={rgb[i]}
+              initial={255}
+              max={255}
+              change={(n) =>
+                change(
+                  "#" +
+                    rgb
+                      .map((v, j) =>
+                        (i === j ? n : v).toString(16).padStart(2, "0"),
+                      )
+                      .join(""),
+                )
+              }
+            />
+          ))}
+        </>
+      )}
+    </div>
   );
 }

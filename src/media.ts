@@ -2,7 +2,7 @@ import pica from "pica";
 import { outputSettings } from "./crop";
 let resizer: ReturnType<typeof pica> | undefined;
 import { enhance } from "./enhance";
-import { watermark } from "./watermark";
+import { decorate } from "./watermark";
 import { convert } from "./convert";
 import { Zip, ZipPassThrough } from "fflate";
 import { filename, type Photo, type Config, type Crop } from "./crop";
@@ -155,12 +155,7 @@ async function encode(t: Crop, c: Config) {
       ctx.drawImage(bitmap, 0, 0);
       bitmap.close();
     }
-    if (c.watermark) await watermark(ctx, c);
-    if (c.border) {
-      ctx.strokeStyle = c.color;
-      ctx.lineWidth = c.thickness * 2;
-      ctx.strokeRect(0, 0, w, h);
-    }
+    await decorate(ctx, c);
     const result = await blob(
       ctx.canvas,
       "image/" + format.toLowerCase(),

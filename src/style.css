@@ -2033,3 +2033,70 @@ main .selectionPanel .effectBar small {
     width: 30px;
   }
 }
+.proof {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  background: white;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 4px 15px #15265312;
+}
+.proof canvas {
+  width: 100%;
+  height: clamp(106px, 20dvh, 210px);
+  object-fit: contain;
+  background: #eaf0f7;
+  border-radius: 7px;
+}
+.proof > small {
+  display: block;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+  text-align: center;
+  padding: 4px;
+}
+.proof .row button,
+.colors .row button {
+  min-height: 32px;
+  font-weight: 600;
+}
+.proof button[aria-expanded="false"] svg,
+.colors button[aria-expanded="false"] svg {
+  transform: rotate(-90deg);
+}
+.colors .row span,
+.swatches button {
+  width: 26px;
+  height: 26px;
+  border: 1px solid #0002;
+  border-radius: 50%;
+}
+.colors .row input[aria-label] {
+  width: 96px;
+  text-align: center;
+  font-family: monospace;
+}
+.swatches {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  justify-items: center;
+  gap: 9px;
+  margin: 12px 0;
+}
+.swatches button {
+  width: 32px;
+  height: 32px;
+}
+.swatches button[aria-pressed="true"] {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+.colors .slider:nth-of-type(3) input {
+  accent-color: #cf3847;
+}
+.colors .slider:nth-of-type(4) input {
+  accent-color: #008963;
+}

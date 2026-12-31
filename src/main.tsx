@@ -1171,6 +1171,7 @@ function App() {
       </nav>
       <fieldset ref={settingsPane} className="sidebar" disabled={locked}>
         <Settings
+          tasks={tasks}
           tab={tab}
           set={setTab}
           c={c}
