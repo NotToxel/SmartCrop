@@ -16,6 +16,12 @@ The app runs in a recent desktop version of Chrome or Edge. Add photos or a fold
 
 To make a standalone offline build, run `npm run build` and open the generated `SmartCrop.html` in a recent desktop version of Chrome or Edge. It includes the app, face model, image conversion runtime, and font in one file.
 
+## Quick Edit and framing
+
+Choose **Browse all 15 samples** to try different subjects offline. In **Framing**, enable **AI subject framing** to estimate the center of a foreground subject when no face qualifies. This uses the local U²-Net mask, with an image contrast fallback for scenery. It does not identify object categories. Dragging takes priority.
+
+Open a photo with the expand icon. Choose a slot to customize dimensions and zoom. **Resize only** and **Background only** isolate those steps. **Preview output** includes all output effects. **Preview all** renders a contact sheet of kept crops, including ones hidden by filters.
+
 ## Review and export
 
 On a phone, use the bottom tabs to move between Photos, Sizes, Framing and Output. Open **Filters & view** for gallery controls. On desktop, hover over a photo’s upper-left corner to select it. On a touchscreen, tap the corner. If a card says a size is off, use **Edit sizes** to enable the matching slot or choose **Crop both** to use every enabled slot.
@@ -47,7 +53,7 @@ Hover over a photo’s top-left icon or tab to it to reveal its checkbox. On tou
 
 Open one photo or check several photos in the grid. Use **Photo resize** and **Photo background** to override the batch settings for both output sizes. **Use batch** clears those choices. Selection includes hidden checked photos and does not change the export list.
 
-Under **Output**, choose **Browser** for Canvas smoothing, **Pica** for Magic Kernel Sharp resampling, or **AI upscale** for enlargements. The AI model processes overlapping tiles at 3× and fits the result to the requested dimensions. It uses Browser for reductions. Existing Lanczos preferences migrate to Pica. **Remove background** uses U²-Net for General or MediaPipe for People. Choose PNG or WebP for transparency. JPEG fills the background with white. Check fine edges in **Preview output** before exporting a batch.
+Under **Output**, choose **Browser** for Canvas smoothing, **Pica** for Magic Kernel Sharp resampling, or **AI upscale** for enlargements. The AI model processes overlapping tiles at 3× and fits the result to the requested dimensions. Choose **2× crop** or **3× crop** to multiply the rounded source crop dimensions, or **Chosen resolution** to fit the selected target. The model always predicts at 3×. It uses Browser for reductions. Existing Lanczos preferences migrate to Pica. **Remove background** uses U²-Net for General or MediaPipe for People. Choose PNG or WebP for transparency. JPEG fills the background with white. Check fine edges in **Preview output** before exporting a batch.
 
 **Watermark** supports text or a local PNG, JPEG, or WebP logo. Choose a position or repeat the mark across the image. Uploaded logos are reduced to a maximum edge of 2048 pixels and cleared on reload.
 
@@ -59,7 +65,7 @@ See the [resize and cutout measurements](docs/benchmarks.md) for test results an
 
 Photo pixels and crop edits are processed on the device. Settings may be stored in browser local storage. The hosted page must be downloaded from GitHub Pages, and the app uses no analytics or photo upload service.
 
-Face detection can miss faces or identify unrelated objects. Review important results. Very large images and some camera RAW variants may fail or exceed browser memory limits. ZIP exports have a 4 GB format limit, and practical browser limits can be lower. Canvas based exports do not preserve original image metadata.
+Face detection can miss faces or identify unrelated objects. Review important results. Very large images and some camera RAW variants may fail or exceed browser memory limits. ZIP exports have a 4 GB format limit, and practical browser limits can be lower. By default, exports omit original metadata. Enable **Keep photo metadata** under Output to copy available EXIF capture and digitization times, time offsets, camera and lens names, author and copyright into JPEG, PNG and WebP. The original filesystem creation time cannot be set by a normal browser download. GPS, camera serials, thumbnails, orientation and proprietary tags are excluded. Preview output reports whether supported metadata was found.
 
 The deployment workflow builds a static site; it does not run a load test or establish a service level for a particular visitor count. The standalone bundle is intentionally self-contained and is about 21 MB before transfer compression, so first load time depends on the user's connection and device.
 
@@ -77,6 +83,9 @@ Useful commands:
 ```sh
 npm test          # crop geometry and naming tests
 npm run build     # type-check and create dist/index.html plus SmartCrop.html
+node tests/metadata.mjs # EXIF capture time and privacy
+node tests/quick.mjs # zoom, output scales, contact sheet and export
+node tests/subjects.mjs # offline samples, framing and phone layout
 node tests/design.mjs # mobile preview, saved naming template and PNG comparison
 node tests/export.mjs # routing, cancellation and simulated folder writes
 node tests/enhance.mjs # offline AI, resize, and watermark checks
@@ -117,7 +126,7 @@ The workflow also supports manual runs from **Actions → CI and GitHub Pages �
 
 ## Credits and licenses
 
-SmartCrop is distributed under the [Apache License 2.0](Apache-2.0.txt). Third party notices are embedded in the standalone HTML release. The detector uses [YuNet](https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet); image decoding uses [Magick WASM](https://github.com/dlemstra/magick-wasm); inference uses [ONNX Runtime Web](https://github.com/microsoft/onnxruntime). Sample photographs are from Unsplash and are covered by the [Unsplash License](https://unsplash.com/license).
+SmartCrop is distributed under the [Apache License 2.0](Apache-2.0.txt). Third party notices are embedded in the standalone HTML release. The detector uses [YuNet](https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet); image decoding uses [Magick WASM](https://github.com/dlemstra/magick-wasm); inference uses [ONNX Runtime Web](https://github.com/microsoft/onnxruntime). The five starter photographs are from Unsplash and are covered by the [Unsplash License](https://unsplash.com/license). The [additional sample credits](src/samples/credits.txt) identify the ten scikit-image examples.
 
 [Pica](https://github.com/nodeca/pica) provides Magic Kernel Sharp. The bundled Apache 2.0 models include [MediaPipe Selfie Segmentation](https://huggingface.co/onnx-community/mediapipe_selfie_segmentation), [U²-Net small](https://github.com/xuebinqin/U-2-Net) from [rembg](https://github.com/danielgatis/rembg/releases/download/v0.0.0/u2netp.onnx) and [super-resolution-10](https://huggingface.co/onnxmodelzoo/super-resolution-10) from ONNX Model Zoo.
 

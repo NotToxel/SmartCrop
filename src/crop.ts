@@ -5,6 +5,7 @@ export const defaults = {
   Landscape: { enabled: true, preset: "", w: 1920, h: 1080, min: 85 },
   route: "Crop both",
   range: "Auto",
+  autoFocus: false,
   confidence: 60,
   weight: 50,
   all: true,
@@ -69,6 +70,7 @@ export function outputSettings(c: Config, effects?: Effects) {
   };
 }
 export type Photo = {
+  focus?: Point & { label: string };
   picked?: boolean;
   edits?: Partial<Record<Key, { w?: number; h?: number; zoom?: number }>>;
   effects?: Effects;
@@ -136,7 +138,10 @@ export function frame(photo: Photo, c: Config, key: Key) {
     const limit = 1 - length;
     if (!limit) return 0;
     if (photo.manual[key]) return clamp(photo.manual[key]![axis], limit);
-    if (!faces.length) return limit / 2;
+    if (!faces.length)
+      return c.autoFocus && photo.focus
+        ? clamp(photo.focus[axis] - length / 2, limit)
+        : limit / 2;
     let total = 0,
       center = 0,
       lo = 0,
@@ -178,6 +183,7 @@ export function frame(photo: Photo, c: Config, key: Key) {
     ...box,
     faces,
     fit,
+    focus: !faces.length && c.autoFocus ? photo.focus : undefined,
     key,
     photo,
     kept: photo.keep[key] ?? (!!photo.manual[key] || fit >= preset.min),

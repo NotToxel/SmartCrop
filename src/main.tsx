@@ -1,3 +1,6 @@
+import peaks from "./Peaks.jpg";
+import { Samples, sampleFiles } from "./Samples";
+import { focalPoint } from "./focus";
 import { PreviewModes, QuickTools, PreviewAll } from "./QuickEdit";
 import { device } from "./device";
 import { useSelection } from "./useSelection";
@@ -60,10 +63,10 @@ import { isImage, accept } from "./convert";
 import { OutputPreview } from "./OutputPreview";
 import { Settings, Select } from "./Settings";
 import lake from "./Lake.jpg";
-import peaks from "./Peaks.jpg";
+
 import sunset from "./Sunset.jpg";
 import portrait from "./Portrait.jpg";
-import friends from "./Friends.jpg";
+
 const storage = "smartcrop-v2";
 function load() {
   try {
@@ -196,6 +199,12 @@ function View({
               height: percent(t.h),
             }}
           />
+          {t.focus && !p.manual[k] && boxes && t.focus.label !== "Centered" && (
+            <span
+              className="subjectPoint"
+              style={{ left: percent(t.focus.x), top: percent(t.focus.y) }}
+            />
+          )}
           {boxes &&
             t.faces.map((f, i) => (
               <div
@@ -218,7 +227,7 @@ function View({
             ? t.fit + "% fit"
             : p.manual[k]
               ? "No face"
-              : "Centered"}
+              : (t.focus?.label ?? "Centered")}
           {p.manual[k] ? " · Edited" : ""}
         </small>
         <button
@@ -405,7 +414,32 @@ function App() {
   const cancelExport = useRef(false);
   const locked = !!exporting;
   const scanning = !!busy || locked;
-  const canExport = !locked && (!scanning || paused);
+  const queue = c.autoFocus
+    ? photos.filter(
+        (p) =>
+          !p.error &&
+          !p.focus &&
+          p.src &&
+          !p.faces.some((f) => f.score * 100 >= c.confidence),
+      )
+    : [];
+  const pending = queue[0];
+  useEffect(() => {
+    if (!pending) return;
+    let active = true;
+    focalPoint(pending.src)
+      .catch(() => ({ x: 0.5, y: 0.5, label: "Centered" }))
+      .then((focus) => {
+        if (active)
+          set((list) =>
+            list.map((p) => (p.file === pending.file ? { ...p, focus } : p)),
+          );
+      });
+    return () => {
+      active = false;
+    };
+  }, [pending?.src]);
+  const canExport = !pending && !locked && (!scanning || paused);
   const removed = useRef(new Set<string>());
   function scrollToStart() {
     grid.current?.scrollTo(0, 0);
@@ -496,6 +530,7 @@ function App() {
                 return next
                   ? {
                       ...next,
+                      focus: old.focus,
                       manual: old.manual,
                       edits: old.edits,
                       keep: old.keep,
@@ -580,24 +615,7 @@ function App() {
     void run(batch);
   }
   async function demo() {
-    const samples = {
-      Portrait: portrait,
-      Lake: lake,
-      Friends: friends,
-      Peaks: peaks,
-      Sunset: sunset,
-    };
-    add(
-      await Promise.all(
-        Object.entries(samples).map(
-          async ([name, data]) =>
-            new File([await (await fetch(data)).blob()], name + ".jpg", {
-              type: "image/jpeg",
-              lastModified: 1,
-            }),
-        ),
-      ),
-    );
+    add(await sampleFiles());
   }
   function update(changes: Partial<Config>) {
     const next = { ...c, ...changes };
@@ -642,6 +660,7 @@ function App() {
     c.margin,
     c.all,
     c.route,
+    c.autoFocus,
   ]);
   const rows = useMemo(() => photos.map(rowFor), [photos, rowFor]);
   const tasks = rows.flatMap((r) => r.crops.filter((t) => t.kept));
@@ -1064,6 +1083,13 @@ function App() {
             <p>Automatically crop around faces in multiple sizes at once.</p>
             <div className="actions">{buttons}</div>
             <small>JPG, PNG, HEIC, TIFF, WebP, AVIF and more</small>
+            <button
+              className="sample"
+              disabled={scanning}
+              onClick={() => show("samples")}
+            >
+              Browse all 15 samples
+            </button>
           </div>
         ) : (
           <fieldset disabled={locked}>
@@ -1133,6 +1159,14 @@ function App() {
                   Shade
                 </label>
               </div>
+              <button
+                title="Browse sample photos"
+                disabled={scanning}
+                onClick={() => show("samples")}
+              >
+                <Images size={15} />
+                Samples
+              </button>
               <button
                 disabled={scanning}
                 onClick={() => {
@@ -1283,7 +1317,11 @@ function App() {
           </button>
           {issueButton}
           <span>
-            {tasks.length} {tasks.length === 1 ? "crop" : "crops"} ready
+            {pending
+              ? "Finding subjects · " + queue.length + " left"
+              : tasks.length +
+                (tasks.length === 1 ? " crop" : " crops") +
+                " ready"}
           </span>
         </footer>
       </main>
@@ -1335,6 +1373,17 @@ function App() {
         />
       </fieldset>
       {drag && <div className="overlay">Drop photos or folders here</div>}
+      {modal === "samples" && (
+        <Dialog large title="Sample library" close={close}>
+          <Samples
+            existing={photos.map((p) => p.file)}
+            add={(files) => {
+              close();
+              add(files);
+            }}
+          />
+        </Dialog>
+      )}
       {modal === "help" && (
         <Dialog title="Using SmartCrop" close={close}>
           <Guide />

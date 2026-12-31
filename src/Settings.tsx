@@ -632,6 +632,21 @@ export function Settings({
         ) : tab === "Framing" ? (
           <>
             <section>
+              <h3>
+                AI subject framing
+                <Toggle
+                  name="AI subject framing"
+                  on={c.autoFocus}
+                  change={() => update({ autoFocus: !c.autoFocus })}
+                />
+              </h3>
+              <p>
+                When no face is found, look for the main subject or areas of
+                strong contrast. Manual crops take priority. Runs locally and
+                adds processing time.
+              </p>
+            </section>
+            <section>
               <h3>Face detection</h3>
               <Select
                 label="Detection range"

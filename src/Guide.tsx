@@ -4,6 +4,8 @@ const hints: Record<string, string> = {
     "Open a photo to see the actual engine, encoded file size and elapsed render time. This includes queue time and encoding. Unchanged previews reuse the original result.",
   Subject:
     "General isolates a main subject. People uses MediaPipe for portraits.",
+  "AI subject framing":
+    "Use local foreground detection and scene detail when no face is found.",
   "Photo resize": "Override the batch resize engine for these photos only.",
   "Photo background":
     "Keep the original background or remove it with General or People.",

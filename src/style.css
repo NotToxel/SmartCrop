@@ -2550,3 +2550,49 @@ dialog.large:has(.quickLayout) {
   min-width: 0;
   flex: 1;
 }
+.subjectPoint {
+  pointer-events: none;
+  position: absolute;
+  width: 15px;
+  height: 15px;
+  transform: translate(-50%, -50%);
+  border: 2px solid white;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px #163ca3;
+  background: #335fff;
+}
+.samples button {
+  border: 2px solid transparent;
+  text-transform: capitalize;
+}
+.samples button[aria-pressed="true"] {
+  background: #eff4ff;
+  color: #1845c4;
+  border-color: #4777ff;
+}
+.samples button span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.samples button img {
+  height: 126px;
+  object-fit: cover;
+}
+@media (max-width: 600px) {
+  .reviewGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .samples button img {
+    height: 96px;
+  }
+  .large:has(.samples) .dialogBody > .row:nth-child(2) {
+    position: sticky;
+    top: 52px;
+    background: white;
+    padding: 6px 0;
+    z-index: 1;
+  }
+}

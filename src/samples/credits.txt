@@ -1,0 +1,12 @@
+Additional samples from scikit-image 0.24.0
+https://scikit-image.org/docs/stable/api/skimage.data.html
+
+Astronaut and Hubble Deep Field — NASA, public domain
+Camera — Lav Varshney, CC0
+Chelsea — Stefan van der Walt, CC0
+Coffee — Rachel Michetti, CC0
+Coins — Brooklyn Museum Collection, no known copyright restrictions
+Eagle — Dayane Machado, CC0
+Grass — CC0 texture, grayscale crop from scikit-image
+Horse — Andreas Preuss, CC0
+Rocket — SpaceX, public domain
