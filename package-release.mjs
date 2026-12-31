@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 const read = (file) => readFileSync(file, "utf8");
 const notices = [
-  "react",
+  "exifr","react",
   "react-dom",
   "scheduler",
   "lucide-react",

@@ -12,6 +12,7 @@ export const defaults = {
   margin: 6,
   format: "Original",
   quality: 90,
+  metadata: false,
   engine: "Browser",
   removeBackground: false,
   subject: "General",

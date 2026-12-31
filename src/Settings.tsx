@@ -698,6 +698,21 @@ export function Settings({
                   change={(quality) => update({ quality })}
                 />
               )}
+              <h3>
+                Keep photo metadata
+                <Toggle
+                  name="Keep photo metadata"
+                  on={c.metadata}
+                  change={() => update({ metadata: !c.metadata })}
+                />
+              </h3>
+              {c.metadata && (
+                <p>
+                  Copies available EXIF capture time, camera, lens and author
+                  details. Excludes GPS and thumbnails. Check Preview output for
+                  each file.
+                </p>
+              )}
             </section>
             <section>
               <h3>Resize engine</h3>

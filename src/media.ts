@@ -1,3 +1,4 @@
+import { retain } from "./metadata";
 import pica from "pica";
 import { outputSettings } from "./crop";
 let resizer: ReturnType<typeof pica> | undefined;
@@ -98,7 +99,10 @@ export function render(t: Crop, c: Config, preview = false) {
   }
   return result;
 }
-export const measurements = new WeakMap<Blob, { engine: string; ms: number }>();
+export const measurements = new WeakMap<
+  Blob,
+  { engine: string; ms: number; metadata: boolean }
+>();
 async function encode(t: Crop, c: Config) {
   const start = performance.now();
   const img = new Image();
@@ -156,12 +160,16 @@ async function encode(t: Crop, c: Config) {
       bitmap.close();
     }
     await decorate(ctx, c);
-    const result = await blob(
+    const encoded = await blob(
       ctx.canvas,
       "image/" + format.toLowerCase(),
       c.quality / 100,
     );
+    const result = c.metadata
+      ? await retain(t.photo.file, encoded, w, h)
+      : encoded;
     measurements.set(result, {
+      metadata: result !== encoded,
       engine: c.engine === "AI upscale" && !up ? "Browser" : c.engine,
       ms: performance.now() - start,
     });

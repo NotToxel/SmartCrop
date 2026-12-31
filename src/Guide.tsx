@@ -43,6 +43,8 @@ const hints: Record<string, string> = {
     "PNG is lossless. WebP and PNG support transparency. JPEG uses white behind cutouts.",
   Quality:
     "Higher JPEG or WebP quality usually means a larger file. PNG ignores this setting.",
+  "Keep photo metadata":
+    "Include available EXIF dates, author, copyright, camera and lens names. File creation time is separate.",
   "Resize engine":
     "Browser is fastest. Pica sharpens edges. AI upscale estimates detail for enlargements.",
   "Remove background":

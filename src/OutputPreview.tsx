@@ -28,7 +28,12 @@ export function OutputPreview({ crop, c }: { crop: Crop; c: Config }) {
               blob.type.slice(6).toUpperCase(),
               size,
               Math.round(info.ms) + " ms",
-            ].join(" · "),
+            ].join(" · ") +
+              (c.metadata
+                ? info.metadata
+                  ? " · EXIF copied"
+                  : " · No supported EXIF"
+                : ""),
           );
           set(url);
         }
