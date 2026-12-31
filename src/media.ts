@@ -1,3 +1,5 @@
+import { browserJpegs } from "./browserJpeg";
+import { exportPool, region } from "./exportPool";
 import JpegWorker from "./jpeg.worker?worker&inline";
 import { retain } from "./metadata";
 import pica from "pica";
@@ -77,16 +79,15 @@ export function forgetPreviews(file?: File) {
     if (!file || history[i].file === file) history.splice(i, 1);
   if (!file || last?.file === file) last = undefined;
 }
-export function render(
-  t: Crop,
-  c: Config,
-  preview = false,
-  encoder?: JpegEncoder,
-) {
-  const { file, effects } = t.photo;
+function geometryOf(t: Crop, c: Config) {
   const { w, h } = dimensions(t, c);
-  const geometry = [t.x, t.y, t.w, t.h, w, h].join("/");
-  const index = history.findIndex(
+  return [t.x, t.y, t.w, t.h, w, h].join("/");
+}
+function previewIndex(t: Crop, c: Config) {
+  if (!history.length) return -1;
+  const { file, effects } = t.photo;
+  const geometry = geometryOf(t, c);
+  return history.findIndex(
     (v) =>
       v.file === file &&
       v.c === c &&
@@ -94,6 +95,15 @@ export function render(
       v.effects === effects &&
       v.geometry === geometry,
   );
+}
+export function render(
+  t: Crop,
+  c: Config,
+  preview = false,
+  encoder?: JpegEncoder,
+) {
+  const index = previewIndex(t, c);
+  const { file, effects } = t.photo;
   if (index >= 0) {
     const [hit] = history.splice(index, 1);
     history.push(hit);
@@ -101,7 +111,15 @@ export function render(
   }
   const result = encode(t, outputSettings(c, effects), encoder);
   if (preview) {
-    const entry = { file, key: t.key, c, effects, geometry, result, size: 0 };
+    const entry = {
+      file,
+      key: t.key,
+      c,
+      effects,
+      geometry: geometryOf(t, c),
+      result,
+      size: 0,
+    };
     history.push(entry);
     if (history.length > 24) history.shift();
     result.then(
@@ -194,6 +212,26 @@ class JpegEncoder {
 }
 async function encode(t: Crop, c: Config, encoder?: JpegEncoder) {
   const start = performance.now();
+  const area = region(t, c);
+  if (area) {
+    const simple = await browserJpegs({
+      file: t.photo.file,
+      regions: [area],
+      quality: c.quality / 100,
+    }).catch(() => null);
+    if (simple) {
+      const encoded = simple[0];
+      const result = c.metadata
+        ? await retain(t.photo.file, encoded, area.width, area.height)
+        : encoded;
+      measurements.set(result, {
+        metadata: result !== encoded,
+        engine: c.engine,
+        ms: performance.now() - start,
+      });
+      return result;
+    }
+  }
   const img = await decode(t.photo);
   const { w, h } = dimensions(t, c);
   if (w > 16384 || h > 16384 || w * h > 67108864)
@@ -310,6 +348,10 @@ export async function save(
     const { w, h } = dimensions(t, c);
     return w * h;
   };
+  const pool =
+    tasks.length >= 20 && mode !== "Files" && !c.watermark && !c.border
+      ? exportPool(tasks, c, (t) => previewIndex(t, c) >= 0)
+      : undefined;
   const encoder = tasks.length >= 20 ? new JpegEncoder() : undefined;
   try {
     let paired: Blob | undefined;
@@ -319,7 +361,10 @@ export async function save(
         folder = t.key.toLowerCase();
       const cfg = outputSettings(c, t.photo.effects);
       let b: Blob;
-      if (paired) {
+      const fast = paired ? null : await pool?.take(i);
+      if (fast) {
+        [b, paired] = fast;
+      } else if (paired) {
         b = paired;
         paired = undefined;
       } else if (
@@ -379,6 +424,7 @@ export async function save(
     }
     return mode === "ZIP" ? size : bytes;
   } finally {
+    pool?.close();
     encoder?.close();
   }
 }
