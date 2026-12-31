@@ -1,0 +1,67 @@
+# Resize and background removal measurements
+
+Use **Browser** for fast batches. Try **Pica** for detailed enlargements. Compare **AI upscale** on individual pictures when extra detail is worth the wait. Preview output displays the actual engine, encoded size and elapsed time.
+
+## Resize results
+
+| Resize | Engine | Median time | Mean PNG | Mean PSNR |
+| --- | --- | ---: | ---: | ---: |
+| About 3× | Browser | 31 ms | 1,050 kB | 29.48 dB |
+| About 3× | Pica | 63 ms | 1,150 kB | 30.30 dB |
+| About 3× | AI upscale | 818 ms | 1,312 kB | 30.32 dB |
+| Half size | Browser | 37 ms | 376 kB | 38.18 dB |
+| Half size | Pica | 52 ms | 399 kB | 36.09 dB |
+| Half size | AI upscale using Browser | 33 ms | 376 kB | 38.18 dB |
+
+Browser uses Canvas 2D with high-quality smoothing. The underlying sampling algorithm depends on the browser. Pica uses Magic Kernel Sharp 2013, a resampling filter with edge enhancement. AI upscale runs a 3× luminance model on overlapping tiles, preserves interpolated color and alpha, then fits the requested output. For reductions it uses Browser. The model can add textures. On Portrait, Pica scored 40.21 dB and AI scored 39.62 dB.
+
+The [current renderer comparison](comparison.csv) uses the same photos as the [earlier benchmark](measurements.csv). The previous ImageMagick Lanczos path scored 30.14 dB at 132 ms on the enlargement task. It was replaced by Pica. Timings vary between runs and the former path included an intermediate PNG conversion.
+
+The four bundled JPEGs were decoded and encoded as PNG inputs. For the enlargement test, Canvas reduced both dimensions to roughly a third before each engine reconstructed the original dimensions. For the reduction test the reference averages 2 × 2 RGB blocks, cropping any unmatched last row or column. A higher peak signal-to-noise ratio (PSNR) means closer agreement with that particular reference. The reduction reference favors averaging and does not measure perceived sharpness. Compare scores within each task. Each time is the median across photos of three timed renders per photo after one warmup. Sizes use decimal kB.
+
+## People versus General
+
+We compared eight labeled human photos from the GrabCut set at two resolutions in the app. The People option uses the [462 kB MediaPipe selfie model](https://huggingface.co/onnx-community/mediapipe_selfie_segmentation) at 256 × 256. The General option uses 4.6 MB U²-Net small. A third candidate, [PP-HumanSeg](https://github.com/opencv/opencv_zoo/tree/main/models/human_segmentation_pphumanseg), needs 6.2 MB and was tested separately.
+
+| Input | Model | Mean IoU ↑ | Mean edge error ↓ | Median time |
+| --- | --- | ---: | ---: | ---: |
+| Native | General | 77.01% | 8.90% | 1,307 ms |
+| Native | People | 75.61% | 13.10% | 41 ms |
+| 96 px | General | 76.45% | 23.10% | 1,251 ms |
+| 96 px | People | 74.20% | 17.28% | 34 ms |
+
+People was much faster with better low-resolution edge scores, while General retained better mean subject overlap. Treat these as samples. An image can include multiple people but label only one foreground subject. Model initialization adds latency on first use.
+
+The [separate prototype run](alternatives.csv) put PP-HumanSeg at 75.99% native and 70.50% low-resolution overlap. Its 96 px edge error was 22.22%. We left it out of the bundle. That run used a different decode path and ran the models outside the production worker.
+
+## General background removal
+
+The general U²-Net small model runs once at 320 × 320 in ONNX Runtime Web. The mask is scaled to the output. Optional sharpening modifies the model input for crops below 160 pixels on the long side. It leaves the photo colors alone.
+
+| Input | Mean IoU ↑ | Mean edge error ↓ | Median time |
+| --- | ---: | ---: | ---: |
+| Native | 76.97% | 12.07% | 1,198 ms |
+| 96 px long side | 69.45% | 26.29% | 1,107 ms |
+| 96 px with sharpening | 70.87% | 23.33% | 1,133 ms |
+| Faded | 78.49% | 13.66% | 1,173 ms |
+
+These are 30 [GrabCut reference pairs](https://github.com/qq456cvb/GrabCut/tree/ee196cbc43cd6439cfcf03ec8d98fc96f3babda5/GrabCut) tested in four conditions. Each render uses Browser resizing and PNG output at the original dimensions. The 96 px versions preserve aspect ratio. Faded inputs overlay 75% opaque mid-gray at native size to simulate weak contrast. This is a controlled stress test, with limited coverage of fine hair, true high-resolution inputs and transparent subjects.
+
+Mean intersection over union (IoU) compares the overlap of predicted and labeled foreground to their union. Edge error is the mean misclassification rate near labeled boundaries. A pixel counts as near a boundary if the reference label differs five pixels away in any cardinal direction. Both metrics exclude ambiguous gray labels and classify output alpha of 128 or higher as foreground. Each picture has equal weight.
+
+**Check individual results.** On the 96 px inputs, sharpening raised overlap on bool from 5.31% to 63.03% but dropped person4 from 75.95% to 40.39%. Thin scissors reached just 3.44% at native size, while the fuzzy teddy scored 97.84%. This is why sharpening starts off. A trial of color-guided smoothing raised mean native edge error from 12.07% to 12.64%. Contrast stretching lowered mean faded IoU from 78.49% to 74.86%. Neither trial is enabled in the app.
+
+The first cutout includes model startup. Reopening the same preview or exporting the same crop can reuse the encoded image. The benchmark checks object identity for immediate reuse. This skips inference and encoding. Saving and ZIP creation still take time.
+
+## Reproduction
+
+Run with Node 24, the project dependencies and Chrome installed.
+
+```sh
+node tests/benchmark.mjs
+node tests/report.mjs node_modules/.cache/smartcrop/results.json measurements.csv
+```
+
+For the app comparison set PEOPLE_ONLY=1 and MODES=native,96px in the environment before running the benchmark. To rerun the standalone alternatives test use ALTERNATIVES=1 instead. That mode downloads PP-HumanSeg and verifies the model checksum.
+
+The first command downloads public reference images to the local dependency cache. A temporary Vite build runs the app renderer in offline headless Chrome. The recorded run used Chrome 159 on Windows. Timings include decode, processing and PNG encoding. Other local work overlapped some timings, so use them as indicative figures. The [per-photo CSV](measurements.csv) records timings in milliseconds, encoded bytes, PSNR in dB, percentages, cache lookup time, and false positive and false negative pixel counts. The plus sign denotes sharpening.

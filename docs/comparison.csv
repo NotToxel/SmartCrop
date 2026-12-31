@@ -1,0 +1,57 @@
+name,mode,engine,ms,bytes,psnr,iou,edgeError,reuse,fp,fn
+Portrait,3x,Browser,32.5,989606,39.251,,,,,
+Portrait,3x,Pica,84,1085049,40.211,,,,,
+Portrait,3x,AI upscale,1257.5,1434101,39.618,,,,,
+Portrait,half,Browser,43.1,370000,57.519,,,,,
+Portrait,half,Pica,70.9,388606,49.335,,,,,
+Portrait,half,AI upscale,41.8,370000,57.519,,,,,
+Friends,3x,Browser,30.7,1073634,27.919,,,,,
+Friends,3x,Pica,63.3,1157650,29.176,,,,,
+Friends,3x,AI upscale,866.1,1243021,29.602,,,,,
+Friends,half,Browser,37.8,380354,34.988,,,,,
+Friends,half,Pica,51.9,398950,34.181,,,,,
+Friends,half,AI upscale,33.5,380354,34.988,,,,,
+Lake,3x,Browser,27.7,1019348,25.045,,,,,
+Lake,3x,Pica,63,1122838,25.611,,,,,
+Lake,3x,AI upscale,769,1236518,25.796,,,,,
+Lake,half,Browser,33.3,360124,30.273,,,,,
+Lake,half,Pica,48.4,384960,30.612,,,,,
+Lake,half,AI upscale,32.2,360124,30.273,,,,,
+Peaks,3x,Browser,31.2,1118104,25.693,,,,,
+Peaks,3x,Pica,56.7,1233835,26.219,,,,,
+Peaks,3x,AI upscale,747.8,1332236,26.246,,,,,
+Peaks,half,Browser,36.6,395168,29.951,,,,,
+Peaks,half,Pica,51.5,421362,30.227,,,,,
+Peaks,half,AI upscale,29.2,395168,29.951,,,,,
+person1,native,General,1661.2,203724,,99.641,2.553,0,238,36
+person1,native,People,98.1,190992,,98.934,7.082,0,643,176
+person1,96px,General,1626.8,151149,,86.378,20.453,0,301,10118
+person1,96px,People,28.7,143137,,98.979,7.203,0,578,206
+person2,native,General,1538.5,179144,,68.665,17.003,0,20010,17
+person2,native,People,43,169362,,68.934,16.502,0,19640,100
+person2,96px,General,1307.5,144492,,67.749,23.303,0,20883,11
+person2,96px,People,30.6,133429,,68.966,17.372,0,19723,23
+person3,native,General,1386.5,85888,,98.921,3.126,0,161,121
+person3,native,People,35.6,84066,,92.616,12.249,0,710,1260
+person3,96px,General,1332.4,77085,,87.923,20.902,0,808,2426
+person3,96px,People,38.6,68572,,91.53,15.375,0,761,1503
+person4,native,General,1288.8,297203,,50.345,7.748,0,46795,652
+person4,native,People,49.5,282518,,49.167,16.013,0,48370,1003
+person4,96px,General,1167.9,194803,,75.949,31.663,0,933,11018
+person4,96px,People,35.8,198178,,48.732,21.982,0,49405,921
+person5,native,General,1173.6,120452,,53.414,1.536,0,15818,52
+person5,native,People,36.5,100687,,57.704,7.327,0,12885,283
+person5,96px,General,1182.4,97751,,51.142,16.609,0,13720,1899
+person5,96px,People,35.1,80882,,54.164,11.936,0,13570,1014
+person6,native,General,1314.2,152891,,89.5,17.682,0,815,2324
+person6,native,People,36.8,136339,,83.621,19.063,0,5097,501
+person6,96px,General,1143.4,112252,,51.081,42.49,0,800,13817
+person6,96px,People,43,109070,,79.899,28.17,0,6879,349
+person7,native,General,1300.3,70916,,99.646,0.909,0.1,57,8
+person7,native,People,38.8,68220,,97.85,5.062,0,306,94
+person7,96px,General,1216,61400,,94.432,11.465,0,626,428
+person7,96px,People,32.9,55632,,95.992,10.529,0,684,77
+person8,native,General,1229.8,289752,,55.918,20.643,0,47123,232
+person8,native,People,48.3,280987,,56.019,21.512,0,46691,366
+person8,96px,General,1285.3,129535,,96.949,17.914,0,1220,657
+person8,96px,People,33.6,177566,,55.302,25.66,0,46478,1251
