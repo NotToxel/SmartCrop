@@ -1,7 +1,6 @@
 import * as ort from "onnxruntime-web/wasm";
-import { gunzipSync } from "fflate";
-const unpack = (s: string) =>
-  gunzipSync(Uint8Array.from(atob(s), (x) => x.charCodeAt(0)));
+import { unpack } from "./unpack";
+
 const models = new Map<string, ort.InferenceSession>();
 async function infer(
   key: string,

@@ -6,7 +6,7 @@ import {
   ResourceLimits,
   initializeImageMagick,
 } from "@imagemagick/magick-wasm";
-import { gunzipSync } from "fflate";
+import { unpack } from "./unpack";
 
 self.onmessage = async ({
   data,
@@ -19,10 +19,7 @@ self.onmessage = async ({
 }) => {
   try {
     if (data.wasm) {
-      const compressed = Uint8Array.from(atob(data.wasm), (v) =>
-        v.charCodeAt(0),
-      );
-      await initializeImageMagick(gunzipSync(compressed));
+      await initializeImageMagick(unpack(data.wasm));
       ResourceLimits.memory = 768n * 1024n * 1024n;
       ResourceLimits.disk = 0n;
       ResourceLimits.width = 32768n;

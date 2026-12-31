@@ -1,10 +1,9 @@
 import * as ort from "onnxruntime-web/wasm";
-import { gunzipSync } from "fflate";
+import { unpack } from "./unpack";
 import { clamp, dedupe, type Face } from "./crop";
 
 let model: ort.InferenceSession;
-const unpack = (s: string) =>
-  gunzipSync(Uint8Array.from(atob(s), (v) => v.charCodeAt(0)));
+
 async function init(parts: string[]) {
   ort.env.wasm.numThreads = 1;
   ort.env.wasm.proxy = false;
