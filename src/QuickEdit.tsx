@@ -27,6 +27,9 @@ export const modes = [
   "Preview output",
 ];
 export function QuickTools({
+  slot,
+  choose,
+  compact,
   c,
   p,
   crops,
@@ -34,6 +37,9 @@ export function QuickTools({
   apply,
   change,
 }: {
+  slot: string;
+  choose: (slot: string) => void;
+  compact: boolean;
   c: Config;
   p: Photo;
   crops: Crop[];
@@ -43,7 +49,7 @@ export function QuickTools({
   change: (v: number) => void;
 }) {
   const effective = outputSettings(c, p.effects);
-  const [slot, choose] = useState("");
+
   const t = crops.find((crop) => crop.key === slot) ?? crops[0];
   if (!t) return null;
   const key = t.key,
@@ -102,22 +108,24 @@ export function QuickTools({
     <div className="quickTools">
       <h3>
         <CropIcon />
-        Custom crop
+        Custom crop {compact ? " · " + key : ""}
       </h3>
-      <div className="slotTabs">
-        {crops.map((a) => (
-          <button
-            key={a.key}
-            aria-pressed={key === a.key}
-            onClick={() => {
-              choose(a.key);
-              change(0);
-            }}
-          >
-            {a.key}
-          </button>
-        ))}
-      </div>
+      {!compact && (
+        <div className="slotTabs">
+          {crops.map((a) => (
+            <button
+              key={a.key}
+              aria-pressed={key === a.key}
+              onClick={() => {
+                choose(a.key);
+                change(0);
+              }}
+            >
+              {a.key}
+            </button>
+          ))}
+        </div>
+      )}
       <div className="customDims">
         {(["w", "h"] as const).map((k) => (
           <Num

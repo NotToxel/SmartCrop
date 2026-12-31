@@ -388,6 +388,16 @@ function App() {
     [paused, pause] = useState(false),
     [message, tell] = useState(""),
     [ready, mark] = useState("Starting face detection");
+  const [slot, choose] = useState("");
+  const [compact, resizeEditor] = useState(
+    () => matchMedia("(max-width:600px)").matches,
+  );
+  useEffect(() => {
+    const query = matchMedia("(max-width:600px)");
+    const resize = () => resizeEditor(query.matches);
+    query.addEventListener("change", resize);
+    return () => query.removeEventListener("change", resize);
+  }, []);
   const [preview, previewOutput] = useState(0);
   const [modal, show] = useState(""),
     [filter, filterBy] = useState("All photos"),
@@ -807,6 +817,7 @@ function App() {
   }
   const close = () => {
     show("");
+    choose("");
     previewOutput(0);
   };
   const buttons = (
@@ -837,9 +848,10 @@ function App() {
   );
   function views(r: (typeof rows)[number], big = false) {
     const { p, crops, count } = r;
-    const shown = crops.filter(
-      (t) => big || view === "Both sizes" || view === t.key,
-    );
+    const shown =
+      big && compact && crops.length
+        ? [crops.find((t) => t.key === slot) ?? crops[0]]
+        : crops.filter((t) => big || view === "Both sizes" || view === t.key);
     return (
       <>
         <div className="row info">
@@ -1574,6 +1586,7 @@ function App() {
             c={c}
             tasks={tasks}
             open={(t) => {
+              choose(t.key);
               previewOutput(3);
               show(t.photo.id);
             }}
@@ -1592,9 +1605,31 @@ function App() {
                   p={selected.p}
                 />
               )}
+              {compact && selected.crops.length > 1 && (
+                <div className="slotTabs">
+                  {selected.crops.map((t) => (
+                    <button
+                      key={t.key}
+                      aria-pressed={
+                        t.key ===
+                        (
+                          selected.crops.find((a) => a.key === slot) ??
+                          selected.crops[0]
+                        ).key
+                      }
+                      onClick={() => choose(t.key)}
+                    >
+                      {t.key}
+                    </button>
+                  ))}
+                </div>
+              )}
               {views(selected, true)}
             </div>
             <QuickTools
+              slot={slot}
+              choose={choose}
+              compact={compact}
               c={c}
               p={selected.p}
               crops={selected.crops}

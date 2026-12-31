@@ -83,6 +83,7 @@ Useful commands:
 ```sh
 npm test          # crop geometry and naming tests
 npm run build     # type-check and create dist/index.html plus SmartCrop.html
+node tests/watermark.mjs # logo cutout, color wheel and manual placement
 node tests/metadata.mjs # EXIF capture time and privacy
 node tests/quick.mjs # zoom, output scales, contact sheet and export
 node tests/subjects.mjs # offline samples, framing and phone layout

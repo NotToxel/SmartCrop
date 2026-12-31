@@ -41,6 +41,13 @@ try {
   await click("Photos");
   await p.locator("[title='Open preview']").first().click();
   const dialog = p.locator("dialog");
+  assert.equal(await dialog.locator(".view").count(), 1);
+  await dialog.getByRole("button", { name: "Landscape", exact: true }).click();
+  assert.match(
+    await dialog.locator(".view").getAttribute("aria-label"),
+    /Landscape/,
+  );
+  await dialog.getByRole("button", { name: "Portrait", exact: true }).click();
   await p.waitForTimeout(250);
   await p.screenshot({ path: "dist/phone-edit.png" });
   assert.ok(await dialog.evaluate((e) => e.scrollWidth <= e.clientWidth));

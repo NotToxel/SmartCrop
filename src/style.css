@@ -2596,3 +2596,37 @@ dialog.large:has(.quickLayout) {
     z-index: 1;
   }
 }
+@media (max-width: 600px) {
+  .quickCanvas .slotTabs {
+    margin: 8px 0;
+  }
+  .quickLayout .slotTabs button {
+    min-height: 32px;
+  }
+  .quickLayout .previewModes button {
+    min-height: 32px;
+  }
+  .quickLayout .scope {
+    font-size: 11px;
+    padding-top: 6px;
+  }
+  .quickLayout .customDims input {
+    font-size: 16px;
+  }
+  .quickLayout .quickTools {
+    padding: 11px;
+  }
+  .large:has(.quickLayout) .dialogBody {
+    padding-inline: 12px;
+  }
+  .large:has(.quickLayout) .dialogBody > .row:last-child {
+    flex-wrap: nowrap;
+    gap: 3px;
+  }
+  .large:has(.quickLayout) .dialogBody > .row:last-child button {
+    font-size: 11px;
+    gap: 1px;
+    white-space: nowrap;
+    padding-inline: 4px;
+  }
+}

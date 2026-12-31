@@ -115,6 +115,10 @@ const topics = [
     "In Output, turn on Watermark or Border for a live design preview. Cycle through kept crops with the arrows. Check Preview output for the final resize and background. For custom filenames, turn on Rename files, select text in the pattern, then insert a field. Save a template to reuse it in this browser.",
   ],
   [
+    "Quick Edit and previews",
+    "Use the expand icon on a photo. Select a size to change its width, height and zoom. Resize only and Background only isolate a step. Preview output includes all effects. Export → Preview all renders every kept crop. In Framing, AI subject framing looks for foreground subjects and high contrast when no face qualifies.",
+  ],
+  [
     "Select a range",
     device.touch
       ? "Tap the top-left corner of a photo to select it. Tap more corners to change several photos together. Tap Deselect all to finish."
@@ -134,11 +138,11 @@ const topics = [
   ],
   [
     "Resize and remove backgrounds",
-    "Browser uses Canvas. Pica sharpens edges. AI upscale uses a 3× model for enlargements and Browser for smaller outputs. It can invent texture. For cutouts choose PNG or WebP and check hair, narrow gaps and similar colors in Preview output.",
+    "Browser uses Canvas. Pica sharpens edges. Find AI upscale in Output or Quick Edit. Choose 2× or 3× the cropped source pixels, or fit the chosen resolution. A 3× model handles enlargements and Browser handles reductions. It can invent texture. For cutouts choose PNG or WebP and check hair, narrow gaps and similar colors in Preview output.",
   ],
   [
     "Export and privacy",
-    "Open a photo and choose Preview output to check the encoded result. Export includes every kept crop, even when filtered. Photos stay on this device. Settings persist after refresh, but photos, edits and logos do not. HEIC and TIFF are converted locally when supported. Animated and multi-page files export as stills.",
+    "Open a photo and choose Preview output to check the encoded result. Export includes every kept crop, even when filtered. Photos stay on this device. Keep photo metadata copies supported capture times, camera and author details without GPS. Settings persist after refresh, but photos, edits and logos do not. HEIC and TIFF are converted locally when supported. Animated and multi-page files export as stills.",
   ],
 ];
 export function Guide() {

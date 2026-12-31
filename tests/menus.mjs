@@ -28,6 +28,9 @@ try {
     );
     await p.keyboard.press("Escape");
   }
+  const landscape = menu("Landscape preset");
+  await landscape.selectOption("WUXGA · 16:10");
+  assert.equal(await p.locator(".ratioBadge").last().innerText(), "16:10");
   await portrait.selectOption("Social post · 4:5");
   assert.equal(await p.locator(".ratioBadge").first().innerText(), "4:5");
   await p.getByTitle("Swap Portrait dimensions").click();
