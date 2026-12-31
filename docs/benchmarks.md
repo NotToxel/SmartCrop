@@ -198,3 +198,47 @@ Each download passed checks for all filenames, CRCs, JPEG formats and dimensions
 
 Run `node tests/hires.mjs DIR BUILD.html 1000 12 24` for each build with the same source directory, Chrome, Python and Pillow. The Windows sampler runs hidden. File verification and fixture preparation are outside the timed stages. Set `KEEP_ZIP` to a separate destination path per build to retain downloads for pixel comparison. The full optimized run used the build at `a94a7f6`. A subsequent small-export change shares in-flight decodes between simultaneous requests for the same file.
 The final 60-photo rerun after that change took 7.88 s and verified all 120 outputs with the same JPEG payload digest as both earlier readback trials.
+
+## Investigating the 56 to 74 second scan difference
+
+The export comparison measured import and scanning once per build. The scanner, face detector, and concurrency rules were unchanged between those revisions. To isolate the difference, we rebuilt the pre-export revision (`3a47b11`), used the previous standalone build (`233172b`), and tested the new shared detector queue (`25dadf0`). Each run starts in a fresh offline Chrome page. Timings include file selection, image decode, model startup, scanning, thumbnail generation and gallery updates. They exclude page load and preparation of source files. These runs stop after scanning.
+
+### Scheduling trials
+
+On 96 native JPEGs, raising the number of independent detectors from eight to twelve changed mean scan time from 5.93 to 5.73 seconds but raised peak renderer working set from 2,396 to 3,257 MB. In another trial, moving JPEG decoding into the detector workers improved mean throughput on 96 files but delayed the first visible result. We also tried reduced-resolution decoding on a small subset. It changed input pixels, so the optimized scanner keeps full-resolution decoding.
+
+The new queue lets the next JPEG decode while the first available worker checks the previous photo. On the test desktop, up to 12 photos can be in progress with four detectors for large originals. A 128-file pilot averaged 6.23 s with that configuration against 8.30 s previously. Pilot runs overlapped fixture preparation. We reserved the full comparisons for after the downloads and regression tests finished.
+
+On devices with a coarse primary pointer, fewer than 12 logical processors, or less than 16 GB of reported memory (including an unavailable value), at most four photos can be in progress. Higher limits also require at least 64 JPEGs with each file no larger than 16 MiB. Only devices with 16 or more logical processors and at least 32 GB of reported memory qualify for 12 simultaneous photos. Smaller images under 8 MP can use additional detector workers. When scanning is enabled for a large eligible collection, the model starts loading alongside the first decodes. Workers release the full-size bitmap after drawing the thumbnail and before JPEG encoding.
+
+### Reproduction
+
+Set `CHECK_PARITY=1` and run `node tests/profile-scan.mjs DIR 1000 2 pre-export.html current.html optimized.html`. The second round reverses the build order. The harness checks face arrays keyed by filename, total pixels, decoded file count, total thumbnail bytes, page errors and import issues. The face digest covers bounding boxes and confidence scores. Total thumbnail bytes alone do not prove pixel equality. Renderer memory is the largest Windows peak working set among Chrome renderer processes. Stage measurements are summed per-call durations across concurrent jobs. Their percentages describe the measured stages and cannot be added to wall time.
+
+### Results on the same 1,000 originals
+
+The input digest matched the export comparison (`bc1e35f4bbaf77ef84aef5650bbbbbf05183075e9dad366efe5174dbd3865f71`). All 1,000 files had distinct SHA-256 hashes and distinct decoded 64 × 64 thumbnail hashes. The JPEGs spanned 12–24 MP and totaled 18,995,954,952 pixels. We used Auto detection, both crop sizes and the default 60% confidence threshold on the same 32 GB Windows desktop with Chrome 159.0.8154.113. AI subject framing was off.
+
+| Build | Round 1 | Round 2 | Mean | Mean first card | Highest renderer peak |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Pre-export changes | 54.26 s | 67.99 s | 61.13 s | 1.60 s | 2,514 MB |
+| Previous build | 53.26 s | 66.02 s | 59.64 s | 1.88 s | 2,537 MB |
+| Shared detector queue | 47.48 s | 51.44 s | 49.46 s | 1.76 s | 2,491 MB |
+
+The previous build was slightly faster than the pre-export build in both rounds. Both were about 13 seconds slower in the second round. This is consistent with varying system conditions. There is insufficient evidence to attribute the earlier 73.76 s result to a specific cause. The observed improvement against the previous build averaged 10.18 seconds (17.1%). Treat two passes per build as indicative.
+
+The previous build spent 70.4% of measured stage time decoding, 27.0% on detection and preprocessing, and 1.8% rendering and encoding thumbnails. The remainder was worker messaging and scheduling. Mean aggregate Chrome CPU time was nearly unchanged (397 versus 398 CPU seconds). Whole-machine CPU utilization averaged 92.5% during the previous build's runs and 97.5% with the new queue. The speedup comes with higher concurrent CPU demand. First card time measures insertion into the DOM. The renderer peak excludes other browser processes.
+
+All six scans reported 1,690 raw face candidates and 232 extra detection passes per run. Every filename, detection score and bounding box matched across builds (digest prefix `f8c43d6ce315df1b`). Each run created 22,892,230 bytes of thumbnails. No input errors or page exceptions were recorded.
+
+### Follow-up under higher system load
+
+The final build (`2428188`) also skips empty progress updates when decodes finish out of order. A separate regression test holds the first and last decodes to verify that the first two photos appear in order without waiting for the third.
+
+| Additional pass in run order | CPU busy in preceding second | Mean machine CPU busy | Chrome CPU seconds | Wall time | Renderer peak |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Final build | 69% | 99% | 412.58 | 74.24 s | 2,415 MB |
+| Previous build | 86% | 96% | 397.86 | 66.87 s | 2,519 MB |
+| Final build | 77% | 100% | 398.52 | 64.98 s | 2,410 MB |
+
+These three subsequent checks on the same 1,000 inputs also matched the original detections and thumbnail byte count. The six earlier passes started with 23–48% whole-machine CPU utilization. In the slowest final check, Chrome averaged about 5.6 CPU cores of work (412.58 CPU seconds divided by 74.24 wall seconds), compared with about eight during the faster queue trials. This is evidence of less CPU time available per second under contention. The preceding second includes browser startup activity and does not measure competing processes in isolation. Workload varied between runs, so the measurements cannot establish a single cause for the original 74-second scan or guarantee a fixed reduction. In the last consecutive pair the gain was 1.89 s (2.8%).
