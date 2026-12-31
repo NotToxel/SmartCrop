@@ -61,6 +61,7 @@ try {
   await p.waitForTimeout(400);
   assert.equal(await progress.getAttribute("value"), held);
   await button("Resume AI subject framing").click();
+  await p.locator(".focusBanner").filter({ hasText: "/s" }).waitFor();
   await p.locator(".focusBanner").screenshot({ path: "dist/ai-progress.png" });
   await p
     .locator(".focusBanner")

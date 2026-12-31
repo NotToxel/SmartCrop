@@ -15,9 +15,10 @@ try {
   const fit = card.locator(".fitInfo").first();
   await fit.waitFor();
   console.log("Balanced", await fit.innerText());
-  assert(!/^0%/.test(await fit.innerText()));
+  assert.match(await fit.innerText(), /6\/9 · 61% fit/);
   await fit.click();
   await p.getByRole("group", { name: "Face fit details" }).waitFor();
+  await p.waitForTimeout(250);
   await p.screenshot({ path: "dist/fit.png" });
   await p.keyboard.press("Escape");
   await p.getByText("Face cut protection", { exact: true }).click();

@@ -116,7 +116,9 @@ export async function scan(
         src: URL.createObjectURL(
           converted ? (await convert(p.file, false)).blob : p.file,
         ),
-        warning: "Face detection failed. Review manually or retry.",
+        warning: c.scanFaces
+          ? "Face detection failed. Review manually or retry."
+          : "Thumbnail unavailable. Using the original image for preview.",
       };
     }
     return {

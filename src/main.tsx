@@ -456,16 +456,39 @@ function App() {
     [photos, c.autoFocus, c.scanFaces, c.confidence],
   );
   const [focusPaused, setFocusPaused] = useState(false);
+  const focusWork = useRef<{
+    src: string;
+    result: ReturnType<typeof focalPoint>;
+  } | null>(null);
+  const [focusRate, setFocusRate] = useState(0);
   const queue = eligible.filter((p) => !p.focus);
   const framed = eligible.length - queue.length;
   const pending = queue[0];
   useEffect(() => {
-    if (!pending) setFocusPaused(false);
+    if (!pending) {
+      setFocusPaused(false);
+      setFocusRate(0);
+      focusWork.current = null;
+    }
   }, [pending]);
   useEffect(() => {
     if (!pending || focusPaused) return;
     let active = true;
-    focalPoint(pending.src)
+    // Resume the same inference even if it finished while the queue was paused.
+    if (focusWork.current?.src !== pending.src) {
+      const start = performance.now();
+      const result = focalPoint(pending.src).then((focus) => {
+        if (focusWork.current?.src === pending.src) {
+          const rate = 1000 / Math.max(1, performance.now() - start);
+          setFocusRate((previous) =>
+            previous ? previous * 0.8 + rate * 0.2 : rate,
+          );
+        }
+        return focus;
+      });
+      focusWork.current = { src: pending.src, result };
+    }
+    focusWork.current.result
       .catch(() => ({ x: 0.5, y: 0.5, label: "Centered" }))
       .then((focus) => {
         if (active)
@@ -655,8 +678,12 @@ function App() {
       ...(changes.range ? { range: next.range } : {}),
     }));
     if (next.scanFaces !== c.scanFaces) {
-      filterBy("All photos");
-      if (!next.scanFaces) releaseExtraWorkers(true);
+      if (filter === "Faces found" || filter === "No face")
+        filterBy("All photos");
+      if (!next.scanFaces) {
+        if (order === "Face count") sortBy("Date added");
+        releaseExtraWorkers(true);
+      }
     }
     if (next.scanFaces && (next.range !== c.range || !c.scanFaces))
       void run(
@@ -1158,7 +1185,10 @@ function App() {
                     ? framed.toLocaleString() +
                       " of " +
                       eligible.length.toLocaleString() +
-                      (busy ? " so far" : " photos")
+                      (busy ? " so far" : " photos") +
+                      (pending && !focusPaused && focusRate > 0
+                        ? " · " + focusRate.toFixed(1) + "/s"
+                        : "")
                     : "On · " +
                       framed.toLocaleString() +
                       " processed" +
@@ -1322,7 +1352,11 @@ function App() {
                 <Select
                   label="Sort by"
                   value={order}
-                  options={sortFields}
+                  options={
+                    c.scanFaces
+                      ? sortFields
+                      : sortFields.filter((field) => field !== "Face count")
+                  }
                   onChange={(field) => {
                     sortBy(field);
                     scrollToStart();
