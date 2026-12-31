@@ -11,7 +11,7 @@ import {
   type Crop as Job,
 } from "./crop";
 import { hint } from "./Guide";
-import { useEffect, useState, useRef, type ReactNode } from "react";
+import { useId, useEffect, useState, useRef, type ReactNode } from "react";
 import {
   Smartphone,
   Monitor,
@@ -331,7 +331,7 @@ export function Num(props: NumericProps) {
     </div>
   );
 }
-function Toggle({
+export function Toggle({
   name,
   on,
   change,
@@ -781,7 +781,7 @@ export function Settings({
                   ? "Canvas resizes photos using your browser’s high-quality smoothing. Fast for batches."
                   : c.engine === "Pica"
                     ? "Magic Kernel Sharp adds edge contrast. Try it for detailed enlargements."
-                    : "The 3× model fits your chosen resolution or enlarges the cropped source by 2× or 3×. Reductions use Browser."}
+                    : "Chosen resolution exports the exact dimensions in Sizes. AI runs when enlargement is needed. The 2× and 3× choices multiply the cropped source pixels instead."}
               </p>
             </section>
             {block(
@@ -939,7 +939,7 @@ export function Settings({
                               : "Restore original logo"}
                         </button>
                         <button
-                          className="quiet"
+                          className="quiet danger"
                           onClick={() => {
                             job.current++;
                             update({ logo: "", originalLogo: "" });
@@ -1133,6 +1133,52 @@ export function Settings({
     </aside>
   );
 }
+function usePanel() {
+  const id = useId(),
+    trigger = useRef<HTMLButtonElement>(null),
+    panel = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = panel.current!;
+    function position() {
+      if (!el.matches(":popover-open") || !trigger.current) return;
+      const box = trigger.current.getBoundingClientRect();
+      const left = box.left - el.offsetWidth - 16;
+      el.style.setProperty(
+        "--panel-x",
+        Math.max(
+          8,
+          left >= 8
+            ? left
+            : Math.min(innerWidth - el.offsetWidth - 8, box.left),
+        ) + "px",
+      );
+      el.style.setProperty(
+        "--panel-y",
+        Math.max(
+          8,
+          Math.min(
+            innerHeight - el.offsetHeight - 8,
+            box.top + box.height / 2 - el.offsetHeight / 2,
+          ),
+        ) + "px",
+      );
+    }
+    el.addEventListener("toggle", position);
+    window.addEventListener("resize", position);
+    const sidebar = el.closest(".sidebar");
+    sidebar?.addEventListener("scroll", position);
+    return () => {
+      el.removeEventListener("toggle", position);
+      window.removeEventListener("resize", position);
+      sidebar?.removeEventListener("scroll", position);
+    };
+  }, []);
+  return {
+    button: { ref: trigger, popoverTarget: id },
+    body: { ref: panel, id, popover: "auto" as const },
+    close: () => panel.current?.hidePopover(),
+  };
+}
 function Color({
   label,
   value,
@@ -1142,8 +1188,8 @@ function Color({
   value: string;
   change: (value: string) => void;
 }) {
-  const [open, expand] = useState(false),
-    [draft, write] = useState<string | null>(null);
+  const panel = usePanel();
+  const [draft, write] = useState<string | null>(null);
   const colors = [
     "#ffffff",
     "#e2e8f0",
@@ -1160,12 +1206,7 @@ function Color({
   return (
     <div className="colors">
       <div className="row">
-        <button
-          aria-label={label}
-          aria-expanded={open}
-          {...hint(label)}
-          onClick={() => expand(!open)}
-        >
+        <button aria-label={label} {...hint(label)} {...panel.button}>
           <span style={{ background: value }} />
           {label}
           <ChevronDown />
@@ -1191,42 +1232,51 @@ function Color({
           }}
         />
       </div>
-      {open && (
-        <>
-          <Wheel rgb={rgb} change={change} />
-          <div className="swatches">
-            {colors.map((v) => (
-              <button
-                aria-label={label + " " + v}
-                key={v}
-                style={{ background: v }}
-                aria-pressed={v === value}
-                onClick={() => change(v)}
-              />
-            ))}
-          </div>
-          {["Red", "Green", "Blue"].map((channel, i) => (
-            <Slider
-              key={channel}
-              label={channel}
-              unit=""
-              value={rgb[i]}
-              initial={255}
-              max={255}
-              change={(n) =>
-                change(
-                  "#" +
-                    rgb
-                      .map((v, j) =>
-                        (i === j ? n : v).toString(16).padStart(2, "0"),
-                      )
-                      .join(""),
-                )
-              }
+      <div
+        {...panel.body}
+        className="floatingPanel colorPanel"
+        role="group"
+        aria-label={label + " picker"}
+      >
+        <div className="row">
+          <strong>{label}</strong>
+          <span style={{ background: value }} />
+          <code>{value}</code>
+          <button onClick={panel.close}>Done</button>
+        </div>
+        <Wheel rgb={rgb} change={change} />
+        <div className="swatches">
+          {colors.map((v) => (
+            <button
+              aria-label={label + " " + v}
+              key={v}
+              style={{ background: v }}
+              aria-pressed={v === value}
+              onClick={() => change(v)}
             />
           ))}
-        </>
-      )}
+        </div>
+        {["Red", "Green", "Blue"].map((channel, i) => (
+          <Slider
+            key={channel}
+            label={channel}
+            unit=""
+            value={rgb[i]}
+            initial={255}
+            max={255}
+            change={(n) =>
+              change(
+                "#" +
+                  rgb
+                    .map((v, j) =>
+                      (i === j ? n : v).toString(16).padStart(2, "0"),
+                    )
+                    .join(""),
+              )
+            }
+          />
+        ))}
+      </div>
     </div>
   );
 }
@@ -1257,7 +1307,19 @@ function Naming({
   tasks: Job[];
   update: (changes: Partial<Config>) => void;
 }) {
+  const panel = usePanel();
   const input = useRef<HTMLInputElement>(null);
+  function insert(token: string) {
+    const el = input.current!;
+    const a = el.selectionStart ?? el.value.length,
+      b = el.selectionEnd ?? a;
+    update({ pattern: el.value.slice(0, a) + token + el.value.slice(b) });
+    panel.close();
+    requestAnimationFrame(() => {
+      el.focus({ preventScroll: true });
+      el.setSelectionRange(a + token.length, a + token.length);
+    });
+  }
   const [saved, setSaved] = useState<Record<string, Template>>(() => {
     try {
       return JSON.parse(localStorage.getItem(storeKey) || "{}") || {};
@@ -1327,23 +1389,27 @@ function Naming({
           onChange={(e) => update({ pattern: e.target.value })}
         />
       </label>
-      <Select
-        label="Insert field"
-        value="Choose field…"
-        options={["Choose field…", ...Object.keys(tokens)]}
-        onChange={(n) => {
-          const el = input.current!,
-            token = tokens[n as keyof typeof tokens];
-          if (!token) return;
-          const a = el.selectionStart ?? el.value.length,
-            b = el.selectionEnd ?? a;
-          update({ pattern: el.value.slice(0, a) + token + el.value.slice(b) });
-          requestAnimationFrame(() => {
-            el.focus();
-            el.setSelectionRange(a + token.length, a + token.length);
-          });
-        }}
-      />
+      <div className="fieldTools">
+        {["-", "_", " "].map((s) => (
+          <button key={s} onClick={() => insert(s)}>
+            {s === " " ? "Space" : s}
+          </button>
+        ))}
+        <button {...panel.button}>+ Insert field</button>
+      </div>
+      <div {...panel.body} className="floatingPanel tokenPicker">
+        <div className="row">
+          <strong>Insert field</strong>
+          <button onClick={panel.close}>Close</button>
+        </div>
+        <p>Insert at the cursor or replace selected text.</p>
+        {Object.entries(tokens).map(([name, token]) => (
+          <button key={name} onClick={() => insert(token)}>
+            {name}
+            <code>{token}</code>
+          </button>
+        ))}
+      </div>
       {c.pattern.includes("{project}") && (
         <label className="fieldName">
           Project
@@ -1426,7 +1492,7 @@ function Naming({
       {saved[id] && <p>Choose a different template name.</p>}
       {saved[active] && (
         <button
-          className="quiet"
+          className="quiet danger"
           onClick={() => {
             const next = { ...saved };
             delete next[active];

@@ -15,7 +15,7 @@ const hints: Record<string, string> = {
     "Choose which crop panels to display. Change export sizes under Sizes.",
   "Face boxes":
     "Show detected faces in the editor. These outlines stay out of exports.",
-  Shade: "Darken the parts outside each crop in the editor.",
+  Shade: "Show excluded areas with a solid shade or zebra stripes.",
   Portrait: "Enable the first output size for this batch.",
   Landscape: "Enable the second output size for this batch.",
   "Portrait preset":

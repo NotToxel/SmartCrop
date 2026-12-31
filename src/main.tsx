@@ -61,7 +61,7 @@ import { scan, detector, concurrency, releaseExtraWorkers } from "./scanner";
 import { photo, save, dropped } from "./media";
 import { isImage, accept } from "./convert";
 import { OutputPreview } from "./OutputPreview";
-import { Settings, Select } from "./Settings";
+import { Settings, Toggle, Select } from "./Settings";
 import lake from "./Lake.jpg";
 
 import sunset from "./Sunset.jpg";
@@ -99,7 +99,7 @@ function View({
 }: {
   t: Crop;
   boxes: boolean;
-  shade: boolean;
+  shade: string;
   edit: (changes: Partial<Photo>) => void;
 }) {
   const { photo: p, key: k } = t;
@@ -173,7 +173,7 @@ function View({
           <img src={p.src} draggable={false} alt={p.file.name} />
           {shade && (
             <div
-              className="zebra"
+              className={shade === "Zebra" ? "zebra" : "solidShade"}
               style={{
                 clipPath:
                   "polygon(evenodd,0 0,100% 0,100% 100%,0 100%,0 0," +
@@ -405,6 +405,7 @@ function App() {
     [view, changeView] = useState("Both sizes"),
     [boxes, box] = useState(true),
     [shade, dim] = useState(true),
+    [pattern, patternTo] = useState("Zebra"),
     [drag, hover] = useState(false);
   const inputs = useRef<HTMLInputElement>(null),
     folders = useRef<HTMLInputElement>(null),
@@ -887,7 +888,7 @@ function App() {
                 key={t.key}
                 t={t}
                 boxes={boxes}
-                shade={shade}
+                shade={shade ? pattern : ""}
                 edit={(changes) => patch(p, changes)}
               />
             ),
@@ -1023,6 +1024,7 @@ function App() {
               </button>
               {buttons}
               <button
+                className="danger"
                 title="Clear all"
                 onClick={() => show("clear")}
                 disabled={scanning}
@@ -1163,23 +1165,30 @@ function App() {
               />
               <div className="overlays">
                 <label>
-                  <input
-                    type="checkbox"
-                    {...hint("Face boxes")}
-                    checked={boxes}
-                    onChange={() => box(!boxes)}
+                  <Toggle
+                    name="Face boxes"
+                    on={boxes}
+                    change={() => box(!boxes)}
                   />
                   Face boxes
                 </label>
                 <label>
-                  <input
-                    type="checkbox"
-                    {...hint("Shade")}
-                    checked={shade}
-                    onChange={() => dim(!shade)}
-                  />
+                  <Toggle name="Shade" on={shade} change={() => dim(!shade)} />
                   Shade
                 </label>
+                {shade && (
+                  <div className="shadeStyle">
+                    {["Solid", "Zebra"].map((name) => (
+                      <button
+                        key={name}
+                        aria-pressed={pattern === name}
+                        onClick={() => patternTo(name)}
+                      >
+                        {name}
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
               <button
                 title="Browse sample photos"
@@ -1304,6 +1313,7 @@ function App() {
                       </button>
                     )}
                     <button
+                      className="danger"
                       title="Remove"
                       onClick={() => {
                         removed.current.add(r.p.id);
@@ -1329,23 +1339,16 @@ function App() {
             />
           </fieldset>
         )}
-        <footer>
-          <button
-            disabled={!ready.startsWith("Retry") || scanning}
-            onClick={init}
-          >
-            <span className={ready.includes("ready") ? "dot" : "dot warn"} />
-            {ready}
-          </button>
-          {issueButton}
-          <span>
-            {pending
-              ? "Finding subjects · " + queue.length + " left"
-              : tasks.length +
-                (tasks.length === 1 ? " crop" : " crops") +
-                " ready"}
-          </span>
-        </footer>
+        {(ready.startsWith("Retry") || issueButton) && (
+          <footer>
+            {ready.startsWith("Retry") && (
+              <button disabled={scanning} onClick={init}>
+                {ready}
+              </button>
+            )}
+            {issueButton}
+          </footer>
+        )}
       </main>
       <nav className="mobileNav" aria-label="Workspace">
         {(
@@ -1371,6 +1374,7 @@ function App() {
           dirty={
             !boxes ||
             !shade ||
+            pattern !== "Zebra" ||
             filter !== "All photos" ||
             orient !== "All shapes" ||
             view !== "Both sizes" ||
@@ -1386,6 +1390,7 @@ function App() {
             update(defaults);
             box(true);
             dim(true);
+            patternTo("Zebra");
             filterBy("All photos");
             orientBy("All shapes");
             changeView("Both sizes");
@@ -1430,7 +1435,7 @@ function App() {
           <div className="actions">
             <button onClick={close}>Cancel</button>
             <button
-              className="primary"
+              className="primary danger"
               onClick={() => {
                 photos.forEach((p) => URL.revokeObjectURL(p.src));
                 selection.forget();

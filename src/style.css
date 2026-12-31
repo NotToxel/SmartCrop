@@ -2748,3 +2748,166 @@ dialog.large:has(.samples, .reviewSheet) {
     height: clamp(94px, calc((90dvh - 355px) / 4), 165px);
   }
 }
+
+.floatingPanel {
+  position: fixed;
+  margin: 0;
+  inset: var(--panel-y, 10px) auto auto var(--panel-x, 10px);
+  width: min(340px, 96vw);
+  max-height: calc(100dvh - 18px);
+  padding: 16px;
+  border: 1px solid #ced8e7;
+  background: white;
+  color: inherit;
+  box-shadow: 0 14px 48px #14213e30;
+  border-radius: 16px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.floatingPanel > .row {
+  background: white;
+  position: sticky;
+  top: -16px;
+  padding-block: 10px;
+  z-index: 1;
+  font-size: 14px;
+  margin-top: -10px;
+}
+.floatingPanel > .row button,
+.fieldTools button:last-child {
+  background: #edf3ff;
+  color: #204fc1;
+  padding-inline: 12px;
+}
+.floatingPanel .slider {
+  margin-top: 8px;
+}
+.colorPanel .swatches {
+  grid-template-columns: repeat(5, 1fr);
+  gap: 10px;
+}
+.colorPanel .wheel {
+  margin: 6px auto 10px;
+}
+.fieldTools {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.fieldTools button {
+  min-width: 30px;
+  border: 1px solid var(--line);
+  font-size: 12px;
+}
+.fieldTools button:last-child {
+  margin-left: auto;
+}
+.tokenPicker > button {
+  width: 100%;
+  justify-content: space-between;
+  border-bottom: 1px solid #edf1fa;
+  border-radius: 5px;
+  font-size: 13px;
+  color: #182338;
+  min-height: 36px;
+}
+.tokenPicker code {
+  color: #315bbb;
+  font-size: 12px;
+}
+.tokenPicker p {
+  padding: 0 6px 8px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .floatingPanel:popover-open {
+    animation: arrive 0.14s ease-out;
+  }
+}
+@media (max-width: 900px) {
+  .floatingPanel {
+    inset: auto 0 0;
+    margin-inline: auto;
+    width: min(100%, 530px);
+    border-radius: 18px 18px 0 0;
+    max-height: 68dvh;
+    padding-bottom: calc(14px + env(safe-area-inset-bottom));
+  }
+  .floatingPanel::backdrop {
+    background: #15203e20;
+  }
+  .floatingPanel button,
+  .fieldTools button {
+    min-height: 36px;
+  }
+  .tokenPicker > button {
+    min-height: 44px;
+  }
+}
+@media (min-width: 1160px) {
+  main .selectionPanel {
+    align-self: flex-start;
+    width: fit-content;
+    max-width: 100%;
+    padding: 10px 14px;
+  }
+  main .selectionPanel .selection {
+    justify-content: flex-start;
+    gap: 24px;
+  }
+  main .selectionPanel .effectBar .select {
+    flex: 1 1 183px;
+    min-width: 174px;
+  }
+  main .selectionPanel .effectBar .quiet:first-of-type {
+    margin-left: 0;
+  }
+}
+
+main {
+  padding-bottom: 12px;
+}
+main:has(footer) {
+  padding-bottom: 0;
+}
+.solidShade {
+  position: absolute;
+  inset: 0;
+  background: #08132491;
+  pointer-events: none;
+}
+.shadeStyle {
+  display: flex;
+  border-radius: 8px;
+  background: #e7ebf3;
+  padding: 3px;
+}
+.shadeStyle button {
+  padding: 4px 7px;
+  font-size: 11px;
+}
+.shadeStyle button[aria-pressed="true"] {
+  background: white;
+  color: #174ab7;
+  box-shadow: 0 1px 4px #192e5117;
+  border-radius: 6px;
+}
+.overlays label {
+  gap: 6px;
+}
+button.danger,
+.imports button.danger {
+  color: #bc3039;
+}
+button.danger:hover:enabled,
+.imports button.danger:hover {
+  background: #ffe8e8;
+  color: #a01f28;
+}
+button.primary.danger {
+  background: #c12a36;
+  color: white;
+}
+button.primary.danger:hover:enabled {
+  color: white;
+  background: #9f202b;
+}

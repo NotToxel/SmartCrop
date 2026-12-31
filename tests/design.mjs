@@ -60,6 +60,7 @@ try {
     .locator(".proof canvas")
     .evaluate((el) => el.toDataURL());
   await p.screenshot({ path: "dist/design.png" });
+  await click("Done");
   await toggle("Rename files");
   await p
     .getByLabel("Template", { exact: true })
