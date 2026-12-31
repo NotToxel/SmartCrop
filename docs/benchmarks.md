@@ -110,3 +110,41 @@ Both downloads were 1,050,779,862 bytes. The verifier checked every expected fil
 Run `node tests/hires.mjs /path/to/photos SmartCrop.html 1000` with Python and Pillow installed. Use simple, unique JPEG filenames and a local build. The test excludes fixture preparation and verification from the timings. Playwright discards the download when the browser closes.
 
 The development build shares decoding between consecutive Browser crops of the same photo on devices with at least four logical cores when the combined output is at most eight million pixels and background removal is off. For exports of at least 20 crops, a worker encodes JPEGs up to five million output pixels each. Drawing stays on the same canvas path as Preview output. A trial that moved drawing to an offscreen canvas changed pixel values, so it was discarded.
+
+## Scan follow-up on desktop
+
+The single-run gap above did not repeat consistently. We ran three standalone builds offline in Chrome 159.0.8154.113 on Windows (Core i5-12600KF, 16 logical processors, 32 GB RAM). Each build scanned the same files twice, reversing build order on the second pass. For this comparison the 2K files were 2,040-pixel long-edge derivatives of the new camera-size collection. The 250-photo test used camera-size JPEGs. Some background fixture preparation overlapped that test.
+
+| Files | Build | Pass 1 | Pass 2 | Mean | Highest renderer working set |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 1,000 at 2K | v1.2.0 | 22.04 s | 19.96 s | 21.00 s | 963 MB |
+| 1,000 at 2K | Earlier v1.3 development | 23.15 s | 18.97 s | 21.06 s | 989 MB |
+| 1,000 at 2K | Optimized | 14.45 s | 13.82 s | 14.13 s | 1,601 MB |
+| 250 at 12–24 MP | v1.2.0 | 25.87 s | 20.29 s | 23.08 s | 1,877 MB |
+| 250 at 12–24 MP | Earlier v1.3 development | 30.71 s | 21.55 s | 26.13 s | 1,893 MB |
+| 250 at 12–24 MP | Optimized | 18.97 s | 13.15 s | 16.06 s | 2,469 MB |
+
+The 2K runs returned identical detection coordinates and scores across builds (1,600 detections, digest prefix `e71d2e769e9ff42d`). The camera-size runs also matched (257 detections, `4153fa9b93f74e4a`). First card time averaged 0.76 s versus 1.26 s for the earlier development build at 2K. With large originals the first card took longer, 2.11 s versus 1.53 s. Image decoding accounted for about 70% of summed decode and worker durations for originals and about 30% for 2K. Durations overlap across workers.
+
+The new scanner unpacks model bytes directly into typed arrays and allows up to eight workers for runs of at least 64 JPEGs of up to 16 MiB each. Extra workers require a primary pointer that is not coarse, at least 12 reported logical processors and at least 16 GB reported device memory. Other devices retain the four-worker cap. The working set measures a single renderer peak on Windows. Total browser memory can be higher.
+
+Run `node tests/profile-scan.mjs DIR COUNT 2 release.html before.html optimized.html` to repeat the comparison.
+
+## Full export of 1,000 distinct 12–24 megapixel originals
+
+The v1.3 development build imported 2,857,109,407 bytes of native-dimension JPEGs from the [Unsplash Lite collection](https://huggingface.co/datasets/1aurent/unsplash-lite). The verifier checked unique file hashes and excluded identical decoded 64 × 64 thumbnails. The range was 12,000,000 to 24,000,000 pixels, with a mean of 19.05 MP and a median of 19.61 MP. The photos are excluded from the repository.
+
+Chrome ran offline with face scanning on, both minimum fit values at zero and AI subject framing off. Browser resizing and quality 90 produced 1,000 portraits at 1080 × 2340 and 1,000 landscapes at 1920 × 1080. Other browser regression tests overlapped part of the export. These timings describe one run on the desktop above.
+
+| Stage | Elapsed | 50 ms timer p95 | Longest interval | Main JS heap after GC |
+| --- | ---: | ---: | ---: | ---: |
+| Import and scan | 54.58 s | 63 ms | 354 ms | 32 MB |
+| Export through ZIP download | 511.02 s | 262 ms | 734 ms | 33 MB |
+
+The first card appeared at 1.79 s. Total processing took 9 min 26 s. Export accounted for about 90% of the time and showed the largest main-thread delays. The heap excludes native buffers, workers, images and ZIP storage. The renderer peak working set observed during the run was about 2.47 GB.
+
+Chrome decoded the originals 1,000 times during export. The downloaded ZIP contained 917,335,094 bytes. All 2,000 filenames, CRCs, JPEG formats and dimensions passed verification. There were no HTTP requests or page errors. The input digest was `92c0c61b614611b0c8511b180b19e4a025005c236b3c93a478858afc7d9cd42d` and the combined JPEG payload SHA-256 was `63271c8929b1881bb8475b5e89402408d1e6f5163e5567c18bba20b97ed44bb6`.
+
+Run `node tests/hires.mjs DIR SmartCrop.html 1000 12 24` to enforce these pixel bounds. The source directory needs at least 1,000 distinct qualifying files.
+
+With **Face scanning** off and AI framing off, a second import of the identical 1,000 sources took 40.79 s (13.79 s or 25% faster). The first card appeared after 1.29 s, peak renderer working set was 1,802 MB, and all 1,000 thumbnails were produced with zero detections. This was a separate scan-only run using the profiling harness. The browser still decodes all 19.05 billion pixels. Set the environment variable `SKIP_FACES=1` for `node tests/profile-scan.mjs DIR 1000 1 SmartCrop.html` to measure this mode.

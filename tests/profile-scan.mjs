@@ -11,6 +11,7 @@ assert(
   dir && +n > 0 && +repeats > 0 && builds.length,
   "Pass directory, count, rounds and HTML builds",
 );
+const disableFaces = process.env.SKIP_FACES === "1";
 const files = readdirSync(dir)
   .filter((f) => /\.jpe?g$/i.test(f))
   .sort()
@@ -107,6 +108,13 @@ try {
           faces: Object.entries(faces).sort(([a], [b]) => a.localeCompare(b)),
         });
       });
+      if (disableFaces)
+        await p.addInitScript(() => {
+          localStorage.setItem(
+            "smartcrop-v2",
+            JSON.stringify({ scanFaces: false }),
+          );
+        });
       await p.goto(pathToFileURL(resolve(build)).href);
       await p.evaluate(() => window.startProfile());
       const start = performance.now();
@@ -120,10 +128,12 @@ try {
       const { stats, faces } = await p.evaluate(() => window.result());
       assert.equal(await p.locator("h1 span").innerText(), n);
       assert.equal(faces.length, +n);
+      if (disableFaces) assert(faces.every(([, f]) => f.length === 0));
       assert.deepEqual(errors, []);
       console.log(
         JSON.stringify({
           build: basename(build),
+          scanFaces: !disableFaces,
           round: i + 1,
           ms,
           first,

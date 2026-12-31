@@ -147,7 +147,16 @@ try {
   const download = page.waitForEvent("download", { timeout: 1800000 });
   const begin = Date.now();
   await page.getByRole("button", { name: "Download ZIP" }).click();
-  const path = await (await download).path();
+  const reportProgress = setInterval(async () => {
+    const progress = await page
+      .locator(".saving .meterLine")
+      .innerText({ timeout: 1000 })
+      .catch(() => "");
+    if (progress) console.log("Exporting", progress.replace(/\s+/g, " "));
+  }, 30000);
+  const path = await download
+    .then((file) => file.path())
+    .finally(() => clearInterval(reportProgress));
   console.log(
     "export",
     await metrics(begin),
