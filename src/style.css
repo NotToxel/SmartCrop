@@ -3445,3 +3445,23 @@ dialog.large:has(.quickLayout) {
     letter-spacing: -0.3px;
   }
 }
+
+.orderControls {
+  display: flex;
+  align-items: center;
+}
+.orderControls select {
+  border-radius: 8px 0 0 8px;
+}
+.orderControls button {
+  background: white;
+  border: 1px solid #d5ddea;
+  border-left: none;
+  border-radius: 0 8px 8px 0;
+  height: 32px;
+  width: 32px;
+}
+.orderControls button:hover {
+  background: #edf3ff;
+  color: var(--blue);
+}

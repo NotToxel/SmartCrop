@@ -19,6 +19,8 @@ import {
 } from "react";
 import { createRoot } from "react-dom/client";
 import {
+  ArrowDownWideNarrow,
+  ArrowUpNarrowWide,
   Pause,
   Play,
   CircleHelp,
@@ -70,6 +72,21 @@ import lake from "./Lake.jpg";
 import sunset from "./Sunset.jpg";
 import portrait from "./Portrait.jpg";
 
+const sortFields = [
+  "Date added",
+  "Name",
+  "Date modified",
+  "File size",
+  "Resolution",
+  "Width",
+  "Height",
+  "File type",
+  "Face count",
+];
+const names = new Intl.Collator(undefined, {
+  numeric: true,
+  sensitivity: "base",
+});
 const storage = "smartcrop-v2";
 function load() {
   try {
@@ -396,6 +413,8 @@ function App() {
   const [preview, previewOutput] = useState(0);
   const [reviewing, fromReview] = useState(false);
   const [modal, show] = useState(""),
+    [order, sortBy] = useState("Date added"),
+    [descending, reverse] = useState(false),
     [filter, filterBy] = useState("All photos"),
     [orient, orientBy] = useState("All shapes"),
     [view, changeView] = useState("Both sizes"),
@@ -667,7 +686,40 @@ function App() {
     c.route,
     c.autoFocus,
   ]);
-  const rows = useMemo(() => photos.map(rowFor), [photos, rowFor]);
+  // Keep the source list in import order. Sorting the derived rows also keeps
+  // range selection, Quick Edit, preview and export numbering in sync.
+  const rows = useMemo(() => {
+    const list = photos.map(rowFor);
+    if (order === "Date added") return descending ? list.reverse() : list;
+    function compare(a: (typeof list)[number], b: (typeof list)[number]) {
+      const x = a.p,
+        y = b.p;
+      switch (order) {
+        case "Name":
+          return names.compare(x.file.name, y.file.name);
+        case "Date modified":
+          return x.file.lastModified - y.file.lastModified;
+        case "File size":
+          return x.file.size - y.file.size;
+        case "Resolution":
+          return x.w * x.h - y.w * y.h;
+        case "Width":
+          return x.w - y.w;
+        case "Height":
+          return x.h - y.h;
+        case "File type":
+          return names.compare(
+            x.file.name.split(".").pop()!,
+            y.file.name.split(".").pop()!,
+          );
+        case "Face count":
+          return a.count - b.count;
+        default:
+          return 0;
+      }
+    }
+    return list.sort((a, b) => (descending ? compare(b, a) : compare(a, b)));
+  }, [photos, rowFor, order, descending]);
   const tasks = useMemo(
     () => rows.flatMap((r) => r.crops.filter((t) => t.kept)),
     [rows],
@@ -1182,6 +1234,35 @@ function App() {
                 options={["Both sizes", ...keys]}
                 onChange={changeView}
               />
+              <div className="orderControls">
+                <Select
+                  label="Sort by"
+                  value={order}
+                  options={sortFields}
+                  onChange={(field) => {
+                    sortBy(field);
+                    scrollToStart();
+                  }}
+                />
+                <button
+                  aria-label={descending ? "Sort ascending" : "Sort descending"}
+                  title={
+                    descending
+                      ? "Descending · Switch to ascending"
+                      : "Ascending · Switch to descending"
+                  }
+                  onClick={() => {
+                    reverse(!descending);
+                    scrollToStart();
+                  }}
+                >
+                  {descending ? (
+                    <ArrowDownWideNarrow size={16} />
+                  ) : (
+                    <ArrowUpNarrowWide size={16} />
+                  )}
+                </button>
+              </div>
               <div className="overlays">
                 <label>
                   <Toggle
@@ -1399,6 +1480,8 @@ function App() {
             !boxes ||
             !shade ||
             pattern !== "Zebra" ||
+            order !== "Date added" ||
+            descending ||
             filter !== "All photos" ||
             orient !== "All shapes" ||
             view !== "Both sizes" ||
@@ -1415,6 +1498,8 @@ function App() {
             box(true);
             dim(true);
             patternTo("Zebra");
+            sortBy("Date added");
+            reverse(false);
             filterBy("All photos");
             orientBy("All shapes");
             changeView("Both sizes");

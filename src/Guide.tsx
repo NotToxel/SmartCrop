@@ -11,6 +11,8 @@ const hints: Record<string, string> = {
   "Photo resize": "Override the batch resize engine for these photos only.",
   "Photo background":
     "Keep the original background or remove it with General or People.",
+  "Sort by":
+    "Order photos and export numbering. Date added follows import order. Resolution compares total pixels.",
   Filter: "Show a subset of photos. Export still includes all kept crops.",
   Orientation: "Filter by the shape of the original photo.",
   "Preview sizes":
@@ -107,6 +109,10 @@ const topics = [
   [
     "Choose sizes",
     "Add photos or drop a folder. Start with Custom dimensions or choose a preset in each slot. Disable either slot for a single output. Type values beside sliders and press Enter to apply or Escape to undo.",
+  ],
+  [
+    "Sort photos",
+    "Use Sort by under Filters & view to order photos. The arrow reverses the order. Date added follows import order. Resolution compares total pixels. Preview, range selection and export numbering follow this order.",
   ],
   [
     "Review crops",

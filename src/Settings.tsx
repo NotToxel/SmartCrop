@@ -250,6 +250,7 @@ export function Select({
   return (
     <div className={current ? "select illustrated" : "select"}>
       {![
+        "Sort by",
         "Filter",
         "Orientation",
         "Preview sizes",
