@@ -2,7 +2,7 @@
 
 **Crop photos with local face detection.** SmartCrop creates portrait and landscape crops for a whole folder of photos, then lets you review and export them in your browser.
 
-[**Open SmartCrop**](https://nottoxel.github.io/SmartCrop/) · [Report an issue](https://github.com/NotToxel/SmartCrop/issues)
+[**Open SmartCrop**](https://nottoxel.github.io/SmartCrop/) · [Download standalone HTML](https://github.com/NotToxel/SmartCrop/releases/latest/download/SmartCrop.html) · [Report an issue](https://github.com/NotToxel/SmartCrop/issues)
 
 [![CI and GitHub Pages](https://github.com/NotToxel/SmartCrop/actions/workflows/pages.yml/badge.svg)](https://github.com/NotToxel/SmartCrop/actions/workflows/pages.yml)
 
@@ -10,9 +10,9 @@
 
 ## Use SmartCrop
 
-Choose **Try sample photos** to see how the same picture fits a phone wallpaper and a widescreen display. Drag a crop or focus it and use the arrow keys to adjust it. Check **Kept** and **Skipped** before exporting. Filters only change the view. Use **Export selected** to save a subset.
+Choose **Try sample photos** to see how the same picture fits a phone wallpaper and a widescreen display. Drag a crop or focus it and use the arrow keys to adjust it. Check **Kept** and **Skipped** before exporting. Filters only change the view. Use **Export selected** to save a subset. [See the selection toolbar](docs/assets/selection.png).
 
-Open **Help** or press F1 to try the interactive crop example, look up shortcuts or jump to the relevant controls.
+Open **Help** or press F1 to try the interactive crop example, look up shortcuts or jump to the relevant controls. [See the Help screen](docs/assets/interactive-help.png).
 
 The app runs in a recent desktop version of Chrome or Edge. Add photos or a folder, choose output sizes, review the proposed crops, adjust framing where needed, then export.
 
@@ -55,7 +55,7 @@ Choose **Sizes** for presets including social posts, square crops, wallpapers, a
 
 **Framing → Face scanning** starts on. Turn it off before import to skip the face detector. With scanning off, **AI subject framing** can work on every photo. With both on, it handles photos without a qualifying face. The progress bar counts eligible photos and lets you pause or resume. Turning face scanning back on reuses matching results and scans any remaining photos.
 
-Open a **fit** score to see which faces are fully inside, partly visible or outside. **Balanced** measures the percentage of total face area in the crop, giving smaller background faces less weight. For strict group shots choose **Sizes → Face cut protection → Face priority → Every face**. One completely missing face then gives 0%. In Quick Edit, use **Faces to include** to exclude unwanted detections from both sizes. Manual adjustments keep a crop unless you explicitly skip it.
+Open a [**fit** score](docs/assets/face-fit.png) to see which faces are fully inside, partly visible or outside. **Balanced** measures the percentage of total face area in the crop, giving smaller background faces less weight. For strict group shots choose **Sizes → Face cut protection → Face priority → Every face**. One completely missing face then gives 0%. In Quick Edit, use **Faces to include** to exclude unwanted detections from both sizes. Manual adjustments keep a crop unless you explicitly skip it.
 
 Use the reset arrow beside a changed setting to restore its default. **Reset all** clears photo effects and restores the original settings. Manual crop edits have a separate reset in Framing.
 
