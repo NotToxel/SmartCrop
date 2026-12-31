@@ -1,6 +1,6 @@
 # Resize and background removal measurements
 
-Use **Browser** for fast batches. Try **Pica** for detailed enlargements. Compare **AI upscale** on individual pictures when extra detail is worth the wait. Preview output displays the actual engine, encoded size and elapsed time.
+Use **Browser** for fast resizing. Try **Pica** for detailed enlargements. Compare **AI upscale** on individual pictures when extra detail is worth the wait. Preview output displays the actual engine, encoded size and elapsed time.
 
 ## Resize results
 
@@ -83,3 +83,30 @@ Run `npm run batch` after building. This local headless Chrome test loads 1,000 
 An additional run during other work took 18.9 seconds. Scan time varies with system load. The clearest changes were smaller thumbnails and faster revisits. Object URL payload measures encoded blobs. Neither it nor the JS heap figure measures total browser memory, worker heaps, decoded images or GPU allocations.
 
 Batches of 250 or more use 480 px thumbnails. The original file remains the source for rendering. Recent encoded previews are retained up to 24 entries or 32 MiB. Preview all renders the current page of up to 30 crops at a time.
+
+
+## 1,000 distinct photos and 2,000 exports in v1.3.0 development
+
+The test used 1,000 [Flickr2K photos](https://huggingface.co/datasets/yangtao9009/Flickr2K) at native dimensions, encoded as quality 95 JPEGs with 4:4:4 sampling. Source files totaled 1,437,184,929 bytes. Each long edge was at least 1,920 px. Images ranged from 1.96 to 4.16 megapixels with a mean of 2.81 MP. The test rejects duplicate file hashes and identical decoded 64 × 64 thumbnails. Similar compositions can still occur.
+
+Offline Chrome 159.0.8154.113 on Windows scanned the files with face detection enabled. Both minimum fit thresholds were set to zero so every photo would produce both sizes. The test downloaded a real ZIP with 1,000 portrait crops at 1080 × 2340 and 1,000 landscape crops at 1920 × 1080. It used Browser resizing and JPEG quality 90. AI upscale, subject framing, background removal, metadata and decorations were off.
+
+| Measure | v1.2.0 | v1.3.0-dev.0 |
+| --- | ---: | ---: |
+| First gallery card | 1.24 s | 1.27 s |
+| Scan including first card | 22.03 s | 25.22 s |
+| Export through completed ZIP download | 213.50 s | 133.50 s |
+| Scan plus export | 235.53 s | 158.72 s |
+| HTML image decode calls | 2,000 | 1,000 |
+| 95th percentile interval of a 50 ms timer during export | 86 ms | 71 ms |
+| Longest timer interval during export | 228 ms | 225 ms |
+| Retained main JS heap after export and garbage collection | 33 MB | 33 MB |
+| HTTP requests during processing | 0 | 0 |
+
+Export time fell by 37.5% in these two runs. Scanning took 3.20 seconds longer. Each build was measured once and other UI tests overlapped part of the baseline export. Treat the timing difference as indicative. The timer samples main thread responsiveness. The heap excludes browser processes, workers, graphics allocations, decoded photos and ZIP blobs. These results cover 2K JPEGs. Large camera originals, RAW images and AI processing require separate measurements.
+
+Both downloads were 1,050,779,862 bytes. The verifier checked every expected filename, ZIP entry CRC, image format and dimensions. Both runs produced the same SHA-256 over concatenated JPEG payloads in archive order, `63951ac5ea3c1db607b8c07c56f767548db1532d85bde486c7c2db332a46aab2`. ZIP timestamps may differ.
+
+Run `node tests/hires.mjs /path/to/photos SmartCrop.html 1000` with Python and Pillow installed. Use simple, unique JPEG filenames and a local build. The test excludes fixture preparation and verification from the timings. Playwright discards the download when the browser closes.
+
+The development build shares decoding between consecutive Browser crops of the same photo on devices with at least four logical cores when the combined output is at most eight million pixels and background removal is off. For exports of at least 20 crops, a worker encodes JPEGs up to five million output pixels each. Drawing stays on the same canvas path as Preview output. A trial that moved drawing to an offscreen canvas changed pixel values, so it was discarded.

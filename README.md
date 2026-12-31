@@ -100,6 +100,8 @@ node tests/subjects.mjs # offline samples, framing and phone layout
 node tests/design.mjs # mobile preview, saved naming template and PNG comparison
 node tests/export.mjs # routing, cancellation and simulated folder writes
 node tests/enhance.mjs # offline AI, resize, and watermark checks
+node tests/jpeg-worker.mjs # compare JPEG encoding with the fallback path
+node tests/hires.mjs /path/to/photos # full export with 1,000 distinct JPEGs and Python Pillow
 node tests/guide.mjs # interactive help at desktop and phone widths
 node tests/order.mjs # gallery sorting and selection order
 node tests/selected-export.mjs # filtered selection and ZIP contents

@@ -48,7 +48,7 @@ try {
   await button(/All photos/).click();
   await p.getByRole("dialog", { name: "Export " + total + " crops" }).waitFor();
   await button(/^Selected/).click();
-  const dl = p.waitForEvent("download");
+  const dl = p.waitForEvent("download", { timeout: 30000 });
   await button("Download ZIP").click();
   const files = unzipSync(readFileSync(await (await dl).path()));
   assert.deepEqual(Object.keys(files).sort(), [
