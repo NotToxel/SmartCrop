@@ -101,7 +101,11 @@ const topics = [
   ],
   [
     "Review crops",
-    "Drag a crop or focus it and use the arrow keys. A manual move keeps the crop even below the minimum fit. Click Kept or Skipped to override. No face detected? Try Group or adjust the centered crop yourself.",
+    "Drag a crop or focus it and use the arrow keys. A manual move keeps the crop even below the minimum fit. Click Kept or Skipped to override. If a size is off, choose Edit sizes and enable it or change orientation routing. No face detected? Try Group or adjust the centered crop yourself.",
+  ],
+  [
+    "Design and name files",
+    "In Output, turn on Watermark or Border for a live design preview. Cycle through kept crops with the arrows. Check Preview output for the final resize and background. For custom filenames, turn on Rename files, select text in the pattern, then insert a field. Save a template to reuse it in this browser.",
   ],
   [
     "Select a range",

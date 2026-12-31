@@ -6,12 +6,14 @@ export function PhotoEffects({
   items,
   apply,
   c,
+  hiddenCount = 0,
   single = false,
   clear,
 }: {
   items: Photo[];
   apply: (patch: Effects) => void;
   c: Config;
+  hiddenCount?: number;
   single?: boolean;
   clear?: () => void;
 }) {
@@ -46,7 +48,13 @@ export function PhotoEffects({
   }
   return (
     <fieldset className="effectBar">
-      <strong>{single ? "This photo" : items.length + " selected"}</strong>
+      <strong>
+        {single
+          ? "This photo"
+          : items.length +
+            " selected" +
+            (hiddenCount ? " (" + hiddenCount + " hidden)" : "")}
+      </strong>
       {field("engine", "Photo resize", engines, c.engine)}
       {field(
         "background",
@@ -54,24 +62,24 @@ export function PhotoEffects({
         ["Keep", "General", "People"],
         c.removeBackground ? c.subject : "Keep",
       )}
-      <button
-        className="quiet"
-        title="Restore batch settings for these photos"
-        onClick={() => apply({ engine: undefined, background: undefined })}
-        disabled={!items.some((p) => p.effects)}
-      >
-        <RotateCcw size={14} />
-        Use batch
-      </button>
+      {items.some((p) => p.effects) && (
+        <button
+          className="quiet"
+          title="Restore batch settings for these photos"
+          onClick={() => apply({ engine: undefined, background: undefined })}
+        >
+          <RotateCcw size={14} />
+          Use batch
+        </button>
+      )}
       {clear && (
         <button className="quiet" onClick={clear}>
           Deselect all
         </button>
       )}
-      <small>
-        {single ? "Applies to both sizes." : "Edits include hidden selections."}{" "}
-        Batch uses Output settings.
-      </small>
+      {single && (
+        <small>Applies to both sizes. Batch uses Output settings.</small>
+      )}
     </fieldset>
   );
 }

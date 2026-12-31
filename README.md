@@ -16,6 +16,16 @@ The app runs in a recent desktop version of Chrome or Edge. Add photos or a fold
 
 To make a standalone offline build, run `npm run build` and open the generated `SmartCrop.html` in a recent desktop version of Chrome or Edge. It includes the app, face model, image conversion runtime, and font in one file.
 
+## Review and export
+
+On a phone, use the bottom tabs to move between Photos, Sizes, Framing and Output. Open **Filters & view** for gallery controls. On desktop, hover over a photo’s upper-left corner to select it. On a touchscreen, tap the corner. If a card says a size is off, use **Edit sizes** to enable the matching slot or choose **Crop both** to use every enabled slot.
+
+Turn on **Watermark** or **Border** for a live preview over the current crop. Use the arrows to review other kept crops. The design preview uses a thumbnail, or a sample when nothing is kept. Open a photo’s **Preview output** to check final processing and compression.
+
+In **Rename files**, choose a pattern and insert fields at the cursor. Add literal text anywhere. A saved template remembers the pattern, counter, padding, case and spacing in this browser. Project text stays separate. Dates use the source file’s local modification time. Folder names depend on the browser supplying a relative path.
+
+Export shows progress for the kept crops. Canceling a ZIP discards it before download. Canceling a folder or individual export leaves previously written files or download requests in place. Check the browser’s Downloads view for transfer status.
+
 ## Features
 
 - Batch crop portrait and landscape formats from one queue, with orientation based routing or every enabled size on every photo.
@@ -67,6 +77,8 @@ Useful commands:
 ```sh
 npm test          # crop geometry and naming tests
 npm run build     # type-check and create dist/index.html plus SmartCrop.html
+node tests/design.mjs # mobile preview, saved naming template and PNG comparison
+node tests/export.mjs # routing, cancellation and simulated folder writes
 node tests/enhance.mjs # offline AI, resize, and watermark checks
 node tests/controls.mjs # offline checks for manual values, presets and help
 node tests/effects.mjs # selection, overrides and ZIP pixel checks

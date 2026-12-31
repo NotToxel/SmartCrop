@@ -266,7 +266,7 @@ function Gallery<T>({
   items: T[];
   render: (item: T) => ReactNode;
   grid: React.RefObject<HTMLDivElement | null>;
-  stacked: boolean;
+  stacked: (item: T) => boolean;
 }) {
   const [bounds, resize] = useState({ width: 0, height: 0 });
   const [top, scroll] = useState(0);
@@ -281,13 +281,28 @@ function Gallery<T>({
   }, [grid]);
   const gap = 12;
   const columns = Math.max(1, Math.floor((bounds.width + gap) / (340 + gap)));
-  const rowHeight = stacked && bounds.width <= 450 ? 678 : 373;
-  const stride = rowHeight + gap;
   const count = Math.ceil(items.length / columns);
-  // Keep two rows on either side of the viewport for smooth scrolling.
-  const y = Math.min(top, Math.max(0, count * stride - gap - bounds.height));
-  const first = Math.max(0, Math.floor(y / stride) - 2);
-  const end = Math.min(count, Math.ceil((y + bounds.height) / stride) + 2);
+  // On phones, only cards with two previews need a second row.
+  const offsets = [0];
+  if (bounds.width <= 450)
+    for (const item of items)
+      offsets.push(
+        offsets[offsets.length - 1] + (stacked(item) ? 661 : 373) + gap,
+      );
+  const offset = (row: number) => offsets[row] ?? row * (373 + gap);
+  function rowAt(pixel: number) {
+    let lo = 0,
+      hi = count;
+    while (lo < hi) {
+      const mid = Math.floor((lo + hi) / 2);
+      if (offset(mid + 1) <= pixel) lo = mid + 1;
+      else hi = mid;
+    }
+    return lo;
+  }
+  const y = Math.min(top, Math.max(0, offset(count) - gap - bounds.height));
+  const first = Math.max(0, rowAt(y) - 2);
+  const end = Math.min(count, rowAt(y + bounds.height) + 3);
   return (
     <div
       className="grid"
@@ -299,10 +314,17 @@ function Gallery<T>({
           className="cards"
           style={{
             gridTemplateColumns: "repeat(" + columns + ", minmax(0,1fr))",
-            gridAutoRows: rowHeight,
+            gridAutoRows: 373,
+            gridTemplateRows:
+              offsets.length > 1
+                ? offsets
+                    .slice(first, end)
+                    .map((v, i) => offset(first + i + 1) - v - gap + "px")
+                    .join(" ")
+                : undefined,
             gap,
-            paddingTop: first * stride,
-            paddingBottom: (count - end) * stride,
+            paddingTop: offset(first),
+            paddingBottom: offset(count) - offset(end),
           }}
         >
           {items.slice(first * columns, end * columns).map(render)}
@@ -322,7 +344,7 @@ function App() {
     setPanel(name);
     if (name !== "Photos") {
       setTab(name);
-      settingsPane.current?.scrollTo(0, 0);
+      requestAnimationFrame(() => settingsPane.current?.scrollTo(0, 0));
     }
   }
   const [c, config] = useState(load),
@@ -808,11 +830,6 @@ function App() {
                     else {
                       close();
                       switchPanel("Sizes");
-                      requestAnimationFrame(() =>
-                        document
-                          .querySelector<HTMLElement>("aside .controls")
-                          ?.scrollTo(0, 0),
-                      );
                     }
                   }}
                 >
@@ -1099,6 +1116,9 @@ function App() {
                 </div>
                 <PhotoEffects
                   c={c}
+                  hiddenCount={
+                    picked.length - selectable.filter((r) => r.p.picked).length
+                  }
                   items={picked}
                   apply={(changes) => applyEffects(picked, changes)}
                   clear={() => selection.bulk(false)}
@@ -1108,9 +1128,7 @@ function App() {
             <Gallery
               grid={grid}
               items={visible}
-              stacked={
-                view === "Both sizes" && visible.some((r) => r.crops.length > 1)
-              }
+              stacked={(r) => view === "Both sizes" && r.crops.length > 1}
               render={(r) => (
                 <article
                   {...selection.card(r.p)}
@@ -1223,7 +1241,7 @@ function App() {
         <Settings
           tasks={tasks}
           tab={tab}
-          set={setTab}
+          set={switchPanel}
           c={c}
           update={update}
           reset={() => {

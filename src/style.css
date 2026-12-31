@@ -927,6 +927,10 @@ dialog.large {
   container-type: inline-size;
 }
 @container (max-width:205px) {
+  .grid .pane .row {
+    margin-top: 5px;
+    gap: 3px;
+  }
   .pane .row small {
     order: 3;
     width: 100%;
@@ -1977,7 +1981,7 @@ main .selectionPanel .effectBar .select {
 main .selectionPanel .effectBar .quiet {
   height: 33px;
 }
-main .selectionPanel .effectBar .quiet:last-of-type {
+main .selectionPanel .effectBar .quiet:first-of-type {
   margin-left: auto;
 }
 main .selectionPanel .effectBar small {
@@ -2242,5 +2246,33 @@ main .selectionPanel .effectBar small {
   }
   .exportOptions button {
     min-height: 74px;
+  }
+}
+.grid .pane:only-child :is(.stage, .excluded) {
+  height: 255px;
+}
+.grid .pane:only-child .row {
+  margin-top: 8px;
+}
+@media (max-width: 900px) {
+  .grid .pane:only-child :is(.stage, .excluded) {
+    height: 246px;
+  }
+  main .selectionPanel .effectBar .select {
+    max-width: none;
+  }
+  .controls :is(input, button, select) {
+    scroll-margin-top: 36px;
+  }
+  .controls:has(.proof canvas) :is(input, button, select) {
+    scroll-margin-top: calc(20dvh + 80px);
+  }
+}
+@media (max-width: 380px) {
+  .selectionPanel .selection {
+    gap: 2px;
+  }
+  .selectionPanel .selection small {
+    font-size: 10px;
   }
 }
