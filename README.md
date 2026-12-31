@@ -1,6 +1,6 @@
 # SmartCrop
 
-**Batch photo cropping with local face detection.** SmartCrop creates portrait and landscape crops for a whole folder of photos, then lets you review and export them in your browser.
+**Crop photos with local face detection.** SmartCrop creates portrait and landscape crops for a whole folder of photos, then lets you review and export them in your browser.
 
 [**Open SmartCrop**](https://nottoxel.github.io/SmartCrop/) · [Report an issue](https://github.com/NotToxel/SmartCrop/issues)
 
@@ -10,7 +10,9 @@
 
 ## Use SmartCrop
 
-Choose **Try sample photos** to see how the same picture fits a phone wallpaper and a widescreen display. Drag a crop or focus it and use the arrow keys to adjust it. Check **Kept** and **Skipped** before exporting. Filters only change the view, so export includes every kept crop.
+Choose **Try sample photos** to see how the same picture fits a phone wallpaper and a widescreen display. Drag a crop or focus it and use the arrow keys to adjust it. Check **Kept** and **Skipped** before exporting. Filters only change the view. Use **Export selected** to save a subset.
+
+Open **Help** or press F1 to try the interactive crop example, look up shortcuts or jump to the relevant controls.
 
 The app runs in a recent desktop version of Chrome or Edge. Add photos or a folder, choose output sizes, review the proposed crops, adjust framing where needed, then export.
 
@@ -18,7 +20,7 @@ To make a standalone offline build, run `npm run build` and open the generated `
 
 ## Quick Edit and framing
 
-Choose **Try sample photos** for an offline library of 20 images. The **Off-centre subjects** set selects five examples and checks AI subject framing for the batch. In **Framing**, enable **AI subject framing** to estimate the center of a foreground subject when no face qualifies. This uses the local U²-Net mask, with an image contrast fallback for scenery. It does not identify object categories. Dragging takes priority.
+Choose **Try sample photos** for an offline library of 20 images. The **Off-centre subjects** set selects five examples and checks AI subject framing for all photos. In **Framing**, enable **AI subject framing** to estimate the center of a foreground subject when no face qualifies. This uses the local U²-Net mask, with an image contrast fallback for scenery. It does not identify object categories. Dragging takes priority.
 
 Open a photo with the expand icon. Choose a slot to customize dimensions and zoom. Enable **Custom crop** and drag a corner or edge. Turn off **Lock ratio** for free cropping, which sets the output dimensions from the selected source pixels. **Resize only** and **Background only** isolate those steps. **Preview output** includes all output effects. **Preview all** renders a contact sheet of kept crops, including ones hidden by filters. Pages show up to 30 crops with final names and dimensions. Click a preview to adjust the photo.
 
@@ -36,9 +38,9 @@ Export shows progress for the kept crops. Canceling a ZIP discards it before dow
 
 ## Features
 
-- Batch crop portrait and landscape formats from one queue, with orientation based routing or every enabled size on every photo.
+- Crop portrait and landscape formats from one queue, with orientation based routing or every enabled size on every photo.
 - Detect faces locally to help keep people in frame. Adjust focus manually and review low confidence or missed detections.
-- Review and edit results while a batch runs. Pause, resume, cancel, filter, and export kept crops.
+- Review and edit results while photos are processing. Pause, resume, cancel, filter, and export kept crops.
 - Export JPEG, PNG, or WebP with quality, watermark, border, and filename settings. Save to a folder where the browser supports it, or download a ZIP.
 - Open common image formats through the browser and local WebAssembly decoders, including HEIC/HEIF and TIFF where supported by the bundled decoder.
 - Keep photo processing in the browser. SmartCrop has no application server and does not upload photos.
@@ -47,19 +49,23 @@ Export shows progress for the kept crops. Canceling a ZIP discards it before dow
 
 Press **F1** or choose **Help** for a short guide. Hover over a control for a short explanation. Type exact values beside any slider and press Enter or Tab to apply. Escape restores the previous value. Both slots start on **Custom**. Editing or swapping dimensions clears the preset name even if the new dimensions match a preset.
 
-Choose **Sizes** for presets including social posts, square crops, wallpapers, and A4. Each preset sets pixel dimensions. The frame icon and ratio badge update when you edit a size. Browsers with customizable select support show proportions, dimensions and effect descriptions directly in the menus. Other browsers use standard menu text. Orientation routing still uses the portrait and landscape slots. Use **Crop both** with one slot enabled to give every photo the same square crop.
+Choose **Sizes** for presets including social posts, square crops, wallpapers, and A4. Each menu shows six common sizes and Custom. Open **More options** to see specialist sizes. Each preset sets pixel dimensions. The frame icon and ratio badge update when you edit a size. Browsers with customizable select support show proportions, dimensions and effect descriptions directly in the menus. Other browsers use standard menu text. Orientation routing still uses the portrait and landscape slots. Use **Crop both** with one slot enabled to give every photo the same square crop.
 
-Use the reset arrow beside a changed setting to restore its default. **Reset all** clears photo effects and restores batch defaults. Manual crop edits have a separate reset in Framing.
+Use the reset arrow beside a changed setting to restore its default. **Reset all** clears photo effects and restores the original settings. Manual crop edits have a separate reset in Framing.
 
 Hover over a photo’s top-left icon or tab to it to reveal its checkbox. On touchscreens use the visible checkboxes. Selecting the first photo reveals the group effects toolbar at the bottom. Tap **Effects** on smaller screens. Click a photo for a single selection. Ctrl-click or Command-click toggles individual photos. Check or uncheck a box, hold Shift and hover over another photo to preview the range, then click to apply it. Blue dashed outlines add photos and orange outlines remove them. Ctrl+A or Command+A adds visible photos. Escape clears the selection. On a focused checkbox, use Space to toggle or Shift and the arrow keys to extend a range.
 
-Open one photo or check several photos in the grid. Use **Photo resize** and **Photo background** to override the batch settings for both output sizes. **Use batch** clears those choices. Selection includes hidden checked photos and does not change the export list.
+Open one photo or check several photos in the grid. Use **Photo resize** and **Photo background** to override the Output settings for both output sizes. **Reset effects** clears those choices.
 
-Under **Output**, choose **Browser** for Canvas smoothing, **Pica** for Magic Kernel Sharp resampling, or **AI upscale** for enlargements. The AI model processes overlapping tiles at 3× and fits the result to the requested dimensions. Choose **2× crop** or **3× crop** to multiply the rounded source crop dimensions, or **Chosen resolution** to fit the selected target. The model always predicts at 3×. It uses Browser for reductions. Existing Lanczos preferences migrate to Pica. **Remove background** uses U²-Net for General or MediaPipe for People. Choose PNG or WebP for transparency. JPEG fills the background with white. Check fine edges in **Preview output** before exporting a batch.
+**Sort by** changes gallery order, range selection, preview and export numbering. Choose date added, name, date modified, file size, resolution, width, height, file type or face count. Use the arrow to reverse the order. Date added follows import order.
+
+**Export selected** includes only kept crops from selected photos, including those hidden by filters. The main **Export** button starts with all kept crops. Switch between **All photos** and **Selected** in the dialog before saving. Sequence numbers start at the configured value for each export.
+
+Under **Output**, choose **Browser** for Canvas smoothing, **Pica** for Magic Kernel Sharp resampling, or **AI upscale** for enlargements. The AI model processes overlapping tiles at 3× and fits the result to the requested dimensions. Choose **2× crop** or **3× crop** to multiply the rounded source crop dimensions, or **Chosen resolution** to fit the selected target. The model always predicts at 3×. It uses Browser for reductions. Existing Lanczos preferences migrate to Pica. **Remove background** uses U²-Net for General or MediaPipe for People. Choose PNG or WebP for transparency. JPEG fills the background with white. Check fine edges in **Preview output** before exporting.
 
 **Watermark** supports text or a local PNG, JPEG, or WebP logo. Choose a position or repeat the mark across the image. Uploaded logos are reduced to a maximum edge of 2048 pixels and cleared on reload.
 
-**Preview output** reports the actual engine, encoded file size and original render time including queue time. An unchanged preview can be reused for export. Enable **Sharpen small inputs** to try improving masks when the source crop is under 160 pixels on its long side. It affects only segmentation. Compare the preview with the setting off before applying to a batch.
+**Preview output** reports the actual engine, encoded file size and original render time including queue time. An unchanged preview can be reused for export. Enable **Sharpen small inputs** to try improving masks when the source crop is under 160 pixels on its long side. It affects only segmentation. Compare the preview with the setting off before applying it to all photos.
 
 See the [resize and cutout measurements](docs/benchmarks.md) for test results and limitations.
 
@@ -94,6 +100,9 @@ node tests/subjects.mjs # offline samples, framing and phone layout
 node tests/design.mjs # mobile preview, saved naming template and PNG comparison
 node tests/export.mjs # routing, cancellation and simulated folder writes
 node tests/enhance.mjs # offline AI, resize, and watermark checks
+node tests/guide.mjs # interactive help at desktop and phone widths
+node tests/order.mjs # gallery sorting and selection order
+node tests/selected-export.mjs # filtered selection and ZIP contents
 node tests/controls.mjs # offline checks for manual values, presets and help
 node tests/effects.mjs # selection, overrides and ZIP pixel checks
 node tests/selection.mjs # keyboard and pointer selection
