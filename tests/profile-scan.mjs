@@ -1,0 +1,118 @@
+// Run builds in alternating order against the same files, in fresh offline pages.
+import { chromium } from "playwright";
+import { readdirSync } from "node:fs";
+import { resolve, basename } from "node:path";
+import { pathToFileURL } from "node:url";
+import { createHash } from "node:crypto";
+import assert from "node:assert/strict";
+const [dir, n, repeats, ...builds] = process.argv.slice(2);
+assert(
+  dir && +n > 0 && +repeats > 0 && builds.length,
+  "Pass directory, count, rounds and HTML builds",
+);
+const files = readdirSync(dir)
+  .filter((f) => /\.jpe?g$/i.test(f))
+  .sort()
+  .slice(0, +n)
+  .map((f) => resolve(dir, f));
+assert.equal(files.length, +n);
+const browser = await chromium.launch({ channel: "chrome", headless: true });
+try {
+  for (let i = 0; i < +repeats; i++) {
+    for (const build of i % 2 ? [...builds].reverse() : builds) {
+      const p = await browser.newPage({
+        offline: true,
+        viewport: { width: 1440, height: 900 },
+      });
+      const errors = [];
+      p.on("pageerror", (e) => errors.push(e.message));
+      await p.addInitScript(() => {
+        const now = () => performance.now();
+        const stats = {
+          decodes: 0,
+          decodeMs: 0,
+          workerMs: 0,
+          pixels: 0,
+          thumbBytes: 0,
+          longTasks: 0,
+          longMs: 0,
+        };
+        const names = new WeakMap(),
+          faces = {};
+        const decode = window.createImageBitmap.bind(window);
+        window.createImageBitmap = async (file, ...args) => {
+          const start = now(),
+            bitmap = await decode(file, ...args);
+          if (file instanceof File) {
+            stats.decodes++;
+            stats.decodeMs += now() - start;
+            stats.pixels += bitmap.width * bitmap.height;
+            names.set(bitmap, file.name);
+          }
+          return bitmap;
+        };
+        const post = Worker.prototype.postMessage;
+        Worker.prototype.postMessage = function (message, ...args) {
+          if (message.bitmap) {
+            const name = names.get(message.bitmap),
+              start = now();
+            this.addEventListener(
+              "message",
+              ({ data }) => {
+                stats.workerMs += now() - start;
+                if (data.thumb) {
+                  stats.thumbBytes += data.thumb.size;
+                  faces[name] = data.faces;
+                }
+              },
+              { once: true },
+            );
+          }
+          return post.call(this, message, ...args);
+        };
+        const observer = new PerformanceObserver((list) => {
+          for (const entry of list.getEntries()) {
+            stats.longTasks++;
+            stats.longMs += entry.duration;
+          }
+        });
+        window.startProfile = () => observer.observe({ type: "longtask" });
+        window.result = () => ({
+          stats,
+          faces: Object.entries(faces).sort(([a], [b]) => a.localeCompare(b)),
+        });
+      });
+      await p.goto(pathToFileURL(resolve(build)).href);
+      await p.evaluate(() => window.startProfile());
+      const start = performance.now();
+      await p.locator("input[type=file]").first().setInputFiles(files);
+      await p.locator("article").first().waitFor();
+      const first = Math.round(performance.now() - start);
+      await p
+        .locator(".progress")
+        .waitFor({ state: "hidden", timeout: 900000 });
+      const ms = Math.round(performance.now() - start);
+      const { stats, faces } = await p.evaluate(() => window.result());
+      assert.equal(await p.locator("h1 span").innerText(), n);
+      assert.equal(faces.length, +n);
+      assert.deepEqual(errors, []);
+      console.log(
+        JSON.stringify({
+          build: basename(build),
+          round: i + 1,
+          ms,
+          first,
+          ...stats,
+          faceCount: faces.reduce((s, [, f]) => s + f.length, 0),
+          digest: createHash("sha256")
+            .update(JSON.stringify(faces))
+            .digest("hex")
+            .slice(0, 16),
+        }),
+      );
+      await p.close();
+    }
+  }
+} finally {
+  await browser.close();
+}

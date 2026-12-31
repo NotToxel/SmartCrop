@@ -1,4 +1,5 @@
 import { chromium } from "playwright";
+import { createHash } from "node:crypto";
 import { statSync } from "node:fs";
 import { resolve, parse } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -7,9 +8,16 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 
 // Use real disk-backed JPEG files. Hash the inputs and check every downloaded crop.
-const [dir, html = "SmartCrop.html", count = "1000"] = process.argv.slice(2);
+const [
+  dir,
+  html = "SmartCrop.html",
+  count = "1000",
+  minMP = "0",
+  maxMP = "Infinity",
+] = process.argv.slice(2);
 assert(dir, "Pass a directory of distinct high-resolution JPEGs");
 const n = Number(count);
+assert(Number(minMP) >= 0 && Number(maxMP) >= Number(minMP));
 // Skip small images, duplicate files and copies that decode to identical thumbnails.
 const inputs = JSON.parse(
   execFileSync(
@@ -26,9 +34,9 @@ for path in sorted(Path(sys.argv[1]).iterdir()):
  if path.suffix.lower() not in (".jpg",".jpeg"): continue
  with Image.open(path) as im:
   w,h=im.size
-  if max(w,h)<1920:continue
+  if max(w,h)<1920 or not float(sys.argv[3])*1e6 <= w*h <= float(sys.argv[4])*1e6:continue
   im.draft("RGB",(64,64))
-  thumb=im.convert("RGB").resize((64,64)).tobytes()
+  thumb=hashlib.sha256(im.convert("RGB").resize((64,64)).tobytes()).digest()
  if thumb in seen:continue
  seen.add(thumb)
  files.append([path.name,path.stat().st_size,w,h,hashlib.sha256(path.read_bytes()).hexdigest()])
@@ -37,6 +45,8 @@ print(json.dumps(files))
 `,
       dir,
       String(n),
+      minMP,
+      maxMP,
     ],
     { windowsHide: true, encoding: "utf8", maxBuffer: 8 * 1024 * 1024 },
   ),
@@ -52,9 +62,13 @@ assert.equal(expected.size, 2 * n);
 const pixels = inputs.map((x) => x[2] * x[3]);
 console.log({
   inputs: n,
+  sourceDigest: createHash("sha256")
+    .update(inputs.map((x) => x[4]).join(""))
+    .digest("hex"),
   bytes: inputs.reduce((a, x) => a + x[1], 0),
   minPixels: Math.min(...pixels),
   maxPixels: Math.max(...pixels),
+  medianPixels: pixels.slice().sort((a, b) => a - b)[Math.floor(n / 2)],
   meanPixels: Math.round(pixels.reduce((a, b) => a + b) / n),
 });
 const browser = await chromium.launch({ channel: "chrome", headless: true });
