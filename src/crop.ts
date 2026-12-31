@@ -180,3 +180,16 @@ export function filename(c: Config, crop: Crop, index: number, ext: string) {
     ext
   );
 }
+
+export function aspectRatio(w: number, h: number) {
+  let a = w,
+    b = h;
+  while (b) [a, b] = [b, a % b];
+  if (Math.max(w, h) / a <= 32) return w / a + ":" + h / a;
+  const ratio = Math.max(w, h) / Math.min(w, h);
+  const number = Number(ratio.toFixed(2));
+  if (number === 1) return w + ":" + h;
+  return (
+    (number !== ratio ? "≈ " : "") + (w > h ? number + ":1" : "1:" + number)
+  );
+}

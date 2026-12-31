@@ -1482,3 +1482,73 @@ main .effectBar strong {
     display: none;
   }
 }
+.choiceHeading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.ratioBadge {
+  font-size: 11px;
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 620;
+  background: #eef3ff;
+  color: #3056b8;
+  border-radius: 5px;
+  padding: 0 6px;
+}
+.activeSymbol,
+.menuSymbol {
+  display: grid;
+  place-items: center;
+  color: #456ac0;
+  flex: none;
+  width: 30px;
+}
+.activeSymbol {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  left: 7px;
+  pointer-events: none;
+  z-index: 1;
+}
+.activeSymbol .ratioFrame {
+  width: 25px;
+  height: 25px;
+}
+.illustrated .selectBox select {
+  padding-left: 42px;
+}
+@supports (appearance: base-select) {
+  .illustrated select::picker(select) {
+    min-width: max(260px, anchor-size(width));
+    max-height: min(400px, 48dvh);
+  }
+  .illustrated option {
+    align-items: center;
+    gap: 10px;
+    padding: 8px 11px;
+  }
+  .illustrated option:checked::after {
+    flex: none;
+  }
+  .optionText {
+    display: block;
+    min-width: 0;
+  }
+  .optionText[data-detail]::after {
+    content: attr(data-detail);
+    display: block;
+    color: #596a84;
+    font:
+      450 11.5px/1.4 Inter,
+      Arial,
+      sans-serif;
+    white-space: normal;
+    margin-top: 2px;
+  }
+  .illustrated option:checked .optionText::after {
+    color: #36549b;
+  }
+}

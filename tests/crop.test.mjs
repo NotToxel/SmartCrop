@@ -1,6 +1,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { frame, defaults, filename, dedupe, shape } from "../src/crop.ts";
+import {
+  aspectRatio,
+  frame,
+  defaults,
+  filename,
+  dedupe,
+  shape,
+} from "../src/crop.ts";
 const image = {
   w: 1200,
   h: 800,
@@ -82,4 +89,12 @@ test("handles unsafe path characters and sequence numbers", () => {
     "a_005.png",
   );
   assert.equal(filename(both, t, 0, "jpg"), "a_portrait.jpg");
+});
+
+test("ratio labels follow dimensions and distinguish approximations", () => {
+  assert.equal(aspectRatio(1080, 1920), "9:16");
+  assert.equal(aspectRatio(1920, 1080), "16:9");
+  assert.equal(aspectRatio(1080, 1080), "1:1");
+  assert.equal(aspectRatio(1200, 630), "≈ 1.9:1");
+  assert.equal(aspectRatio(1001, 1000), "1001:1000");
 });

@@ -1,3 +1,4 @@
+import { aspectRatio } from "./crop";
 import { hint } from "./Guide";
 import { useState, type ReactNode } from "react";
 import {
@@ -63,21 +64,84 @@ function Restore({
     </button>
   );
 }
+type Choice = {
+  icon: ReactNode;
+  detail?: string;
+  badge?: string;
+  title?: string;
+};
+function previewSize(w: number, h: number): Choice {
+  const max = Math.max(w, h);
+  const width = Math.max(2, (w / max) * 26),
+    height = Math.max(2, (h / max) * 26);
+  const ratio = aspectRatio(w, h);
+  return {
+    badge: ratio,
+    detail: w + " × " + h + " px  ·  " + ratio,
+    icon: (
+      <svg
+        className="ratioFrame"
+        aria-hidden="true"
+        viewBox="0 0 32 32"
+        width="30"
+        height="30"
+      >
+        <g
+          transform={
+            "translate(" + (32 - width) / 2 + " " + (32 - height) / 2 + ")"
+          }
+        >
+          <rect
+            width={width}
+            height={height}
+            rx={Math.min(2, width / 3, height / 3)}
+            fill="currentColor"
+            fillOpacity=".09"
+            stroke="currentColor"
+            strokeWidth="1.6"
+          />
+          {Math.min(width, height) > 7 &&
+            [1 / 3, 2 / 3].map((t) => (
+              <path
+                key={t}
+                d={
+                  "M" +
+                  width * t +
+                  " 0v" +
+                  height +
+                  " M0 " +
+                  height * t +
+                  "h" +
+                  width
+                }
+                stroke="currentColor"
+                strokeOpacity=".35"
+                strokeWidth=".8"
+              />
+            ))}
+        </g>
+      </svg>
+    ),
+  };
+}
 export function Select({
   label,
   value,
   options,
   initial,
+  describe,
   onChange,
 }: {
   label: string;
   value: string;
   initial?: string;
   options: string[];
+  describe?: (option: string) => Choice;
   onChange: (s: string) => void;
 }) {
+  const current = describe?.(value);
   return (
-    <div className="select">
+    <div className={current ? "select illustrated" : "select"}>
       {![
         "Filter",
         "Orientation",
@@ -85,19 +149,57 @@ export function Select({
         "Orientation routing",
         "File format",
         "Resize engine",
-      ].includes(label) && <span className="fieldName">{label}</span>}
+      ].includes(label) && (
+        <span className="fieldName choiceHeading">
+          {label}
+          {current?.badge && (
+            <span
+              className="ratioBadge"
+              aria-label={"Aspect ratio " + current.badge}
+            >
+              {current.badge}
+            </span>
+          )}
+        </span>
+      )}
       <div className="selectLine">
         <div className="selectBox">
+          {current && (
+            <span className="activeSymbol" aria-hidden="true">
+              {current.icon}
+            </span>
+          )}
           <select
             {...hint(label)}
             aria-label={label}
+            aria-description={
+              current?.detail ?? hint(label)["aria-description"]
+            }
             value={value}
             onChange={(e) => onChange(e.target.value)}
           >
             {value === "Mixed" && <option disabled>Mixed</option>}
-            {options.map((s) => (
-              <option key={s}>{s}</option>
-            ))}
+            {options.map((s) => {
+              const choice = describe?.(s);
+              return (
+                <option
+                  key={s}
+                  value={s}
+                  aria-label={
+                    choice?.detail ? s + ", " + choice.detail : undefined
+                  }
+                >
+                  {choice && (
+                    <span className="menuSymbol" aria-hidden="true">
+                      {choice.icon}
+                    </span>
+                  )}
+                  <span className="optionText" data-detail={choice?.detail}>
+                    {choice?.title ?? s}
+                  </span>
+                </option>
+              );
+            })}
           </select>
           <ChevronDown size={15} />
         </div>
@@ -280,6 +382,17 @@ export function Settings({
             <Select
               label={k + " preset"}
               options={[...names, "Custom"]}
+              describe={(v) => {
+                const o = opts[names.indexOf(v)];
+                return o
+                  ? {
+                      ...previewSize(o[1], o[2]),
+                      title: v
+                        .replace(/ · [\d.]+:[\d.]+$/, "")
+                        .replace("Tall 9:16", "Tall"),
+                    }
+                  : previewSize(s.w, s.h);
+              }}
               value={names.includes(s.preset) ? s.preset : "Custom"}
               onChange={(v) => {
                 const o = opts[names.indexOf(v)];

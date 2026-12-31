@@ -1,0 +1,26 @@
+import { chromium } from "playwright";
+import assert from "node:assert/strict";
+const browser = await chromium.launch({ channel: "chrome", headless: true });
+try {
+  const p = await browser.newPage({
+    offline: true,
+    viewport: { width: 1360, height: 880 },
+  });
+  p.setDefaultTimeout(5000);
+  await p.goto(new URL("../SmartCrop.html", import.meta.url).href);
+  const menu = (label) => p.getByRole("combobox", { name: label, exact: true });
+  const portrait = menu("Portrait preset");
+  await portrait.click();
+  await p.locator("aside").screenshot({ path: "dist/presets.png" });
+  await p.keyboard.press("Escape");
+  await portrait.selectOption("Social post · 4:5");
+  assert.equal(await p.locator(".ratioBadge").first().innerText(), "4:5");
+  await p.getByTitle("Swap Portrait dimensions").click();
+  assert.equal(await p.locator(".ratioBadge").first().innerText(), "5:4");
+  assert.equal(await portrait.inputValue(), "Custom");
+  await p.getByLabel("Width", { exact: true }).first().fill("1080");
+  await p.keyboard.press("Enter");
+  assert.equal(await p.locator(".ratioBadge").first().innerText(), "1:1");
+} finally {
+  await browser.close();
+}
