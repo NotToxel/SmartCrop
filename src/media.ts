@@ -181,7 +181,7 @@ export async function save(
   tasks: Crop[],
   c: Config,
   mode: string,
-  progress: (i: number) => boolean,
+  progress: (i: number, bytes: number) => boolean,
 ) {
   const root: FileSystemDirectoryHandle | undefined =
     mode === "Folder"
@@ -190,7 +190,8 @@ export async function save(
   const used = new Set<string>();
   // Hand each encoded crop to the browser as a Blob. Avoid a second batch-sized byte array.
   const chunks: Blob[] = [];
-  let size = 0;
+  let size = 0,
+    bytes = 0;
   const archive = new Zip((error, data) => {
     if (error) throw error;
     size += data.length;
@@ -199,9 +200,10 @@ export async function save(
     chunks.push(new Blob([new Uint8Array(data)]));
   });
   for (const [i, t] of tasks.entries()) {
-    if (!progress(i)) return false;
+    if (!progress(i, bytes)) return null;
     const b = await render(t, c),
       folder = t.key.toLowerCase();
+    if (!progress(i, bytes)) return null;
     const base = filename(
       c,
       t,
@@ -220,6 +222,7 @@ export async function save(
       }
       name = uniqueName(base, used);
     }
+    if (!progress(i, bytes)) return null;
     if (dir) {
       const stream = await (
         await dir.getFileHandle(name, { create: true })
@@ -232,15 +235,18 @@ export async function save(
       entry.push(new Uint8Array(await b.arrayBuffer()), true);
     } else {
       download(b, name);
-      await new Promise((r) => setTimeout(r, 220));
     }
+    bytes += b.size;
+    const more = i + 1 < tasks.length;
+    if (!progress(i + 1, bytes) && (more || mode === "ZIP")) return null;
+    if (more)
+      await new Promise((r) => setTimeout(r, mode === "Files" ? 220 : 0));
   }
-  if (!progress(tasks.length)) return false;
   if (mode === "ZIP") {
     archive.end();
     download(new Blob(chunks, { type: "application/zip" }), "SmartCrop.zip");
   }
-  return true;
+  return mode === "ZIP" ? size : bytes;
 }
 export async function dropped(dt: DataTransfer) {
   const entries = Array.from(dt.items, (i) => i.webkitGetAsEntry?.()).filter(

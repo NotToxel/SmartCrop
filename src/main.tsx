@@ -208,12 +208,19 @@ function View({
     </div>
   );
 }
+function fileSize(bytes: number) {
+  return bytes >= 1048576
+    ? (bytes / 1048576).toFixed(1) + " MB"
+    : Math.ceil(bytes / 1024) + " KB";
+}
 function Dialog({
+  pending = false,
   title,
   close,
   children,
   large = false,
 }: {
+  pending?: boolean;
   title: string;
   close: () => void;
   children: ReactNode;
@@ -228,17 +235,22 @@ function Dialog({
       ref={ref}
       aria-label={title}
       className={large ? "large" : ""}
-      onCancel={close}
+      onCancel={(e) => {
+        if (pending) e.preventDefault();
+        else close();
+      }}
       onClick={(e) => {
-        if (e.target === ref.current) close();
+        if (!pending && e.target === ref.current) close();
       }}
     >
       <div className="dialogBody">
         <div className="row">
           <h2>{title}</h2>
-          <button aria-label="Close" onClick={close}>
-            <X />
-          </button>
+          {!pending && (
+            <button aria-label="Close" onClick={close}>
+              <X />
+            </button>
+          )}
         </div>
         {children}
       </div>
@@ -335,7 +347,14 @@ function App() {
 
   const grid = useRef<HTMLDivElement>(null);
   const [progress, progressTo] = useState({ done: 0, total: 0, rate: 0 });
-  const [exporting, exportStatus] = useState("");
+  const [exporting, exportStatus] = useState<{
+    mode: string;
+    done: number;
+    total: number;
+    file: string;
+    bytes: number;
+  } | null>(null);
+  const [stopping, stop] = useState(false);
   const cancelExport = useRef(false);
   const locked = !!exporting;
   const scanning = !!busy || locked;
@@ -623,7 +642,7 @@ function App() {
   }
   useEffect(() => {
     function key(e: KeyboardEvent) {
-      if (e.key === "F1" && !modal) {
+      if (e.key === "F1" && !modal && !locked) {
         e.preventDefault();
         show("help");
         return;
@@ -647,24 +666,56 @@ function App() {
     if (!canExport) return;
     close();
     cancelExport.current = false;
-    exportStatus("Preparing export");
-    try {
-      const ok = await save(items, c, mode, (i) => {
-        exportStatus("Exporting " + i + " of " + items.length);
-        return !cancelExport.current;
+    tell("");
+    stop(false);
+    let complete = 0;
+    function progress(done: number, bytes: number) {
+      complete = done;
+      const t = items[done];
+      exportStatus({
+        mode,
+        done,
+        bytes,
+        total: items.length,
+        file: t ? t.photo.file.name + " · " + t.key : "Finishing export…",
       });
-      tell(
-        ok
-          ? mode === "Folder"
+      return !cancelExport.current;
+    }
+    progress(0, 0);
+    try {
+      const bytes = await save(items, c, mode, progress);
+      const count = items.length + (items.length === 1 ? " file" : " files");
+      if (bytes === null)
+        tell(
+          "Export canceled" +
+            (mode === "ZIP"
+              ? " · No ZIP downloaded"
+              : mode === "Folder"
+                ? " · " + complete + " saved"
+                : " · " + complete + " downloads requested"),
+        );
+      else
+        tell(
+          (mode === "Folder"
             ? "Saved to folder"
-            : "Download started"
-          : "Export canceled",
-      );
+            : mode === "ZIP"
+              ? "ZIP download requested"
+              : items.length === 1
+                ? "Download requested"
+                : "Downloads requested") +
+            " · " +
+            count +
+            " · " +
+            fileSize(bytes),
+        );
     } catch (e) {
-      if ((e as Error).name !== "AbortError")
-        tell("Export failed. " + (e as Error).message);
+      tell(
+        (e as Error).name === "AbortError"
+          ? "Export canceled"
+          : "Export failed. " + (e as Error).message,
+      );
     } finally {
-      exportStatus("");
+      exportStatus(null);
     }
   }
   const close = () => {
@@ -879,11 +930,11 @@ function App() {
             </button>
           )}
         </div>
-        {(scanning || locked) && (
+        {scanning && !locked && (
           <div className="progress">
             <div className="meter">
               <div className="meterLine">
-                <strong>{exporting || (paused ? "Paused" : "Scanning")}</strong>
+                <strong>{paused ? "Paused" : "Scanning"}</strong>
                 {!locked && (
                   <span>
                     {progress.done.toLocaleString()} of{" "}
@@ -913,8 +964,7 @@ function App() {
             <button
               className="cancel"
               onClick={() => {
-                if (locked) cancelExport.current = true;
-                else task.stop = true;
+                task.stop = true;
               }}
             >
               Cancel
@@ -1258,6 +1308,46 @@ function App() {
           )}
         </Dialog>
       )}
+      {exporting && (
+        <Dialog
+          pending
+          title={
+            stopping
+              ? "Canceling export…"
+              : exporting.mode === "Folder"
+                ? "Saving to folder"
+                : exporting.mode === "ZIP"
+                  ? "Creating ZIP"
+                  : "Preparing downloads"
+          }
+          close={close}
+        >
+          <div className="saving meter">
+            <div className="meterLine" aria-live="polite">
+              <strong>
+                {exporting.done} of {exporting.total} crops
+              </strong>
+              <span>{fileSize(exporting.bytes)}</span>
+            </div>
+            <progress
+              aria-label="Export progress"
+              value={exporting.done}
+              max={exporting.total}
+            />
+            <small>{exporting.file}</small>
+          </div>
+          <button
+            className="outline"
+            disabled={stopping}
+            onClick={() => {
+              cancelExport.current = true;
+              stop(true);
+            }}
+          >
+            Cancel export
+          </button>
+        </Dialog>
+      )}
       {modal === "export" && (
         <Dialog
           title={
@@ -1271,25 +1361,60 @@ function App() {
               limited to 4 GB.
             </p>
           )}
-          <p>
-            {paused ? "Includes completed photos only. " : ""}Includes all kept
-            crops across filters. {c.format} format.
-          </p>
-          <button className="primary" onClick={() => output("ZIP")}>
-            <FileArchive />
-            Download ZIP
-          </button>
-          {device.folder && (
-            <button className="outline" onClick={() => output("Folder")}>
-              <FolderDown />
-              Save to folder
-            </button>
-          )}
-          <button className="outline" onClick={() => output("Files")}>
-            <Files />
-            Download individual files
-          </button>
-          <small>Your browser may ask to allow multiple downloads.</small>
+          <div className="exportOptions">
+            <p>
+              {paused ? "Includes completed photos only. " : ""}All kept crops
+              across filters · {c.format} format
+            </p>
+            <div className="exportSizes">
+              {keys.map(
+                (k) =>
+                  tasks.some((t) => t.key === k) && (
+                    <span key={k}>
+                      {k} · {c[k].w} × {c[k].h}
+                    </span>
+                  ),
+              )}
+            </div>
+            {(
+              [
+                [
+                  "ZIP",
+                  "Download ZIP",
+                  "One archive organized by size · 4 GB limit",
+                  FileArchive,
+                ],
+                [
+                  "Folder",
+                  "Save to folder",
+                  "Write directly to subfolders by size",
+                  FolderDown,
+                ],
+                [
+                  "Files",
+                  "Download individual files",
+                  "Your browser may ask to allow multiple downloads.",
+                  Files,
+                ],
+              ] as const
+            ).map(
+              ([mode, label, detail, Icon]) =>
+                (mode !== "Folder" || device.folder) && (
+                  <button
+                    key={mode}
+                    aria-label={label}
+                    onClick={() => output(mode)}
+                  >
+                    <Icon />
+                    <span>
+                      {label}
+                      <small>{detail}</small>
+                    </span>
+                    <ChevronRight />
+                  </button>
+                ),
+            )}
+          </div>
         </Dialog>
       )}
       {selected && (
@@ -1327,7 +1452,13 @@ function App() {
       )}
       {message && (
         <div role="status" className="toast">
+          {/^(Saved to folder|.*download requested|Downloads? requested)/.test(
+            message,
+          ) && <Check />}
           {message}
+          <button aria-label="Dismiss notification" onClick={() => tell("")}>
+            <X size={16} />
+          </button>
         </div>
       )}
     </div>

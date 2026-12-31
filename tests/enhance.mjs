@@ -14,7 +14,7 @@ try {
     page.getByRole("switch", { name, exact: true }).click();
   const select = (name, value) =>
     page.getByLabel(name, { exact: true }).selectOption(value);
-  const nav = () => page.locator("nav").boundingBox();
+  const nav = () => page.locator("aside nav").boundingBox();
   assert.equal(
     await page.locator(".version").textContent(),
     "v" + JSON.parse(readFileSync("package.json")).version,
