@@ -46,4 +46,3 @@ export const device = {
   richMenus: CSS.supports("appearance", "base-select"),
   folder: "showDirectoryPicker" in window,
 };
-
