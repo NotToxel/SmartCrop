@@ -9,6 +9,7 @@ export const defaults = {
   confidence: 60,
   weight: 50,
   all: true,
+  faceRule: "Balanced",
   head: 8,
   margin: 6,
   format: "Original",
@@ -91,6 +92,7 @@ export type Photo = {
   w: number;
   h: number;
   faces: Face[];
+  ignored?: Face[];
   error?: string;
   warning?: string;
   manual: Partial<Record<Key, Point>>;
@@ -142,7 +144,16 @@ export function frame(photo: Photo, c: Config, key: Key) {
   const bounds = photo.edits?.[key]?.bounds;
   const w = bounds?.w ?? (Math.min(1, ratio) * 100) / zoom,
     h = bounds?.h ?? (Math.min(1, 1 / ratio) * 100) / zoom;
-  const faces = photo.faces.filter((f) => f.score * 100 >= c.confidence);
+  const detected = photo.faces.filter((f) => f.score * 100 >= c.confidence);
+  const faces = detected.filter((f) => !photo.ignored?.includes(f));
+  const strict = c.faceRule === "Every face";
+  const weights = faces.map((f) => f.w * f.h);
+  const totalArea = weights.reduce((a, b) => a + b, 0);
+  function weighted(fits: number[]) {
+    return totalArea
+      ? fits.reduce((sum, fit, i) => sum + fit * weights[i], 0) / totalArea
+      : 100;
+  }
   const coverage = (box: Box) =>
     faces.map((f) => (100 * intersection(box, f)) / (f.w * f.h));
   function position(axis: "x" | "y", dim: "w" | "h", length: number) {
@@ -178,8 +189,10 @@ export function frame(photo: Photo, c: Config, key: Key) {
       const point = (i / 64) * limit;
       const fits = coverage({ x: 0, y: 0, w, h, [axis]: point });
       const score =
-        Math.min(...fits) * 0.45 +
-        (fits.reduce((a, b) => a + b, 0) / fits.length) * 0.55 -
+        (strict
+          ? Math.min(...fits) * 0.45 +
+            (fits.reduce((a, b) => a + b, 0) / fits.length) * 0.55
+          : weighted(fits)) -
         Math.abs(point - target) * 14;
       if (score > best) {
         best = score;
@@ -189,10 +202,20 @@ export function frame(photo: Photo, c: Config, key: Key) {
     return result;
   }
   const box = { x: position("x", "w", w), y: position("y", "h", h), w, h };
-  const fit = Math.round(Math.min(100, ...coverage(box)));
+  const fits = coverage(box);
+  const fullyInside = fits.filter((f) => f >= 99.999).length;
+  const outside = fits.filter((f) => f <= 0.001).length;
+  const minimum = Math.min(100, ...fits);
+  const fit = Math.round(strict ? minimum : weighted(fits));
   return {
     ...box,
     faces,
+    detected,
+    fullyInside,
+    outside,
+    strict,
+    threshold: preset.min,
+    minimum: Math.round(minimum),
     fit,
     focus: !faces.length && c.autoFocus ? photo.focus : undefined,
     key,

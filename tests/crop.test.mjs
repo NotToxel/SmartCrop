@@ -125,3 +125,39 @@ test("rename fields use the source, output dimensions and local file time", () =
   );
   assert.equal(filename({ ...c, pattern: "CON. " }, t, 0, "jpg"), "_con.jpg");
 });
+
+test("balanced fit measures visible face area while strict fit protects every face", () => {
+  const distant = { ...face, x: 0.02, w: 0.03, h: 0.05 };
+  const group = { ...image, faces: [face, distant] };
+  const balanced = frame(group, both, "Portrait");
+  assert.equal(balanced.fit, 96);
+  assert.equal(balanced.fullyInside, 1);
+  assert.equal(balanced.outside, 1);
+  assert.ok(balanced.kept);
+  const strict = { ...both, faceRule: "Every face" };
+  const exact = frame(group, strict, "Portrait");
+  assert.equal(exact.fit, 0);
+  assert.ok(!exact.kept);
+  const chosen = frame({ ...group, ignored: [distant] }, strict, "Portrait");
+  assert.equal(chosen.fit, 100);
+  assert.equal(chosen.detected.length, 2);
+  assert.equal(chosen.faces.length, 1);
+  assert.ok(chosen.kept);
+});
+test("equal subjects have equal weight and explicit decisions take precedence", () => {
+  const group = { ...image, faces: [face, { ...face, x: 0.01 }] };
+  const t = frame(group, both, "Portrait");
+  assert.equal(t.fit, 50);
+  assert.equal(t.kept, false);
+  assert.equal(
+    frame({ ...group, keep: { Portrait: true } }, both, "Portrait").kept,
+    true,
+  );
+  const manual = { Portrait: { x: 0.66, y: 0 } };
+  assert.equal(frame({ ...group, manual }, both, "Portrait").kept, true);
+  assert.equal(
+    frame({ ...group, manual, keep: { Portrait: false } }, both, "Portrait")
+      .kept,
+    false,
+  );
+});

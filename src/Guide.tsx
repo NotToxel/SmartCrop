@@ -43,10 +43,12 @@ const hints: Record<string, string> = {
     "Output height in pixels. Use the arrows between fields to swap dimensions.",
   "Orientation routing":
     "Crop both applies every enabled size. Matching uses the original photo shape and the slot name.",
+  "Face priority":
+    "Balance faces by area or require every face to meet the minimum fit.",
   "Portrait minimum fit":
-    "Skip a portrait crop if it contains less than this percentage of any detected face.",
+    "Skip a portrait crop when its face fit falls below this percentage.",
   "Landscape minimum fit":
-    "Skip a landscape crop if it contains less than this percentage of any detected face.",
+    "Skip a landscape crop when its face fit falls below this percentage.",
   "Detection range":
     "Auto balances speed and detail. Group looks for smaller faces. Close-up scans faster.",
   "Minimum confidence":
@@ -163,7 +165,11 @@ const topics = [
     questions: [
       [
         "Why was a crop skipped?",
-        "Fit shows how much of the least visible detected face stays inside the crop. Below the minimum fit, SmartCrop skips that size. Choose Skipped to keep it, or drag to reframe it.",
+        "Open the fit score to see how many faces are inside, cut or outside. Balanced measures visible face area. Every face uses the lowest coverage, so a single missing face gives 0%. Change Face priority in Sizes under Face cut protection. Dragging keeps the crop unless you explicitly skip it.",
+      ],
+      [
+        "Can I ignore someone in the background?",
+        "Expand a photo and open Faces to include. Turn off unwanted face thumbnails. Both sizes use your choices. Existing manual crops stay in place. Scanning the photo again resets the face list.",
       ],
       [
         "Why is a size missing?",

@@ -1,4 +1,6 @@
 import {
+  ChevronDown,
+  ScanFace,
   Crop as CropIcon,
   Scissors,
   Sparkles,
@@ -189,6 +191,58 @@ export function QuickTools({
         Drag to position this crop. Output {dimensions(t, c).w} ×{" "}
         {dimensions(t, c).h} px
       </small>
+      {!!t.detected.length && (
+        <details className="faceChoices">
+          <summary>
+            <ScanFace />
+            Faces to include · {t.faces.length}/{t.detected.length}
+            <ChevronDown />
+          </summary>
+          <small>
+            Choose who counts for both sizes. Manual crops stay in place.
+          </small>
+          <div>
+            {t.detected.map((face, i) => {
+              const included = t.faces.includes(face);
+              const side = Math.max(face.w * p.w, face.h * p.h) * 1.5;
+              const x = (face.x + face.w / 2) * p.w - side / 2,
+                y = (face.y + face.h / 2) * p.h - side / 2;
+              return (
+                <button
+                  key={i}
+                  aria-label={"Include face " + (i + 1)}
+                  aria-pressed={included}
+                  onClick={() => {
+                    const ignored = included
+                      ? [...(p.ignored ?? []), face]
+                      : (p.ignored ?? []).filter((f) => f !== face);
+                    edit({ ignored: ignored.length ? ignored : undefined });
+                    change(0);
+                  }}
+                >
+                  <svg
+                    aria-hidden="true"
+                    viewBox={[x, y, side, side].join(" ")}
+                  >
+                    <image
+                      href={p.src}
+                      width={p.w}
+                      height={p.h}
+                      preserveAspectRatio="none"
+                    />
+                  </svg>
+                </button>
+              );
+            })}
+          </div>
+          {!!p.ignored?.length && (
+            <button onClick={() => edit({ ignored: undefined })}>
+              <RotateCcw size={14} />
+              Include all faces
+            </button>
+          )}
+        </details>
+      )}
       <h3>
         <Sparkles />
         Resize &amp; AI upscale

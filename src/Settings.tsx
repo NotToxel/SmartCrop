@@ -764,6 +764,13 @@ export function Settings({
                 Face cut protection
                 <ChevronDown />
               </summary>
+              <Select
+                label="Face priority"
+                value={c.faceRule}
+                initial={defaults.faceRule}
+                options={["Balanced", "Every face"]}
+                onChange={(faceRule) => update({ faceRule })}
+              />
               {keys.map((k) => (
                 <Slider
                   key={k}
@@ -774,8 +781,10 @@ export function Settings({
                 />
               ))}
               <p>
-                Skip a crop when it includes less than this much of any detected
-                face.
+                {c.faceRule === "Every face"
+                  ? "Each face must meet the minimum. A missing face scores 0%."
+                  : "Fit measures the share of total face area inside the crop. Smaller faces have less influence."}{" "}
+                Manual moves and explicit keep or skip choices take priority.
               </p>
             </details>
           </>
@@ -1269,7 +1278,7 @@ export function Settings({
     </aside>
   );
 }
-function usePanel() {
+export function usePanel() {
   const id = useId(),
     trigger = useRef<HTMLButtonElement>(null),
     panel = useRef<HTMLDivElement>(null);

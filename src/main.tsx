@@ -231,10 +231,10 @@ function View({
             />
           )}
           {boxes &&
-            t.faces.map((f, i) => (
+            t.detected.map((f, i) => (
               <div
                 key={i}
-                className="face"
+                className={t.faces.includes(f) ? "face" : "face ignoredFace"}
                 style={{
                   left: percent(f.x),
                   top: percent(f.y),
@@ -446,7 +446,9 @@ function App() {
           !p.error &&
           !p.focus &&
           p.src &&
-          !p.faces.some((f) => f.score * 100 >= c.confidence),
+          !p.faces.some(
+            (f) => !p.ignored?.includes(f) && f.score * 100 >= c.confidence,
+          ),
       )
     : [];
   const pending = queue[0];
@@ -681,6 +683,7 @@ function App() {
     c.head,
     c.margin,
     c.all,
+    c.faceRule,
     c.route,
     c.autoFocus,
   ]);
@@ -933,11 +936,17 @@ function App() {
             {p.converted && " · Converted"}
           </small>
           {(p.edits ||
+            p.ignored?.length ||
             Object.keys(p.manual).length > 0 ||
             Object.keys(p.keep).length > 0) && (
             <button
               onClick={() =>
-                patch(p, { manual: {}, keep: {}, edits: undefined })
+                patch(p, {
+                  manual: {},
+                  keep: {},
+                  edits: undefined,
+                  ignored: undefined,
+                })
               }
             >
               <RotateCcw />
@@ -1500,7 +1509,7 @@ function App() {
             filter !== "All photos" ||
             orient !== "All shapes" ||
             view !== "Both sizes" ||
-            photos.some((p) => p.effects !== undefined)
+            photos.some((p) => p.effects !== undefined || !!p.ignored?.length)
           }
           tasks={tasks}
           tab={tab}
@@ -1519,13 +1528,23 @@ function App() {
             orientBy("All shapes");
             changeView("Both sizes");
             set((list) =>
-              list.map((p) => ({ ...p, effects: undefined, picked: false })),
+              list.map((p) => ({
+                ...p,
+                effects: undefined,
+                ignored: undefined,
+                picked: false,
+              })),
             );
             tell("Settings restored");
           }}
           resetDrags={() => {
             set((list) =>
-              list.map((p) => ({ ...p, manual: {}, edits: undefined })),
+              list.map((p) => ({
+                ...p,
+                manual: {},
+                ignored: undefined,
+                edits: undefined,
+              })),
             );
             tell("Manual crops reset");
           }}

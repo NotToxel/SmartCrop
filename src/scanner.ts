@@ -95,6 +95,7 @@ export async function scan(
       converted,
       src: URL.createObjectURL(result.thumb),
       faces: result.faces,
+      ignored: undefined,
       error: undefined,
       warning: undefined,
     };

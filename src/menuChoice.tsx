@@ -42,6 +42,14 @@ const symbols: Record<string, Entry> = {
   "Chosen resolution": [Ratio, "Use the dimensions in Sizes."],
   "2× crop": [Ratio],
   "3× crop": [Ratio],
+  Balanced: [
+    Ratio,
+    "Larger faces count more. Small background faces count less.",
+  ],
+  "Every face": [
+    Users,
+    "Use the least visible face. Best for group portraits.",
+  ],
   Browser: [Zap, "Fast Canvas resizing for everyday use."],
   Pica: [ScanLine, "Sharpens edges and fine detail without AI."],
   "AI upscale": [
