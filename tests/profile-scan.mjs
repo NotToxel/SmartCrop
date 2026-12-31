@@ -32,6 +32,13 @@ function cpuTimes() {
 }
 const browser = await chromium.launch({ channel: "chrome", headless: true });
 const browserSession = await browser.newBrowserCDPSession();
+async function chromeCPU() {
+  const { processInfo } = await browserSession.send(
+    "SystemInfo.getProcessInfo",
+  );
+  return processInfo.reduce((s, p) => s + p.cpuTime, 0);
+}
+let reference;
 async function rendererPeak() {
   if (process.platform !== "win32") return;
   const { processInfo } = await browserSession.send(
@@ -72,7 +79,7 @@ try {
           detectMs: 0,
           thumbMs: 0,
           secondPass: 0,
-          peakActive: 0,
+          firstRenderedMs: 0,
           decodeMs: 0,
           workerMs: 0,
           pixels: 0,
@@ -80,7 +87,7 @@ try {
           longTasks: 0,
           longMs: 0,
         };
-        let active = 0;
+
         const seen = new WeakSet();
         // Instrument only this test page. The worker's JPEG conversion starts
         // after detection. Canvas dimensions identify extra detection passes.
@@ -147,13 +154,12 @@ try {
               stats.workers++;
               seen.add(this);
             }
-            stats.peakActive = Math.max(stats.peakActive, ++active);
+
             const name = message.file?.name ?? names.get(message.bitmap),
               start = now();
             this.addEventListener(
               "message",
               ({ data }) => {
-                active--;
                 const profile = data.profile;
                 stats.workerMs += now() - start - (profile?.decode ?? 0);
                 if (profile) {
@@ -182,7 +188,17 @@ try {
             stats.longMs += entry.duration;
           }
         });
-        window.startProfile = () => observer.observe({ type: "longtask" });
+        window.startProfile = () => {
+          observer.observe({ type: "longtask" });
+          const started = now();
+          const cards = new MutationObserver(() => {
+            if (document.querySelector("article")) {
+              stats.firstRenderedMs = Math.round(now() - started);
+              cards.disconnect();
+            }
+          });
+          cards.observe(document.body, { subtree: true, childList: true });
+        };
         window.result = () => ({
           stats,
           faces: Object.entries(faces).sort(([a], [b]) => a.localeCompare(b)),
@@ -196,6 +212,9 @@ try {
           );
         });
       await p.goto(pathToFileURL(resolve(build)).href);
+      const initCPU = cpuTimes();
+      await p.waitForTimeout(1000);
+      const chromeStart = await chromeCPU();
       await p.evaluate(() => window.startProfile());
       const cpu = cpuTimes();
       const start = performance.now();
@@ -207,17 +226,37 @@ try {
         .waitFor({ state: "hidden", timeout: 900000 });
       const ms = Math.round(performance.now() - start);
       const end = cpuTimes();
+      const chromeSeconds = +((await chromeCPU()) - chromeStart).toFixed(2);
       const { stats, faces } = await p.evaluate(() => window.result());
       assert.equal(await p.locator("h1 span").innerText(), n);
       assert.equal(faces.length, +n);
       if (disableFaces) assert(faces.every(([, f]) => f.length === 0));
       assert.deepEqual(errors, []);
+      const digest = createHash("sha256")
+        .update(JSON.stringify(faces))
+        .digest("hex")
+        .slice(0, 16);
+      const result = {
+        digest,
+        pixels: stats.pixels,
+        thumbBytes: stats.thumbBytes,
+      };
+      if (process.env.CHECK_PARITY === "1") {
+        reference ??= result;
+        assert.deepEqual(result, reference);
+        assert.equal(stats.decodes, +n);
+        assert.equal(await p.locator(".issue").count(), 0);
+      }
       console.log(
         JSON.stringify({
           build: basename(build),
           scanFaces: !disableFaces,
           round: i + 1,
           sourceBytes,
+          chromeSeconds,
+          priorBusyPct: Math.round(
+            100 * (1 - (cpu.idle - initCPU.idle) / (cpu.total - initCPU.total)),
+          ),
           hostBusyPct: Math.round(
             100 * (1 - (end.idle - cpu.idle) / (end.total - cpu.total)),
           ),
@@ -226,10 +265,7 @@ try {
           rendererPeakMB: await rendererPeak(),
           ...stats,
           faceCount: faces.reduce((s, [, f]) => s + f.length, 0),
-          digest: createHash("sha256")
-            .update(JSON.stringify(faces))
-            .digest("hex")
-            .slice(0, 16),
+          digest,
         }),
       );
       await p.close();
