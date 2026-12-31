@@ -1,8 +1,8 @@
 import { chromium } from "playwright";
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { statSync } from "node:fs";
 import { resolve, parse } from "node:path";
 import { pathToFileURL } from "node:url";
-import { createHash } from "node:crypto";
+
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 
@@ -10,38 +10,74 @@ import { execFileSync } from "node:child_process";
 const [dir, html = "SmartCrop.html", count = "1000"] = process.argv.slice(2);
 assert(dir, "Pass a directory of distinct high-resolution JPEGs");
 const n = Number(count);
-const files = [],
-  seen = new Set(),
-  expected = new Map();
-let bytes = 0;
-for (const name of readdirSync(dir).sort()) {
-  if (!/\.jpe?g$/i.test(name)) continue;
-  const path = resolve(dir, name),
-    data = readFileSync(path);
-  const hash = createHash("sha256").update(data).digest("hex");
-  if (seen.has(hash)) continue;
-  seen.add(hash);
-  files.push(path);
-  bytes += data.length;
+// Skip small images, duplicate files and copies that decode to identical thumbnails.
+const inputs = JSON.parse(
+  execFileSync(
+    "python",
+    [
+      "-c",
+      `
+import sys,hashlib,json
+from pathlib import Path
+from PIL import Image
+files=[]
+seen=set()
+for path in sorted(Path(sys.argv[1]).iterdir()):
+ if path.suffix.lower() not in (".jpg",".jpeg"): continue
+ with Image.open(path) as im:
+  w,h=im.size
+  if max(w,h)<1920:continue
+  im.draft("RGB",(64,64))
+  thumb=im.convert("RGB").resize((64,64)).tobytes()
+ if thumb in seen:continue
+ seen.add(thumb)
+ files.append([path.name,path.stat().st_size,w,h,hashlib.sha256(path.read_bytes()).hexdigest()])
+ if len(files)==int(sys.argv[2]): break
+print(json.dumps(files))
+`,
+      dir,
+      String(n),
+    ],
+    { windowsHide: true, encoding: "utf8", maxBuffer: 8 * 1024 * 1024 },
+  ),
+);
+assert.equal(inputs.length, n);
+assert.equal(new Set(inputs.map((x) => x[4])).size, n);
+const files = inputs.map(([name]) => resolve(dir, name));
+const expected = new Set();
+for (const name of files)
   for (const size of ["portrait", "landscape"])
-    expected.set(size + "/" + parse(name).name + "_" + size + ".jpg", size);
-  if (files.length === n) break;
-}
-assert.equal(files.length, n);
+    expected.add(size + "/" + parse(name).name + "_" + size + ".jpg");
 assert.equal(expected.size, 2 * n);
-console.log({ inputs: n, bytes });
+const pixels = inputs.map((x) => x[2] * x[3]);
+console.log({
+  inputs: n,
+  bytes: inputs.reduce((a, x) => a + x[1], 0),
+  minPixels: Math.min(...pixels),
+  maxPixels: Math.max(...pixels),
+  meanPixels: Math.round(pixels.reduce((a, b) => a + b) / n),
+});
 const browser = await chromium.launch({ channel: "chrome", headless: true });
 try {
   const page = await browser.newPage({
     offline: true,
     viewport: { width: 1440, height: 900 },
   });
+  console.log(browser.version());
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("request", (r) => {
     if (/^https?:/.test(r.url())) errors.push(r.url());
   });
   await page.addInitScript(() => {
+    let decodes = 0;
+    const decode = HTMLImageElement.prototype.decode;
+    HTMLImageElement.prototype.decode = function () {
+      decodes++;
+      return decode.call(this);
+    };
+    window.decodeCount = () => decodes;
+
     const size = (w, h) => ({ enabled: true, w, h, min: 0, preset: "" });
     localStorage.setItem(
       "smartcrop-v2",
@@ -98,7 +134,14 @@ try {
   const begin = Date.now();
   await page.getByRole("button", { name: "Download ZIP" }).click();
   const path = await (await download).path();
-  console.log("export", await metrics(begin), "ZIP bytes", statSync(path).size);
+  console.log(
+    "export",
+    await metrics(begin),
+    "ZIP bytes",
+    statSync(path).size,
+    "image.decode calls",
+    await page.evaluate(() => window.decodeCount()),
+  );
   // Verify CRCs, JPEG dimensions, and names without loading the entire ZIP into memory.
   const report = JSON.parse(
     execFileSync(
@@ -124,7 +167,7 @@ with zipfile.ZipFile(sys.argv[1]) as z:
       { windowsHide: true, encoding: "utf8", maxBuffer: 8 * 1024 * 1024 },
     ),
   );
-  assert.deepEqual(report[0].sort(), [...expected.keys()].sort());
+  assert.deepEqual(report[0].sort(), [...expected].sort());
   assert.deepEqual(errors, []);
   console.log("Verified", 2 * n, "files. JPEG payload SHA-256", report[1]);
 } finally {
