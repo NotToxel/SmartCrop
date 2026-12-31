@@ -1,5 +1,5 @@
 import { CropDetails } from "./CropDetails";
-import { useEffect, useState } from "react";
+import { useLayoutEffect, useState } from "react";
 import { render, measurements } from "./media";
 import { dimensions, type Config, type Crop } from "./crop";
 
@@ -17,7 +17,7 @@ export function OutputPreview({
   const [stats, report] = useState("");
   const [failed, fail] = useState("");
   const { w, h } = dimensions(crop, c);
-  useEffect(() => {
+  useLayoutEffect(() => {
     let active = true,
       url = "";
     set("");
@@ -79,7 +79,25 @@ export function OutputPreview({
         ) : failed ? (
           <p role="alert">{failed}</p>
         ) : (
-          "Rendering…"
+          <div
+            className="renderPending"
+            style={{
+              aspectRatio: w / h,
+              width: "min(100cqw, " + (100 * w) / h + "cqh)",
+            }}
+          >
+            <img
+              alt=""
+              src={crop.photo.src}
+              style={{
+                width: 100 / crop.w + "%",
+                height: 100 / crop.h + "%",
+                left: (-100 * crop.x) / crop.w + "%",
+                top: (-100 * crop.y) / crop.h + "%",
+              }}
+            />
+            <small>Rendering…</small>
+          </div>
         )}
       </div>
       <CropDetails t={crop} toggle={toggle} />

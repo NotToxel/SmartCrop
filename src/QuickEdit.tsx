@@ -1,4 +1,3 @@
-import { useState, useEffect } from "react";
 import {
   Crop as CropIcon,
   Scissors,
@@ -19,7 +18,7 @@ import {
   frame,
 } from "./crop";
 import { Toggle, Slider, Num } from "./Settings";
-import { render } from "./media";
+
 export const modes = [
   "Adjust crops",
   "Resize only",
@@ -281,87 +280,6 @@ export function PreviewModes({
           ][mode]
         }
       </small>
-    </>
-  );
-}
-
-export function PreviewAll({
-  tasks,
-  c,
-  open,
-}: {
-  tasks: Crop[];
-  c: Config;
-  open: (t: Crop) => void;
-}) {
-  const [batch] = useState(tasks);
-  const [items, add] = useState<string[]>([]);
-  useEffect(() => {
-    let active = true;
-    const urls: string[] = [];
-    async function run() {
-      for (const t of batch) {
-        if (!active) return;
-        let url = "";
-        try {
-          const result = await render(t, c);
-          if (!active) return;
-          const { w, h } = dimensions(t, c);
-          const img = await createImageBitmap(result, {
-            resizeWidth: Math.max(1, Math.round((w * 320) / Math.max(w, h))),
-            resizeHeight: Math.max(1, Math.round((h * 320) / Math.max(w, h))),
-          });
-          const canvas = document.createElement("canvas");
-          canvas.width = img.width;
-          canvas.height = img.height;
-          canvas.getContext("2d")!.drawImage(img, 0, 0);
-          img.close();
-          const thumb = await new Promise<Blob | null>((r) =>
-            canvas.toBlob(r, "image/webp", 0.88),
-          );
-          if (!active) return;
-          if (thumb) {
-            url = URL.createObjectURL(thumb);
-            urls.push(url);
-          }
-        } catch {}
-        if (active) add((a) => [...a, url]);
-      }
-    }
-    void run();
-    return () => {
-      active = false;
-      urls.forEach((url) => URL.revokeObjectURL(url));
-    };
-  }, [batch, c]);
-  return (
-    <>
-      <div className="meter">
-        <p>
-          {items.length} of {batch.length} kept crops · Select a preview to edit
-          the photo.
-        </p>
-        <progress value={items.length} max={batch.length} />
-      </div>
-      <div className="reviewGrid">
-        {items.map((url, i) => {
-          const t = batch[i],
-            size = dimensions(t, c);
-          return (
-            <button key={i} onClick={() => open(t)}>
-              {url ? (
-                <img src={url} alt={t.key} />
-              ) : (
-                <span>Preview failed · Review photo</span>
-              )}
-              <strong>{t.photo.file.name}</strong>
-              <small>
-                {t.key} · {size.w} × {size.h}
-              </small>
-            </button>
-          );
-        })}
-      </div>
     </>
   );
 }

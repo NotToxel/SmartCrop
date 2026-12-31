@@ -27,7 +27,7 @@ try {
     await click(name);
   await click(/Add selected/);
   await p.locator("article").nth(3).waitFor();
-  await p.getByText(/Finding subjects/).waitFor({ state: "hidden" });
+  await p.locator(".focusBanner").filter({ hasText: "On" }).waitFor();
   console.log(await p.locator("article").allInnerTexts());
   assert.ok((await p.locator(".subjectPoint").count()) >= 2);
   assert.ok(

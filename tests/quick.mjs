@@ -49,6 +49,9 @@ try {
   await p.keyboard.press("Escape");
   await click("Preview all");
   await p.locator(".reviewGrid img").nth(1).waitFor();
+  await p.locator(".reviewGrid img").first().click();
+  await click("All previews");
+  await p.locator(".reviewGrid img").nth(1).waitFor();
   await p.keyboard.press("Escape");
   await click(/^Export/);
   const pending = p.waitForEvent("download");

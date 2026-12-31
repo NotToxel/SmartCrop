@@ -3268,3 +3268,167 @@ dialog.large:has(.quickLayout) {
     min-height: calc(26dvh + 108px);
   }
 }
+
+.reviewTools,
+.reviewEnd {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+}
+.reviewTools button {
+  padding: 9px 12px;
+  font-size: 13px;
+}
+.reviewTools button span {
+  font-size: 11px;
+}
+.reviewTools button[aria-pressed="true"] {
+  background: #eaf1ff;
+  color: #234dc1;
+}
+.reviewTools button:last-child,
+.reviewEnd .primary {
+  margin-left: auto;
+}
+.reviewTools svg,
+.reviewEnd svg {
+  width: 17px;
+  height: 17px;
+}
+.reviewEnd .meter {
+  max-width: 240px;
+  margin-right: auto;
+}
+.reviewSheet {
+  padding: 3px;
+  align-content: start;
+  grid-template-columns: repeat(auto-fill, minmax(213px, 1fr));
+}
+.reviewSheet[data-large="true"] {
+  grid-template-columns: repeat(auto-fill, minmax(min(360px, 100%), 1fr));
+}
+.reviewSheet button {
+  background: white;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  gap: 3px;
+  text-align: left;
+}
+.reviewSheet button:hover {
+  border-color: #7392ff;
+}
+.reviewSheet img,
+.waiting {
+  height: clamp(152px, 24dvh, 300px);
+  background: #e9eef6;
+  border-radius: 6px;
+  margin-bottom: 7px;
+}
+.reviewSheet[data-large="true"] :is(img, .waiting) {
+  height: clamp(240px, 40dvh, 540px);
+}
+.reviewSheet strong {
+  color: #1b273d;
+  font-size: 13px;
+}
+.waiting {
+  display: grid;
+  place-items: center;
+  color: #556279;
+  font-size: 13px;
+}
+.reviewEnd {
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+@media (min-width: 901px) {
+  dialog.large:has(.reviewSheet) {
+    height: 90dvh;
+    width: min(1500px, 95vw);
+  }
+  .dialogBody:has(.reviewSheet) {
+    height: 100%;
+    display: grid;
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+  }
+}
+@media (max-width: 600px) {
+  .reviewSheet {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .reviewTools button {
+    padding: 7px 4px;
+    font-size: 12px;
+    gap: 3px;
+  }
+  .reviewSheet button {
+    padding: 6px;
+  }
+  .reviewSheet small {
+    font-size: 10px;
+  }
+  .reviewEnd {
+    flex-wrap: wrap;
+  }
+  .reviewEnd .meter {
+    flex-basis: 100%;
+    max-width: none;
+  }
+  .reviewEnd .primary {
+    padding-inline: 8px;
+    font-size: 12px;
+  }
+}
+
+.renderPending {
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+}
+.renderPending img {
+  position: absolute;
+  opacity: 0.65;
+}
+.renderPending small {
+  position: relative;
+  color: white;
+  background: #15243fde;
+  padding: 5px 10px;
+  border-radius: 9px;
+  font-weight: 550;
+}
+.photoNav .backReview {
+  position: absolute;
+  left: 22px;
+  color: var(--blue);
+}
+.photoNav button:has(+ .navCount) {
+  margin-right: 0;
+  justify-self: end;
+}
+.photoNav .navCount + button {
+  justify-self: start;
+}
+@media (max-width: 1040px) {
+  .photoNav .backReview {
+    position: static;
+  }
+  .photoNav:has(.backReview) .navCount {
+    display: none;
+  }
+  .photoNav:has(.backReview) button {
+    font-size: 11px;
+    padding: 5px;
+    min-width: 0;
+  }
+}
+@media (max-width: 600px) {
+  .photoNav:has(.backReview) button svg {
+    display: none;
+  }
+  .photoNav:has(.backReview) button {
+    letter-spacing: -0.3px;
+  }
+}

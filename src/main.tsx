@@ -1,9 +1,10 @@
+import { PreviewAll } from "./Review";
 import { Handles } from "./Handles";
 import { CropDetails } from "./CropDetails";
 import peaks from "./Peaks.jpg";
 import { Samples } from "./Samples";
 import { focalPoint } from "./focus";
-import { PreviewModes, QuickTools, PreviewAll } from "./QuickEdit";
+import { PreviewModes, QuickTools } from "./QuickEdit";
 import { device } from "./device";
 import { useSelection } from "./useSelection";
 import { PhotoEffects } from "./PhotoEffects";
@@ -393,6 +394,7 @@ function App() {
     return () => query.removeEventListener("change", resize);
   }, []);
   const [preview, previewOutput] = useState(0);
+  const [reviewing, fromReview] = useState(false);
   const [modal, show] = useState(""),
     [filter, filterBy] = useState("All photos"),
     [orient, orientBy] = useState("All shapes"),
@@ -666,23 +668,30 @@ function App() {
     c.autoFocus,
   ]);
   const rows = useMemo(() => photos.map(rowFor), [photos, rowFor]);
-  const tasks = rows.flatMap((r) => r.crops.filter((t) => t.kept));
+  const tasks = useMemo(
+    () => rows.flatMap((r) => r.crops.filter((t) => t.kept)),
+    [rows],
+  );
   const problems = rows.filter((r) => r.p.error || r.p.warning);
   const total = issues.length + problems.length;
   const [draggingId, setDraggingId] = useState("");
-  const visible = rows.filter(
-    ({ p, count, crops }) =>
-      (orient === "All shapes" || shape(p) === orient) &&
-      (filter === "All photos" ||
-        (filter === "Faces found"
-          ? count
-          : filter === "No face"
-            ? !count && !p.error
-            : filter === "Issues"
-              ? p.error || p.warning
-              : p.id === draggingId ||
-                !crops.length ||
-                crops.some((t) => !t.kept))),
+  const visible = useMemo(
+    () =>
+      rows.filter(
+        ({ p, count, crops }) =>
+          (orient === "All shapes" || shape(p) === orient) &&
+          (filter === "All photos" ||
+            (filter === "Faces found"
+              ? count
+              : filter === "No face"
+                ? !count && !p.error
+                : filter === "Issues"
+                  ? p.error || p.warning
+                  : p.id === draggingId ||
+                    !crops.length ||
+                    crops.some((t) => !t.kept))),
+      ),
+    [rows, orient, filter, draggingId],
   );
   const picked = photos.filter((p) => p.picked && !p.error);
   const selectable = visible.filter((r) => !r.p.error);
@@ -814,6 +823,7 @@ function App() {
     }
   }
   const close = () => {
+    fromReview(false);
     show("");
     setHandles(false);
     choose("");
@@ -1623,9 +1633,11 @@ function App() {
       {modal === "review" && (
         <Dialog large title="Preview all" close={close}>
           <PreviewAll
+            exportBatch={() => show("export")}
             c={c}
             tasks={tasks}
             open={(t) => {
+              fromReview(true);
               choose(t.key);
               previewOutput(3);
               show(t.photo.id);
@@ -1683,6 +1695,17 @@ function App() {
             />
           </div>
           <div className="row photoNav">
+            {reviewing && (
+              <button
+                className="backReview"
+                onClick={() => {
+                  close();
+                  show("review");
+                }}
+              >
+                All previews
+              </button>
+            )}
             <button onClick={() => step(-1)}>
               <ChevronLeft />
               Previous

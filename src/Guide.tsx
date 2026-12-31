@@ -118,7 +118,7 @@ const topics = [
   ],
   [
     "Quick Edit and previews",
-    "Use the expand icon on a photo. Select a size to change its width, height and zoom. Resize only and Background only isolate a step. Preview output includes all effects. Export → Preview all renders every kept crop. In Framing, AI subject framing looks for foreground subjects and high contrast when no face qualifies.",
+    "Use the expand icon on a photo. Enable Custom crop to drag the eight handles. Turn off Lock ratio for free cropping. Select a size to change its dimensions or zoom. Resize only and Background only isolate a step. Preview output includes all effects. Export → Preview all shows kept crops in pages of 30. Select a thumbnail to edit it. In Framing, AI subject framing looks for foreground subjects and high contrast when no face qualifies.",
   ],
   [
     "Select a range",
@@ -132,7 +132,7 @@ const topics = [
   ],
   [
     "Apply effects to selected photos",
-    "Open a preview to change one photo, or tick photos in the grid to change them together. Photo settings override Output for both sizes. Choose “Use batch” to clear overrides. Selection does not limit export.",
+    "Open a preview to change one photo, or select photos and use the bottom toolbar. On phones, tap Effects. Photo settings override Output for both sizes. Choose “Use batch” to clear overrides. Selection does not limit export.",
   ],
   [
     "Restore defaults",
