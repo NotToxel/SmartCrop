@@ -1,9 +1,18 @@
+import { CropDetails } from "./CropDetails";
 import { useEffect, useState } from "react";
 import { render, measurements } from "./media";
 import { dimensions, type Config, type Crop } from "./crop";
 
 // Use the export renderer so sizing, compositing, and encoding match the download.
-export function OutputPreview({ crop, c }: { crop: Crop; c: Config }) {
+export function OutputPreview({
+  crop,
+  c,
+  toggle,
+}: {
+  crop: Crop;
+  c: Config;
+  toggle: () => void;
+}) {
   const [src, set] = useState("");
   const [stats, report] = useState("");
   const [failed, fail] = useState("");
@@ -73,12 +82,10 @@ export function OutputPreview({ crop, c }: { crop: Crop; c: Config }) {
           "Rendering…"
         )}
       </div>
-      <div className="row">
-        <strong>{crop.key}</strong>
-        <small>
-          {w} × {h} px · {crop.kept ? "Kept" : "Skipped"}
-        </small>
-      </div>
+      <CropDetails t={crop} toggle={toggle} />
+      <small className="outputSize">
+        {w} × {h} px
+      </small>
       {src && (
         <small
           className="stats"

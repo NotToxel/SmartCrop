@@ -59,55 +59,75 @@ function original(photo: Photo) {
     };
   return last.source;
 }
-// Retain at most the two previews for one file. Config objects are immutable.
-// A new crop, different file or settings change must never reuse stale pixels.
+// A small recent history avoids re-encoding when stepping back and forth.
+// Compare the exact crop, settings and source so downloads never reuse stale pixels.
 type Preview = {
+  file: File;
+  key: Crop["key"];
+  c: Config;
   effects: Photo["effects"];
-  edits: Photo["edits"];
-  x: number;
-  y: number;
-  w: number;
-  h: number;
+  geometry: string;
+  size: number;
   result: Promise<Blob>;
 };
-let previews = new WeakMap<File, Map<Crop["key"], Preview>>();
-let activeConfig: Config | undefined;
+const history: Preview[] = [];
+export function forgetPreviews(file?: File) {
+  for (let i = history.length - 1; i >= 0; i--)
+    if (!file || history[i].file === file) history.splice(i, 1);
+  if (!file || last?.file === file) last = undefined;
+}
 export function render(t: Crop, c: Config, preview = false) {
-  const file = t.photo.file;
-  const found = activeConfig === c ? previews.get(file) : undefined;
-  const cached = found?.get(t.key);
-  if (
-    cached &&
-    cached.edits === t.photo.edits &&
-    cached.effects === t.photo.effects &&
-    cached.x === t.x &&
-    cached.y === t.y &&
-    cached.w === t.w &&
-    cached.h === t.h
-  )
-    return cached.result;
-  const result = encode(t, outputSettings(c, t.photo.effects));
+  const { file, effects } = t.photo;
+  const { w, h } = dimensions(t, c);
+  const geometry = [t.x, t.y, t.w, t.h, w, h].join("/");
+  const index = history.findIndex(
+    (v) =>
+      v.file === file &&
+      v.c === c &&
+      v.key === t.key &&
+      v.effects === effects &&
+      v.geometry === geometry,
+  );
+  if (index >= 0) {
+    const [hit] = history.splice(index, 1);
+    history.push(hit);
+    return hit.result;
+  }
+  const result = encode(t, outputSettings(c, effects));
   if (preview) {
-    const entries = found ?? new Map<Crop["key"], Preview>();
-    if (!found) {
-      previews = new WeakMap([[file, entries]]);
-      activeConfig = c;
-    }
-    const { x, y, w, h } = t;
-    entries.set(t.key, {
-      x,
-      y,
-      w,
-      h,
-      result,
-      edits: t.photo.edits,
-      effects: t.photo.effects,
-    });
-    result.catch(() => {
-      if (entries.get(t.key)?.result === result) entries.delete(t.key);
-    });
+    const entry = { file, key: t.key, c, effects, geometry, result, size: 0 };
+    history.push(entry);
+    if (history.length > 24) history.shift();
+    result.then(
+      (blob) => {
+        entry.size = blob.size;
+        let bytes = history.reduce((n, v) => n + v.size, 0);
+        while (bytes > 32 * 1024 * 1024) bytes -= history.shift()!.size;
+      },
+      () => {
+        const i = history.indexOf(entry);
+        if (i >= 0) history.splice(i, 1);
+      },
+    );
   }
   return result;
+}
+const decoding = new WeakMap<File, Promise<HTMLImageElement>>();
+function decode(photo: Photo) {
+  const cached = decoding.get(photo.file);
+  if (cached) return cached;
+  const next = (async () => {
+    const img = new Image();
+    img.src = URL.createObjectURL(await original(photo));
+    try {
+      await img.decode();
+      return img;
+    } finally {
+      URL.revokeObjectURL(img.src);
+    }
+  })().finally(() => decoding.delete(photo.file));
+  decoding.set(photo.file, next);
+  return next;
 }
 export const measurements = new WeakMap<
   Blob,
@@ -115,82 +135,77 @@ export const measurements = new WeakMap<
 >();
 async function encode(t: Crop, c: Config) {
   const start = performance.now();
-  const img = new Image();
-  img.src = URL.createObjectURL(await original(t.photo));
-  try {
-    await img.decode();
-    const { w, h } = dimensions(t, c);
-    if (w > 16384 || h > 16384 || w * h > 67108864)
-      throw Error(
-        "Output exceeds 64 megapixels or 16,384 px per side. Choose a smaller resolution.",
-      );
-    const ctx = canvas(w, h);
-    const format = formatFor(c, t.photo.file.name);
-    if (format === "JPEG") {
-      ctx.fillStyle = "white";
-      ctx.fillRect(0, 0, w, h);
-    }
-    const crop: [number, number, number, number] = [
-      t.x * img.naturalWidth,
-      t.y * img.naturalHeight,
-      t.w * img.naturalWidth,
-      t.h * img.naturalHeight,
-    ];
-    const sw = Math.max(1, Math.round(crop[2])),
-      sh = Math.max(1, Math.round(crop[3]));
-    const up = c.engine === "AI upscale" && (w > sw || h > sh);
-    const usePica = c.engine === "Pica" && !up;
-    if (!usePica && !up && !c.removeBackground)
-      ctx.drawImage(img, ...crop, 0, 0, w, h);
-    else {
-      const source = canvas(sw, sh);
-      source.drawImage(img, ...crop, 0, 0, sw, sh);
-      let bitmap: ImageBitmap, maskInput: ImageBitmap | undefined;
-      if (usePica) {
-        const resized = canvas(w, h);
-        resizer ??= pica();
-        await resizer.resize(source.canvas, resized.canvas, {
-          filter: "mks2013",
-          alpha: true,
-        });
-        bitmap = await createImageBitmap(resized.canvas);
-        resized.canvas.width = 1;
-        if (c.removeBackground)
-          maskInput = await createImageBitmap(source.canvas);
-      } else bitmap = await createImageBitmap(source.canvas);
-      source.canvas.width = 1;
-      if (up || c.removeBackground)
-        bitmap = await enhance(
-          bitmap,
-          w,
-          h,
-          up,
-          c.removeBackground,
-          c.boost,
-          c.subject === "People",
-          maskInput,
-        );
-      ctx.drawImage(bitmap, 0, 0);
-      bitmap.close();
-    }
-    await decorate(ctx, c);
-    const encoded = await blob(
-      ctx.canvas,
-      "image/" + format.toLowerCase(),
-      c.quality / 100,
+  const img = await decode(t.photo);
+  const { w, h } = dimensions(t, c);
+  if (w > 16384 || h > 16384 || w * h > 67108864)
+    throw Error(
+      "Output exceeds 64 megapixels or 16,384 px per side. Choose a smaller resolution.",
     );
-    const result = c.metadata
-      ? await retain(t.photo.file, encoded, w, h)
-      : encoded;
-    measurements.set(result, {
-      metadata: result !== encoded,
-      engine: c.engine === "AI upscale" && !up ? "Browser" : c.engine,
-      ms: performance.now() - start,
-    });
-    return result;
-  } finally {
-    URL.revokeObjectURL(img.src);
+  const ctx = canvas(w, h);
+  const format = formatFor(c, t.photo.file.name);
+  if (format === "JPEG") {
+    ctx.fillStyle = "white";
+    ctx.fillRect(0, 0, w, h);
   }
+  const crop: [number, number, number, number] = [
+    t.x * img.naturalWidth,
+    t.y * img.naturalHeight,
+    t.w * img.naturalWidth,
+    t.h * img.naturalHeight,
+  ];
+  const sw = Math.max(1, Math.round(crop[2])),
+    sh = Math.max(1, Math.round(crop[3]));
+  const up = c.engine === "AI upscale" && (w > sw || h > sh);
+  const usePica = c.engine === "Pica" && !up;
+  if (!usePica && !up && !c.removeBackground)
+    ctx.drawImage(img, ...crop, 0, 0, w, h);
+  else {
+    const source = canvas(sw, sh);
+    source.drawImage(img, ...crop, 0, 0, sw, sh);
+    let bitmap: ImageBitmap, maskInput: ImageBitmap | undefined;
+    if (usePica) {
+      const resized = canvas(w, h);
+      resizer ??= pica();
+      await resizer.resize(source.canvas, resized.canvas, {
+        filter: "mks2013",
+        alpha: true,
+      });
+      bitmap = await createImageBitmap(resized.canvas);
+      resized.canvas.width = 1;
+      if (c.removeBackground)
+        maskInput = await createImageBitmap(source.canvas);
+    } else bitmap = await createImageBitmap(source.canvas);
+    source.canvas.width = 1;
+    if (up || c.removeBackground)
+      bitmap = await enhance(
+        bitmap,
+        w,
+        h,
+        up,
+        c.removeBackground,
+        c.boost,
+        c.subject === "People",
+        maskInput,
+      );
+    ctx.drawImage(bitmap, 0, 0);
+    bitmap.close();
+  }
+  await decorate(ctx, c);
+  const encoded = await blob(
+    ctx.canvas,
+    "image/" + format.toLowerCase(),
+    c.quality / 100,
+  );
+  const result = c.metadata
+    ? await retain(t.photo.file, encoded, w, h)
+    : encoded;
+  measurements.set(result, {
+    metadata: result !== encoded,
+    engine: c.engine === "AI upscale" && !up ? "Browser" : c.engine,
+    ms: performance.now() - start,
+  });
+  ctx.canvas.width = 1;
+  return result;
 }
 function download(b: Blob, name: string) {
   const a = document.createElement("a");

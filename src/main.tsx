@@ -1,3 +1,5 @@
+import { Handles } from "./Handles";
+import { CropDetails } from "./CropDetails";
 import peaks from "./Peaks.jpg";
 import { Samples } from "./Samples";
 import { focalPoint } from "./focus";
@@ -58,7 +60,7 @@ import {
   type Crop,
 } from "./crop";
 import { scan, detector, concurrency, releaseExtraWorkers } from "./scanner";
-import { photo, save, dropped } from "./media";
+import { photo, save, dropped, forgetPreviews } from "./media";
 import { isImage, accept } from "./convert";
 import { OutputPreview } from "./OutputPreview";
 import { Settings, Toggle, Select } from "./Settings";
@@ -92,11 +94,15 @@ function load() {
 }
 const percent = (v: number) => 100 * v + "%";
 function View({
+  handles,
+  ratioLock,
   t,
   boxes,
   shade,
   edit,
 }: {
+  handles: boolean;
+  ratioLock: boolean;
   t: Crop;
   boxes: boolean;
   shade: string;
@@ -199,6 +205,7 @@ function View({
               height: percent(t.h),
             }}
           />
+          {handles && <Handles t={t} edit={edit} locked={ratioLock} />}
           {t.focus && !p.manual[k] && boxes && t.focus.label !== "Centered" && (
             <span
               className="subjectPoint"
@@ -220,25 +227,10 @@ function View({
             ))}
         </div>
       </div>
-      <div className="row">
-        <strong>{k}</strong>
-        <small>
-          {t.faces.length
-            ? t.fit + "% fit"
-            : p.manual[k]
-              ? "No face"
-              : (t.focus?.label ?? "Centered")}
-          {p.manual[k] ? " · Edited" : ""}
-        </small>
-        <button
-          className={t.kept ? "keep" : "skip"}
-          title={t.kept ? "Skip crop" : "Keep crop"}
-          onClick={() => edit({ keep: { ...p.keep, [k]: !t.kept } })}
-        >
-          {t.kept ? <Check /> : <X />}
-          {t.kept ? "Kept" : "Skipped"}
-        </button>
-      </div>
+      <CropDetails
+        t={t}
+        toggle={() => edit({ keep: { ...p.keep, [k]: !t.kept } })}
+      />
     </div>
   );
 }
@@ -388,6 +380,8 @@ function App() {
     [paused, pause] = useState(false),
     [message, tell] = useState(""),
     [ready, mark] = useState("Starting face detection");
+  const [handles, setHandles] = useState(false),
+    [ratioLock, lockRatio] = useState(true);
   const [slot, choose] = useState("");
   const [compact, resizeEditor] = useState(
     () => matchMedia("(max-width:600px)").matches,
@@ -574,7 +568,7 @@ function App() {
           p = batch[i];
         let next: Photo;
         try {
-          next = await scan(p, cfg, deep, index);
+          next = await scan(p, cfg, deep, index, batch.length >= 250);
         } catch {
           next = { ...p, error: "Could not process this file." };
         }
@@ -728,8 +722,13 @@ function App() {
       removeBackground: preview === 2 && effective.removeBackground,
     };
   }, [c, preview, selected?.p.effects, !!selected]);
+  const navigation = selected
+    ? selectable.includes(selected)
+      ? selectable
+      : rows.filter((r) => !r.p.error)
+    : [];
   function step(d: number) {
-    const list = visible.filter((r) => !r.p.error);
+    const list = navigation;
     if (list.length)
       show(
         list[(list.indexOf(selected!) + d + list.length) % list.length].p.id,
@@ -816,6 +815,7 @@ function App() {
   }
   const close = () => {
     show("");
+    setHandles(false);
     choose("");
     previewOutput(0);
   };
@@ -881,11 +881,20 @@ function App() {
                     ? t
                     : { ...t, photo: { ...t.photo, effects: undefined } }
                 }
+                toggle={() =>
+                  patch(p, { keep: { ...p.keep, [t.key]: !t.kept } })
+                }
                 c={proof}
               />
             ) : (
               <View
                 key={t.key}
+                handles={
+                  big &&
+                  handles &&
+                  t.key === (crops.find((a) => a.key === slot) ?? crops[0]).key
+                }
+                ratioLock={ratioLock}
                 t={t}
                 boxes={boxes}
                 shade={shade ? pattern : ""}
@@ -1212,7 +1221,11 @@ function App() {
               </button>
             </div>
             {picked.length > 0 && (
-              <div className="selectionPanel">
+              <div
+                className="selectionPanel"
+                role="region"
+                aria-label="Selected photos"
+              >
                 <div className="selection">
                   <label>
                     <input
@@ -1317,6 +1330,7 @@ function App() {
                       title="Remove"
                       onClick={() => {
                         removed.current.add(r.p.id);
+                        forgetPreviews(r.p.file);
                         URL.revokeObjectURL(r.p.src);
                         set((list) => list.filter((x) => x !== r.p));
                       }}
@@ -1437,6 +1451,7 @@ function App() {
             <button
               className="primary danger"
               onClick={() => {
+                forgetPreviews();
                 photos.forEach((p) => URL.revokeObjectURL(p.src));
                 selection.forget();
                 set([]);
@@ -1652,6 +1667,10 @@ function App() {
               {views(selected, true)}
             </div>
             <QuickTools
+              handles={handles}
+              setHandles={setHandles}
+              ratioLock={ratioLock}
+              lockRatio={lockRatio}
               slot={slot}
               choose={choose}
               compact={compact}
@@ -1663,11 +1682,14 @@ function App() {
               change={previewOutput}
             />
           </div>
-          <div className="row">
+          <div className="row photoNav">
             <button onClick={() => step(-1)}>
               <ChevronLeft />
               Previous
             </button>
+            <span className="navCount">
+              {navigation.indexOf(selected) + 1} / {navigation.length}
+            </span>
             <button onClick={() => step(1)}>
               Next
               <ChevronRight />

@@ -32,7 +32,9 @@ try {
   await p.keyboard.press("Tab");
   await p.keyboard.press("Shift+Tab");
   assert.equal(await opacity(0), "1");
+  const before = await title(0).boundingBox();
   await title(0).click();
+  assert.deepEqual(await title(0).boundingBox(), before);
   assert.equal(await p.locator(".effectBar").count(), 1);
   assert.match(
     await p.locator(".selection").innerText(),
@@ -82,7 +84,11 @@ try {
   await checked(1, 2, 3, 4);
   await p.getByRole("button", { name: "Deselect all" }).click();
   await p.setViewportSize({ width: 390, height: 844 });
+  const top = (await title(0).boundingBox()).y;
   await box(0).check();
+  assert.equal((await title(0).boundingBox()).y, top);
+  await p.getByRole("button", { name: "Effects", exact: true }).click();
+  assert.equal((await title(0).boundingBox()).y, top);
   assert.ok(
     await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
   );

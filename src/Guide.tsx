@@ -6,6 +6,8 @@ const hints: Record<string, string> = {
     "General isolates a main subject. People uses MediaPipe for portraits.",
   "AI subject framing":
     "Use local foreground detection and scene detail when no face is found.",
+  "Custom crop": "Show eight resize handles around the active crop.",
+  "Lock ratio": "Preserve the width-to-height ratio as you drag.",
   "Photo resize": "Override the batch resize engine for these photos only.",
   "Photo background":
     "Keep the original background or remove it with General or People.",

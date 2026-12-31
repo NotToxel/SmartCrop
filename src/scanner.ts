@@ -57,6 +57,7 @@ export async function scan(
   c: Config,
   deep: boolean,
   index: number,
+  compact = false,
 ): Promise<Photo> {
   let bitmap: ImageBitmap | undefined;
   let converted = false,
@@ -77,7 +78,7 @@ export async function scan(
     const worker = await detector(index);
     const result = await request(
       worker,
-      { range: deep ? "Group" : c.range, deep, bitmap },
+      { range: deep ? "Group" : c.range, deep, bitmap, compact },
       [bitmap],
     );
     return {

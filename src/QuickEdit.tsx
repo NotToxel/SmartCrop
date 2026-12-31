@@ -18,7 +18,7 @@ import {
   clamp,
   frame,
 } from "./crop";
-import { Slider, Num } from "./Settings";
+import { Toggle, Slider, Num } from "./Settings";
 import { render } from "./media";
 export const modes = [
   "Adjust crops",
@@ -27,6 +27,10 @@ export const modes = [
   "Preview output",
 ];
 export function QuickTools({
+  handles,
+  setHandles,
+  ratioLock,
+  lockRatio,
   slot,
   choose,
   compact,
@@ -37,6 +41,10 @@ export function QuickTools({
   apply,
   change,
 }: {
+  handles: boolean;
+  setHandles: (b: boolean) => void;
+  ratioLock: boolean;
+  lockRatio: (b: boolean) => void;
   slot: string;
   choose: (slot: string) => void;
   compact: boolean;
@@ -56,7 +64,10 @@ export function QuickTools({
     custom = p.edits?.[key],
     zoom = custom?.zoom ?? 100;
   function adjust(value: { w?: number; h?: number; zoom?: number }) {
-    const edits = { ...p.edits, [key]: { ...custom, ...value } };
+    const edits = {
+      ...p.edits,
+      [key]: { ...custom, bounds: undefined, ...value },
+    };
     const next = frame({ ...p, edits }, c, key)!;
     const center = p.manual[key];
     edit({
@@ -109,7 +120,32 @@ export function QuickTools({
       <h3>
         <CropIcon />
         Custom crop {compact ? " · " + key : ""}
+        <Toggle
+          name="Custom crop"
+          on={handles}
+          change={() => {
+            setHandles(!handles);
+            change(0);
+          }}
+        />
       </h3>
+      {handles && (
+        <>
+          <div className="row">
+            <strong>Lock ratio</strong>
+            <Toggle
+              name="Lock ratio"
+              on={ratioLock}
+              change={() => lockRatio(!ratioLock)}
+            />
+          </div>
+          <small>
+            {ratioLock
+              ? "Drag an edge or corner to zoom at the current ratio."
+              : "Drag freely. Dimensions follow the selected source pixels."}
+          </small>
+        </>
+      )}
       {!compact && (
         <div className="slotTabs">
           {crops.map((a) => (
@@ -163,7 +199,10 @@ export function QuickTools({
         options("Upscale to", "upscale", targets, c.upscale)}
       <small>
         {effective.engine === "AI upscale"
-          ? "2× and 3× multiply the cropped source. Chosen resolution uses the dimensions above."
+          ? effective.upscale === "Chosen resolution"
+            ? "Exports the exact size above. AI runs only for enlargement."
+            : effective.upscale +
+              " uses the cropped source pixels. Select Chosen resolution for exact dimensions."
           : effective.engine === "Pica"
             ? "Sharpens edges and fine detail."
             : "Fast browser smoothing at the chosen size."}

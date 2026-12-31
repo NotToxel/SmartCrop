@@ -82,14 +82,14 @@ self.onmessage = async ({ data }) => {
       const extra = data.deep || data.range === "Group" ? 512 : 864;
       faces = dedupe([...faces, ...(await detect(bitmap, extra))]);
     }
-    const scale = Math.min(1, 640 / max);
+    const scale = Math.min(1, (data.compact ? 480 : 640) / max);
     surface.width = Math.max(1, Math.round(bitmap.width * scale));
     surface.height = Math.max(1, Math.round(bitmap.height * scale));
     ctx.imageSmoothingQuality = "medium";
     ctx.drawImage(bitmap, 0, 0, surface.width, surface.height);
     const thumb = await surface.convertToBlob({
       type: "image/jpeg",
-      quality: 0.84,
+      quality: data.compact ? 0.77 : 0.84,
     });
     self.postMessage({ faces, thumb });
   } catch (e) {

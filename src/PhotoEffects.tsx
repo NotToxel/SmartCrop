@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { RotateCcw } from "lucide-react";
 import {
   targets,
@@ -23,6 +24,7 @@ export function PhotoEffects({
   single?: boolean;
   clear?: () => void;
 }) {
+  const [expanded, expand] = useState(false);
   function field(
     key: keyof Effects,
     label: string,
@@ -53,7 +55,7 @@ export function PhotoEffects({
     );
   }
   return (
-    <fieldset className="effectBar">
+    <fieldset className="effectBar" data-expanded={expanded}>
       <strong>
         {single
           ? "This photo"
@@ -61,6 +63,13 @@ export function PhotoEffects({
             " selected" +
             (hiddenCount ? " (" + hiddenCount + " hidden)" : "")}
       </strong>
+      <button
+        className="expandEffects"
+        aria-expanded={expanded}
+        onClick={() => expand(!expanded)}
+      >
+        {expanded ? "Hide effects" : "Effects"}
+      </button>
       {field("engine", "Photo resize", engines, c.engine)}
       {items.some((p) => (p.effects?.engine ?? c.engine) === "AI upscale") &&
         field("upscale", "Upscale to", targets, c.upscale)}

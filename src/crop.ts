@@ -72,7 +72,17 @@ export function outputSettings(c: Config, effects?: Effects) {
 export type Photo = {
   focus?: Point & { label: string };
   picked?: boolean;
-  edits?: Partial<Record<Key, { w?: number; h?: number; zoom?: number }>>;
+  edits?: Partial<
+    Record<
+      Key,
+      {
+        w?: number;
+        h?: number;
+        zoom?: number;
+        bounds?: { w: number; h: number };
+      }
+    >
+  >;
   effects?: Effects;
   file: File;
   converted?: boolean;
@@ -129,8 +139,9 @@ export function frame(photo: Photo, c: Config, key: Key) {
     zoom = 100,
   } = photo.edits?.[key] ?? {};
   const ratio = ((width / height) * photo.h) / photo.w;
-  const w = (Math.min(1, ratio) * 100) / zoom,
-    h = (Math.min(1, 1 / ratio) * 100) / zoom;
+  const bounds = photo.edits?.[key]?.bounds;
+  const w = bounds?.w ?? (Math.min(1, ratio) * 100) / zoom,
+    h = bounds?.h ?? (Math.min(1, 1 / ratio) * 100) / zoom;
   const faces = photo.faces.filter((f) => f.score * 100 >= c.confidence);
   const coverage = (box: Box) =>
     faces.map((f) => (100 * intersection(box, f)) / (f.w * f.h));
