@@ -65,3 +65,21 @@ node tests/report.mjs node_modules/.cache/smartcrop/results.json measurements.cs
 For the app comparison set PEOPLE_ONLY=1 and MODES=native,96px in the environment before running the benchmark. To rerun the standalone alternatives test use ALTERNATIVES=1 instead. That mode downloads PP-HumanSeg and verifies the model checksum.
 
 The first command downloads public reference images to the local dependency cache. A temporary Vite build runs the app renderer in offline headless Chrome. The recorded run used Chrome 159 on Windows. Timings include decode, processing and PNG encoding. Other local work overlapped some timings, so use them as indicative figures. The [per-photo CSV](measurements.csv) records timings in milliseconds, encoded bytes, PSNR in dB, percentages, cache lookup time, and false positive and false negative pixel counts. The plus sign denotes sharpening.
+
+## Large-batch check for v1.2.0
+
+Run `npm run batch` after building. This local headless Chrome test loads 1,000 files by repeating five JPEGs with distinct filenames. It measures scanning and checks pausing, editing, resuming, scrolling and reopening previews. The scan times exclude the deliberate pause. This is a queue test with ordinary JPEGs. A full-resolution export of 1,000 files, RAW decoding and a full AI cutout batch have different resource requirements.
+
+| Measurement | Before preview changes | After, isolated run |
+| --- | ---: | ---: |
+| Scan time | 16.4 s | 15.8 s |
+| Live object URL payload | 54 MB | 26 MB |
+| Retained main JS heap after collection | 33 MB | 33 MB |
+| 95th percentile interval for a 50 ms timer | 59 ms | 58 ms |
+| Next, mean of five two-crop previews | 113 ms | 107 ms |
+| Previous, mean of five revisits | 126 ms | 30 ms |
+| HTTP requests during local processing | 0 | 0 |
+
+An additional run during other work took 18.9 seconds. Scan time varies with system load. The clearest changes were smaller thumbnails and faster revisits. Object URL payload measures encoded blobs. Neither it nor the JS heap figure measures total browser memory, worker heaps, decoded images or GPU allocations.
+
+Batches of 250 or more use 480 px thumbnails. The original file remains the source for rendering. Recent encoded previews are retained up to 24 entries or 32 MiB. Preview all renders the current page of up to 30 crops at a time.

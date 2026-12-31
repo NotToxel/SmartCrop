@@ -18,9 +18,11 @@ To make a standalone offline build, run `npm run build` and open the generated `
 
 ## Quick Edit and framing
 
-Choose **Browse all 15 samples** to try different subjects offline. In **Framing**, enable **AI subject framing** to estimate the center of a foreground subject when no face qualifies. This uses the local U²-Net mask, with an image contrast fallback for scenery. It does not identify object categories. Dragging takes priority.
+Choose **Try sample photos** for an offline library of 20 images. The **Off-centre subjects** set selects five examples and checks AI subject framing for the batch. In **Framing**, enable **AI subject framing** to estimate the center of a foreground subject when no face qualifies. This uses the local U²-Net mask, with an image contrast fallback for scenery. It does not identify object categories. Dragging takes priority.
 
-Open a photo with the expand icon. Choose a slot to customize dimensions and zoom. **Resize only** and **Background only** isolate those steps. **Preview output** includes all output effects. **Preview all** renders a contact sheet of kept crops, including ones hidden by filters.
+Open a photo with the expand icon. Choose a slot to customize dimensions and zoom. Enable **Custom crop** and drag a corner or edge. Turn off **Lock ratio** for free cropping, which sets the output dimensions from the selected source pixels. **Resize only** and **Background only** isolate those steps. **Preview output** includes all output effects. **Preview all** renders a contact sheet of kept crops, including ones hidden by filters. Pages show up to 30 crops with final names and dimensions. Click a preview to adjust the photo.
+
+![Preview all with off-centre subjects](docs/assets/preview-all.png)
 
 ## Review and export
 
@@ -49,7 +51,7 @@ Choose **Sizes** for presets including social posts, square crops, wallpapers, a
 
 Use the reset arrow beside a changed setting to restore its default. **Reset all** clears photo effects and restores batch defaults. Manual crop edits have a separate reset in Framing.
 
-Hover over a photo’s top-left icon or tab to it to reveal its checkbox. On touchscreens use the visible checkboxes. Selecting the first photo reveals the group effects toolbar. Click a photo for a single selection. Ctrl-click or Command-click toggles individual photos. Check or uncheck a box, hold Shift and hover over another photo to preview the range, then click to apply it. Blue dashed outlines add photos and orange outlines remove them. Ctrl+A or Command+A adds visible photos. Escape clears the selection. On a focused checkbox, use Space to toggle or Shift and the arrow keys to extend a range.
+Hover over a photo’s top-left icon or tab to it to reveal its checkbox. On touchscreens use the visible checkboxes. Selecting the first photo reveals the group effects toolbar at the bottom. Tap **Effects** on smaller screens. Click a photo for a single selection. Ctrl-click or Command-click toggles individual photos. Check or uncheck a box, hold Shift and hover over another photo to preview the range, then click to apply it. Blue dashed outlines add photos and orange outlines remove them. Ctrl+A or Command+A adds visible photos. Escape clears the selection. On a focused checkbox, use Space to toggle or Shift and the arrow keys to extend a range.
 
 Open one photo or check several photos in the grid. Use **Photo resize** and **Photo background** to override the batch settings for both output sizes. **Use batch** clears those choices. Selection includes hidden checked photos and does not change the export list.
 
@@ -67,7 +69,7 @@ Photo pixels and crop edits are processed on the device. Settings may be stored 
 
 Face detection can miss faces or identify unrelated objects. Review important results. Very large images and some camera RAW variants may fail or exceed browser memory limits. ZIP exports have a 4 GB format limit, and practical browser limits can be lower. By default, exports omit original metadata. Enable **Keep photo metadata** under Output to copy available EXIF capture and digitization times, time offsets, camera and lens names, author and copyright into JPEG, PNG and WebP. The original filesystem creation time cannot be set by a normal browser download. GPS, camera serials, thumbnails, orientation and proprietary tags are excluded. Preview output reports whether supported metadata was found.
 
-The deployment workflow builds a static site; it does not run a load test or establish a service level for a particular visitor count. The standalone bundle is intentionally self-contained and is about 21 MB before transfer compression, so first load time depends on the user's connection and device.
+The deployment workflow builds a static site; it does not run a load test or establish a service level for a particular visitor count. The standalone bundle is intentionally self-contained and is about 28 MB before transfer compression, so first load time depends on the user's connection and device.
 
 ## Development
 
@@ -83,6 +85,8 @@ Useful commands:
 ```sh
 npm test          # crop geometry and naming tests
 npm run build     # type-check and create dist/index.html plus SmartCrop.html
+node tests/editor.mjs # drag handles, toolbar, navigation and field insertion
+node tests/offcentre.mjs # off-centre subject positions
 node tests/watermark.mjs # logo cutout, color wheel and manual placement
 node tests/metadata.mjs # EXIF capture time and privacy
 node tests/quick.mjs # zoom, output scales, contact sheet and export
@@ -127,7 +131,7 @@ The workflow also supports manual runs from **Actions → CI and GitHub Pages �
 
 ## Credits and licenses
 
-SmartCrop is distributed under the [Apache License 2.0](Apache-2.0.txt). Third party notices are embedded in the standalone HTML release. The detector uses [YuNet](https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet); image decoding uses [Magick WASM](https://github.com/dlemstra/magick-wasm); inference uses [ONNX Runtime Web](https://github.com/microsoft/onnxruntime). The five starter photographs are from Unsplash and are covered by the [Unsplash License](https://unsplash.com/license). The [additional sample credits](src/samples/credits.txt) identify the ten scikit-image examples.
+SmartCrop is distributed under the [Apache License 2.0](Apache-2.0.txt). Third party notices are embedded in the standalone HTML release. The detector uses [YuNet](https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet); image decoding uses [Magick WASM](https://github.com/dlemstra/magick-wasm); inference uses [ONNX Runtime Web](https://github.com/microsoft/onnxruntime). The starter and off-centre photographs are from Unsplash and are covered by the [Unsplash License](https://unsplash.com/license). The [additional sample credits](src/samples/credits.txt) identify the ten scikit-image examples.
 
 [Pica](https://github.com/nodeca/pica) provides Magic Kernel Sharp. The bundled Apache 2.0 models include [MediaPipe Selfie Segmentation](https://huggingface.co/onnx-community/mediapipe_selfie_segmentation), [U²-Net small](https://github.com/xuebinqin/U-2-Net) from [rembg](https://github.com/danielgatis/rembg/releases/download/v0.0.0/u2netp.onnx) and [super-resolution-10](https://huggingface.co/onnxmodelzoo/super-resolution-10) from ONNX Model Zoo.
 
