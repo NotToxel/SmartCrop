@@ -832,9 +832,15 @@ function App() {
     cancelExport.current = false;
     tell("");
     stop(false);
-    let complete = 0;
+    let complete = 0,
+      lastUpdate = -Infinity;
     function progress(done: number, bytes: number) {
       complete = done;
+      // Always honor cancellation, even between visible progress updates.
+      if (cancelExport.current) return false;
+      const now = performance.now();
+      if (done < items.length && now - lastUpdate < 100) return true;
+      lastUpdate = now;
       const t = items[done];
       exportStatus({
         mode,

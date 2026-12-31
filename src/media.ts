@@ -233,13 +233,43 @@ export async function save(
     if (error) throw error;
     size += data.length;
     if (size >= 0xffffffff)
-      throw Error("ZIP exceeds 4 GB. Use Save to folder or select fewer photos.");
-    chunks.push(new Blob([new Uint8Array(data)]));
+      throw Error(
+        "ZIP exceeds 4 GB. Use Save to folder or select fewer photos.",
+      );
+    // Blob snapshots the bytes. Avoid an additional JS copy of every JPEG.
+    chunks.push(
+      new Blob([
+        data.buffer instanceof ArrayBuffer
+          ? new Uint8Array(data.buffer, data.byteOffset, data.byteLength)
+          : new Uint8Array(data),
+      ]),
+    );
   });
+  // Pair adjacent sizes so both use the same in-flight source decode. Keep
+  // writes sequential and restrict the extra canvas to modest browser resizes.
+  const pixels = (t: Crop) => {
+    const { w, h } = dimensions(t, c);
+    return w * h;
+  };
+  let paired: Blob | undefined;
   for (const [i, t] of tasks.entries()) {
     if (!progress(i, bytes)) return null;
-    const b = await render(t, c),
+    const next = tasks[i + 1],
       folder = t.key.toLowerCase();
+    const cfg = outputSettings(c, t.photo.effects);
+    let b: Blob;
+    if (paired) {
+      b = paired;
+      paired = undefined;
+    } else if (
+      next?.photo === t.photo &&
+      cfg.engine === "Browser" &&
+      !cfg.removeBackground &&
+      pixels(t) + pixels(next) <= 8_000_000 &&
+      navigator.hardwareConcurrency >= 4
+    ) {
+      [b, paired] = await Promise.all([render(t, c), render(next, c)]);
+    } else b = await render(t, c);
     if (!progress(i, bytes)) return null;
     const base = filename(
       c,
