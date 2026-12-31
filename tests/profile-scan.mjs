@@ -1,10 +1,11 @@
 import { execFileSync } from "node:child_process";
 // Run builds in alternating order against the same files, in fresh offline pages.
 import { chromium } from "playwright";
-import { readdirSync } from "node:fs";
+import { readdirSync, statSync } from "node:fs";
 import { resolve, basename } from "node:path";
 import { pathToFileURL } from "node:url";
 import { createHash } from "node:crypto";
+import { cpus } from "node:os";
 import assert from "node:assert/strict";
 const [dir, n, repeats, ...builds] = process.argv.slice(2);
 assert(
@@ -18,6 +19,17 @@ const files = readdirSync(dir)
   .slice(0, +n)
   .map((f) => resolve(dir, f));
 assert.equal(files.length, +n);
+const sourceBytes = files.reduce((sum, file) => sum + statSync(file).size, 0);
+function cpuTimes() {
+  const times = cpus().map((cpu) => cpu.times);
+  return {
+    total: times.reduce(
+      (s, t) => s + Object.values(t).reduce((a, b) => a + b, 0),
+      0,
+    ),
+    idle: times.reduce((s, t) => s + t.idle, 0),
+  };
+}
 const browser = await chromium.launch({ channel: "chrome", headless: true });
 const browserSession = await browser.newBrowserCDPSession();
 async function rendererPeak() {
@@ -56,6 +68,11 @@ try {
         const now = () => performance.now();
         const stats = {
           decodes: 0,
+          workers: 0,
+          detectMs: 0,
+          thumbMs: 0,
+          secondPass: 0,
+          peakActive: 0,
           decodeMs: 0,
           workerMs: 0,
           pixels: 0,
@@ -63,6 +80,52 @@ try {
           longTasks: 0,
           longMs: 0,
         };
+        let active = 0;
+        const seen = new WeakSet();
+        // Instrument only this test page. The worker's JPEG conversion starts
+        // after detection. Canvas dimensions identify extra detection passes.
+        function measureWorker() {
+          const send = self.postMessage.bind(self);
+          let start, decoded, thumbnail, passes;
+          self.addEventListener("message", () => {
+            start = decoded = performance.now();
+            thumbnail = 0;
+            passes = 0;
+          });
+          const decode = self.createImageBitmap.bind(self);
+          self.createImageBitmap = async (...args) => {
+            const image = await decode(...args);
+            decoded = performance.now();
+            return image;
+          };
+          const draw = OffscreenCanvasRenderingContext2D.prototype.drawImage;
+          OffscreenCanvasRenderingContext2D.prototype.drawImage = function (
+            ...args
+          ) {
+            thumbnail = performance.now();
+            passes++;
+            return draw.apply(this, args);
+          };
+          self.postMessage = (msg, ...args) => {
+            if (msg.thumb)
+              msg.profile = {
+                decode: decoded - start,
+                detect: thumbnail - decoded,
+                thumbnail: performance.now() - thumbnail,
+                second: passes > 2,
+              };
+            return send(msg, ...args);
+          };
+        }
+        const url = URL.createObjectURL.bind(URL);
+        URL.createObjectURL = (blob) =>
+          url(
+            blob.type.includes("javascript")
+              ? new Blob(["(" + measureWorker.toString() + ")();\n", blob], {
+                  type: blob.type,
+                })
+              : blob,
+          );
         const names = new WeakMap(),
           faces = {};
         const decode = window.createImageBitmap.bind(window);
@@ -79,13 +142,30 @@ try {
         };
         const post = Worker.prototype.postMessage;
         Worker.prototype.postMessage = function (message, ...args) {
-          if (message.bitmap) {
-            const name = names.get(message.bitmap),
+          if (message.bitmap || (message.file && "scanFaces" in message)) {
+            if (!seen.has(this)) {
+              stats.workers++;
+              seen.add(this);
+            }
+            stats.peakActive = Math.max(stats.peakActive, ++active);
+            const name = message.file?.name ?? names.get(message.bitmap),
               start = now();
             this.addEventListener(
               "message",
               ({ data }) => {
-                stats.workerMs += now() - start;
+                active--;
+                const profile = data.profile;
+                stats.workerMs += now() - start - (profile?.decode ?? 0);
+                if (profile) {
+                  if (message.file) {
+                    stats.decodes++;
+                    stats.decodeMs += profile.decode;
+                    stats.pixels += data.w * data.h;
+                  }
+                  stats.detectMs += profile.detect;
+                  stats.thumbMs += profile.thumbnail;
+                  stats.secondPass += Number(profile.second);
+                }
                 if (data.thumb) {
                   stats.thumbBytes += data.thumb.size;
                   faces[name] = data.faces;
@@ -117,6 +197,7 @@ try {
         });
       await p.goto(pathToFileURL(resolve(build)).href);
       await p.evaluate(() => window.startProfile());
+      const cpu = cpuTimes();
       const start = performance.now();
       await p.locator("input[type=file]").first().setInputFiles(files);
       await p.locator("article").first().waitFor();
@@ -125,6 +206,7 @@ try {
         .locator(".progress")
         .waitFor({ state: "hidden", timeout: 900000 });
       const ms = Math.round(performance.now() - start);
+      const end = cpuTimes();
       const { stats, faces } = await p.evaluate(() => window.result());
       assert.equal(await p.locator("h1 span").innerText(), n);
       assert.equal(faces.length, +n);
@@ -135,6 +217,10 @@ try {
           build: basename(build),
           scanFaces: !disableFaces,
           round: i + 1,
+          sourceBytes,
+          hostBusyPct: Math.round(
+            100 * (1 - (end.idle - cpu.idle) / (end.total - cpu.total)),
+          ),
           ms,
           first,
           rendererPeakMB: await rendererPeak(),
