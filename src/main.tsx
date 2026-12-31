@@ -63,7 +63,7 @@ import {
   type Photo,
   type Crop,
 } from "./crop";
-import { scan, concurrency, releaseExtraWorkers } from "./scanner";
+import { scan, scanSchedule, releaseExtraWorkers } from "./scanner";
 import { photo, save, dropped, forgetPreviews } from "./media";
 import { isImage, accept } from "./convert";
 import { OutputPreview } from "./OutputPreview";
@@ -666,6 +666,7 @@ function App() {
       });
     }
     const batchIndex = new Map(batch.map((p, i) => [p.id, i]));
+    const schedule = scanSchedule(batch, cfg.scanFaces);
     async function lane(index: number) {
       while (cursor < batch.length && !task.stop) {
         if (task.paused) {
@@ -680,7 +681,7 @@ function App() {
           p = batch[i];
         let next: Photo;
         try {
-          next = await scan(p, cfg, deep, index, batch.length >= 250);
+          next = await scan(p, cfg, deep, schedule, batch.length >= 250);
         } catch {
           next = { ...p, error: "Could not process this file." };
         }
@@ -690,7 +691,7 @@ function App() {
     }
     try {
       await Promise.all(
-        Array.from({ length: concurrency(batch) }, (_, i) => lane(i)),
+        Array.from({ length: schedule.count }, (_, i) => lane(i)),
       );
     } finally {
       flush(true);

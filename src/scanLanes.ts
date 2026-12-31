@@ -20,3 +20,29 @@ export function scanLanes(
     Math.max(1, Math.floor(cores / 2)),
   );
 }
+
+// Large JPEGs spend most of the scan decoding. Let the next files decode
+// while a smaller pool handles inference. Smaller images can instead use
+// more detectors, because inference dominates at lower resolutions.
+export function scanQueue(lanes: number, memory = 0) {
+  const initial = Math.min(lanes, 4);
+  const available = Array.from({ length: initial }, (_, i) => i);
+  const waiting: ((index: number) => void)[] = [];
+  let workers = initial;
+  return {
+    initial,
+    count: lanes === 8 && memory >= 32 ? 12 : lanes > 4 ? lanes + 2 : lanes,
+    acquire(pixels: number): Promise<number> {
+      const index = available.shift();
+      if (index !== undefined) return Promise.resolve(index);
+      if (pixels < 8_000_000 && workers < lanes)
+        return Promise.resolve(workers++);
+      return new Promise((resolve) => waiting.push(resolve));
+    },
+    release(index: number) {
+      const next = waiting.shift();
+      if (next) next(index);
+      else available.unshift(index);
+    },
+  };
+}

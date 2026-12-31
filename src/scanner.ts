@@ -1,4 +1,4 @@
-import { scanLanes } from "./scanLanes";
+import { scanLanes, scanQueue } from "./scanLanes";
 import VisionWorker from "./vision.worker?worker&inline";
 import parts from "virtual:vision";
 import { convert } from "./convert";
@@ -6,15 +6,23 @@ import type { Config, Face, Photo } from "./crop";
 
 type Result = { thumb: Blob; faces: Face[] };
 
-export function concurrency(photos: Photo[]) {
+export function scanSchedule(photos: Photo[], scanFaces: boolean) {
   const memory = (navigator as Navigator & { deviceMemory?: number })
     .deviceMemory;
-  return scanLanes(
+  const n = scanLanes(
     photos,
     navigator.hardwareConcurrency || 4,
     memory,
     matchMedia("(pointer: coarse)").matches,
   );
+  const schedule = scanQueue(n, memory);
+  // Start the model during the first decodes. Failed initialization is
+  // retried by scan(), which still provides a manual preview on failure.
+  if (scanFaces && n > 4) {
+    for (let i = 0; i < schedule.initial; i++)
+      void detector(i, true).catch(() => {});
+  }
+  return schedule;
 }
 const pool: { worker: Worker; ready?: Promise<Result> }[] = [];
 function request(
@@ -48,7 +56,7 @@ async function detector(index: number, enabled: boolean) {
     return slot.worker;
   } catch (e) {
     slot.worker.terminate();
-    delete pool[index];
+    if (pool[index] === slot) delete pool[index];
     throw e;
   }
 }
@@ -59,9 +67,10 @@ export async function scan(
   p: Photo,
   c: Config,
   deep: boolean,
-  index: number,
+  schedule: ReturnType<typeof scanSchedule>,
   compact = false,
 ): Promise<Photo> {
+  let index: number | undefined;
   let bitmap: ImageBitmap | undefined;
   let converted = false,
     w = 0,
@@ -78,6 +87,7 @@ export async function scan(
       w = result.w;
       h = result.h;
     }
+    index = await schedule.acquire(w * h);
     const worker = await detector(index, c.scanFaces);
     const result = await request(
       worker,
@@ -104,7 +114,7 @@ export async function scan(
     };
   } catch (e) {
     console.warn(e);
-    if (w && h) {
+    if (w && h && index !== undefined) {
       pool[index]?.worker.terminate();
       delete pool[index];
       // Keep manual cropping available if inference failed.
@@ -128,5 +138,6 @@ export async function scan(
     };
   } finally {
     bitmap?.close();
+    if (index !== undefined) schedule.release(index);
   }
 }
