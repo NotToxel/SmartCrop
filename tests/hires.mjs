@@ -16,6 +16,8 @@ const [
   maxMP = "Infinity",
 ] = process.argv.slice(2);
 assert(dir, "Pass a directory of distinct high-resolution JPEGs");
+const decoration = process.env.DECORATION ?? "none";
+assert(["none", "text", "logo", "border"].includes(decoration));
 const n = Number(count);
 assert(Number(minMP) >= 0 && Number(maxMP) >= Number(minMP));
 // Skip small images, duplicate files and copies that decode to identical thumbnails.
@@ -25,22 +27,27 @@ const inputs = JSON.parse(
     [
       "-c",
       `
-import sys,hashlib,json
+import sys,hashlib,json,concurrent.futures
 from pathlib import Path
 from PIL import Image
 files=[]
 seen=set()
-for path in sorted(Path(sys.argv[1]).iterdir()):
- if path.suffix.lower() not in (".jpg",".jpeg"): continue
+def inspect(path):
  with Image.open(path) as im:
   w,h=im.size
-  if max(w,h)<1920 or not float(sys.argv[3])*1e6 <= w*h <= float(sys.argv[4])*1e6:continue
+  if max(w,h)<1920 or not float(sys.argv[3])*1e6 <= w*h <= float(sys.argv[4])*1e6:return None
   im.draft("RGB",(64,64))
   thumb=hashlib.sha256(im.convert("RGB").resize((64,64)).tobytes()).digest()
- if thumb in seen:continue
- seen.add(thumb)
- files.append([path.name,path.stat().st_size,w,h,hashlib.sha256(path.read_bytes()).hexdigest()])
- if len(files)==int(sys.argv[2]): break
+ return thumb,[path.name,path.stat().st_size,w,h,hashlib.sha256(path.read_bytes()).hexdigest()]
+paths=sorted(path for path in Path(sys.argv[1]).iterdir() if path.suffix.lower() in (".jpg",".jpeg"))
+with concurrent.futures.ThreadPoolExecutor(4) as pool:
+ for start in range(0,len(paths),16):
+  for result in pool.map(inspect,paths[start:start+16]):
+   if not result or result[0] in seen:continue
+   seen.add(result[0])
+   files.append(result[1])
+   if len(files)==int(sys.argv[2]): break
+  if len(files)==int(sys.argv[2]): break
 print(json.dumps(files))
 `,
       dir,
@@ -62,6 +69,7 @@ assert.equal(expected.size, 2 * n);
 const pixels = inputs.map((x) => x[2] * x[3]);
 console.log({
   inputs: n,
+  decoration,
   sourceDigest: createHash("sha256")
     .update(inputs.map((x) => x[4]).join(""))
     .digest("hex"),
@@ -83,7 +91,17 @@ try {
   page.on("request", (r) => {
     if (/^https?:/.test(r.url())) errors.push(r.url());
   });
-  await page.addInitScript(() => {
+  await page.addInitScript((decoration) => {
+    let workerFiles = 0,
+      workerCrops = 0;
+    const send = Worker.prototype.postMessage;
+    Worker.prototype.postMessage = function (msg, ...args) {
+      if (msg?.regions) {
+        workerFiles++;
+        workerCrops += msg.regions.length;
+      }
+      return send.call(this, msg, ...args);
+    };
     let decodes = 0,
       bitmaps = 0,
       decodeMs = 0,
@@ -109,21 +127,56 @@ try {
     };
     window.decodeCount = () => ({
       decodes,
+      workerFiles,
+      workerCrops,
       bitmaps,
       captures,
       decodeMs: Math.round(decodeMs),
       captureMs: Math.round(captureMs),
     });
 
+    const overlay = {};
+    if (decoration !== "none") {
+      Object.assign(overlay, {
+        border: true,
+        thickness: 32,
+        color: "#00ff80",
+        watermark: decoration !== "border",
+        caption: "SmartCrop",
+        ink: "#ff00ff",
+        size: 84,
+        position: "Bottom right",
+        inset: 4,
+        opacity: 100,
+      });
+      if (decoration === "logo") {
+        const logo = document.createElement("canvas");
+        logo.width = 600;
+        logo.height = 200;
+        const ctx = logo.getContext("2d");
+        ctx.fillStyle = "#ff00ff";
+        ctx.fillRect(0, 0, 600, 200);
+        ctx.clearRect(28, 28, 144, 144);
+        ctx.fillStyle = "#fff";
+        ctx.font = "bold 88px sans-serif";
+        ctx.fillText("Studio", 210, 130);
+        Object.assign(overlay, {
+          markType: "Image",
+          logo: logo.toDataURL(),
+          logoWidth: 24,
+        });
+      }
+    }
     const size = (w, h) => ({ enabled: true, w, h, min: 0, preset: "" });
     localStorage.setItem(
       "smartcrop-v2",
       JSON.stringify({
+        ...overlay,
         Portrait: size(1080, 2340),
         Landscape: size(1920, 1080),
       }),
     );
-  });
+  }, decoration);
   await page.goto(pathToFileURL(resolve(html)).href);
   const cdp = await page.context().newCDPSession(page);
   async function metrics(start) {
@@ -258,9 +311,20 @@ with zipfile.ZipFile(sys.argv[1]) as z:
   with Image.open(BytesIO(data)) as image:
    size=(1080,2340) if entry.filename.startswith("portrait/") else (1920,1080)
    if image.format!="JPEG" or image.size!=size: raise ValueError(entry.filename)
+   if sys.argv[2]!="none":
+    image.draft("RGB",(size[0]//4,size[1]//4))
+    w,h=image.size
+    for xy in [(3,h//2),(w-4,h//2),(w//2,3),(w//2,h-4)]:
+     r,g,b=image.getpixel(xy)
+     if r>35 or g<220 or abs(b-128)>35:raise ValueError("Missing border "+entry.filename)
+    if sys.argv[2]!="border":
+     mark=image.crop((max(0,w-160),h-72,w-10,h-10))
+     pixels=mark.get_flattened_data() if hasattr(mark,"get_flattened_data") else mark.getdata()
+     if sum(1 for r,g,b in pixels if r>190 and g<70 and b>190)<100:raise ValueError("Missing watermark "+entry.filename)
  print(json.dumps([z.namelist(),digest.hexdigest()]))
 `,
         path,
+        decoration,
       ],
       { windowsHide: true, encoding: "utf8", maxBuffer: 8 * 1024 * 1024 },
     ),
