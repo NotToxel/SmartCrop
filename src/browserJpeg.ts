@@ -9,10 +9,23 @@ export type Region = {
 };
 export type JpegJob = { file: File; regions: Region[]; quality: number };
 
+// Small exports and simultaneous preview panes may request the two sizes
+// separately. Keep the shared source alive only while callers are drawing.
+const active = new WeakMap<
+  File,
+  { image: Promise<ImageBitmap>; users: number }
+>();
 export async function browserJpegs({ file, regions, quality }: JpegJob) {
-  const source = await createImageBitmap(file);
+  let entry = active.get(file);
+  if (!entry) {
+    entry = { image: createImageBitmap(file), users: 0 };
+    active.set(file, entry);
+  }
+  entry.users++;
+  let source: ImageBitmap | undefined;
   const results: Blob[] = [];
   try {
+    source = await entry.image;
     for (const r of regions) {
       const surface = new OffscreenCanvas(r.width, r.height);
       try {
@@ -44,6 +57,9 @@ export async function browserJpegs({ file, regions, quality }: JpegJob) {
     }
     return results;
   } finally {
-    source.close();
+    if (--entry.users === 0) {
+      active.delete(file);
+      source?.close();
+    }
   }
 }

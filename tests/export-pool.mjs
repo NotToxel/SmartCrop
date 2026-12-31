@@ -145,6 +145,25 @@ try {
     .waitFor({ timeout: 2000 });
   assert.equal(await page.evaluate(() => window.live), 0);
   assert.equal(downloaded, false);
+  // A small export uses the page renderer. The two crops share one decode.
+  await page.reload();
+  await page.locator("input[type=file]").first().setInputFiles("src/Lake.jpg");
+  await page.locator("article").first().waitFor();
+  await page.locator(".progress").waitFor({ state: "hidden" });
+  await page.evaluate(() => {
+    window.reads = 0;
+    const bitmap = window.createImageBitmap.bind(window);
+    window.createImageBitmap = (file, ...args) => {
+      if (file instanceof File) window.reads++;
+      return bitmap(file, ...args);
+    };
+  });
+  await page.locator("button.export").click();
+  const small = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download ZIP" }).click();
+  const pair = unzipSync(readFileSync(await (await small).path()));
+  assert.equal(Object.keys(pair).length, 2);
+  assert.equal(await page.evaluate(() => window.reads), 1);
   assert.deepEqual(errors, []);
   console.log("Paired exports, worker fallback, preview and cache match");
 } finally {
