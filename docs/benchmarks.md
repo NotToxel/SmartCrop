@@ -148,3 +148,53 @@ Chrome decoded the originals 1,000 times during export. The downloaded ZIP conta
 Run `node tests/hires.mjs DIR SmartCrop.html 1000 12 24` to enforce these pixel bounds. The source directory needs at least 1,000 distinct qualifying files.
 
 With **Face scanning** off and AI framing off, a second import of the identical 1,000 sources took 40.79 s (13.79 s or 25% faster). The first card appeared after 1.29 s, peak renderer working set was 1,802 MB, and all 1,000 thumbnails were produced with zero detections. This was a separate scan-only run using the profiling harness. The browser still decodes all 19.05 billion pixels. Set the environment variable `SKIP_FACES=1` for `node tests/profile-scan.mjs DIR 1000 1 SmartCrop.html` to measure this mode.
+
+## Export worker comparison
+
+The starting point was commit `3a47b11` on the v1.3 development branch. A Windows desktop with a Core i5-12600KF and 32 GB RAM ran standalone builds in offline Chrome 159.0.8154.113. We prepared a new collection of 1,000 native-size JPEGs from Unsplash Lite and verified the same ordered input digest for both builds. Original files ranged from 12 to 24 MP with a mean of 19.00 MP and a median of 19.50 MP. Each build produced 1,000 portraits at 1080 × 2340 and 1,000 landscapes at 1920 × 1080 using Browser resizing and JPEG quality 90. Face scanning was enabled with both minimum fit thresholds at zero. AI framing, effects and metadata were disabled.
+
+### What slowed export down
+
+The starting build decoded an HTML image, drew two canvases on the page, then handed snapshots to a worker for JPEG encoding. In the full run the page spent 208.95 s awaiting 1,000 image decodes and 253.18 s awaiting 2,000 canvas snapshots. These are summed API durations. Calls can overlap and canvas snapshots include deferred drawing work.
+
+Each new worker reads a file, decodes once, draws one size at a time and returns encoded JPEGs. The writer keeps the original order and releases the workers on cancellation. Only the progress meter subscribes to changes during export. A ZIP still retains encoded files until download. Saving directly to a folder avoids that archive overhead.
+
+### Worker trials on the first 60 photos
+
+| Configuration | 120 crops | 50 ms timer p95 | Peak renderer | Peak summed Chrome working sets |
+| --- | ---: | ---: | ---: | ---: |
+| Starting build | 32.09 s | 231 ms | 1,358 MB | 2,172 MB |
+| Four workers, default canvas | 7.68 s | 62 ms | 2,310 MB | 3,882 MB |
+| Three workers, readback hint | 7.85 s | 61 ms | 1,325 MB | 1,758 MB |
+| Four workers, readback hint | 6.27 s | 60 ms | 1,511 MB | 1,895 MB |
+
+The readback hint is the canvas setting `willReadFrequently`. The three- and four-worker trials with that hint returned identical JPEG payload digests. Four workers are reserved for desktops reporting at least 16 GB memory and 12 logical cores with a non-coarse primary pointer. Other devices use one or two. The trials overlapped fixture downloads.
+
+### Pixel comparison
+
+The browser's canvas drawing backend affects resampling. The new JPEGs can differ from previous builds at the same quality setting. We compared decoded RGB values for 32 outputs from the first 16 photos. Mean absolute difference averaged 1.11 levels on a 0–255 scale, with median PSNR of 45.19 dB. The largest change was a noisy star field at 7.26 levels and 27.18 dB. On that crop, mean absolute difference from a Pillow Lanczos reference fell from 6.89 to 4.80 levels. This check measures differences between renderers and does not establish a general quality ranking. The preview, worker and fallback use the same drawing routine. The automated preview test compares exact JPEG bytes.
+
+### Results for 1,000 originals
+
+| Metric | Starting build | Optimized build |
+| --- | ---: | ---: |
+| Import and face scan | 56.35 s | 73.76 s |
+| ZIP export through completed download | 544.92 s | 136.35 s |
+| Scan plus export | 601.26 s | 210.11 s |
+| Export throughput | 3.67 crops/s | 14.67 crops/s |
+| Export 50 ms timer, 95th percentile | 261 ms | 62 ms |
+| Longest export timer interval | 825 ms | 186 ms |
+| Peak sampled Chrome working sets, summed | 3,195 MB | 2,770 MB |
+| Peak sampled renderer working sets | 1,476 MB | 1,607 MB |
+| Main JS heap after export and garbage collection | 33 MB | 33 MB |
+| ZIP bytes | 917,401,806 | 927,550,223 |
+| Verified JPEG entries | 2,000 | 2,000 |
+
+Export took 75% less time and scan plus export took 65% less time. The optimized run spent an extra 17.42 s scanning. The scanner was unchanged. These are single runs at different times on a shared machine, so system load may affect the comparison. The 50 ms timer samples main-thread responsiveness without measuring actual input latency.
+
+Chrome working sets were sampled during export at roughly 250 ms plus collection overhead using the Chrome processes present after scanning. The sum can double-count shared pages and miss short peaks or processes launched later. The sampled sum fell 13.3% while renderer memory rose 8.9%. Parallel workers hold more decoded images in the renderer at once. A three-worker trial used less memory on the smaller set, with slower throughput. The desktop configuration favors four workers on capable devices. The new ZIP grew by 1.1% at unchanged quality.
+
+Each download passed checks for all filenames, CRCs, JPEG formats and dimensions. Both runs completed offline with no page errors. The input digest was `bc1e35f4bbaf77ef84aef5650bbbbbf05183075e9dad366efe5174dbd3865f71`. JPEG payload digests were `655ce10c7de5ea89252f87871ee2aa9049688a8d06e1e125622ffe86404a4f7f` and `6e2942fc7989cbd9d8b51fdba6b471f52bf176474c0ae4c5954692dd2aa3dea5`, respectively.
+
+Run `node tests/hires.mjs DIR BUILD.html 1000 12 24` for each build with the same source directory, Chrome, Python and Pillow. The Windows sampler runs hidden. File verification and fixture preparation are outside the timed stages. Set `KEEP_ZIP` to a separate destination path per build to retain downloads for pixel comparison. The full optimized run used the build at `a94a7f6`. A subsequent small-export change shares in-flight decodes between simultaneous requests for the same file.
+The final 60-photo rerun after that change took 7.88 s and verified all 120 outputs with the same JPEG payload digest as both earlier readback trials.

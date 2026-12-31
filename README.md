@@ -34,7 +34,9 @@ Turn on **Watermark** or **Border** for a live preview over the current crop. Us
 
 In **Rename files**, choose a pattern and insert fields at the cursor. Add literal text anywhere. A saved template remembers the pattern, counter, padding, case and spacing in this browser. Project text stays separate. Dates use the source file’s local modification time. Folder names depend on the browser supplying a relative path.
 
-Export shows progress for the kept crops. Canceling a ZIP discards it before download. Canceling a folder or individual export leaves previously written files or download requests in place. Check the browser’s Downloads view for transfer status.
+Export shows progress for the kept crops. For 20 or more crops, the progress window estimates throughput and time remaining after the first few saves. Canceling a ZIP discards it before download. Canceling a folder or individual export leaves previously written files or download requests in place. Check the browser’s Downloads view for transfer status.
+
+For large JPEG exports, choose **Browser** resizing and **Save to folder** where available. This writes each result directly and avoids holding a ZIP until the download starts. Both ZIP and folder exports of at least 20 crops can process multiple JPEGs in the background. SmartCrop chooses one to four workers based on device capacity and handles both sizes together. This path supports JPEG originals up to 32 MP and JPEG outputs up to 5 MP each, with optional metadata. Other formats, larger sizes, borders, watermarks, background removal and other resize engines use the standard renderer.
 
 ## Features
 
@@ -108,6 +110,7 @@ node tests/jpeg-worker.mjs # compare JPEG encoding with the fallback path
 node tests/hires.mjs /path/to/photos # full export with 1,000 distinct JPEGs and Python Pillow
 node tests/guide.mjs # interactive help at desktop and phone widths
 node tests/order.mjs # gallery sorting and selection order
+node tests/export-pool.mjs # ordered workers, cancellation, preview parity and mobile progress
 node tests/selected-export.mjs # filtered selection and ZIP contents
 node tests/controls.mjs # offline checks for manual values, presets and help
 node tests/effects.mjs # selection, overrides and ZIP pixel checks
