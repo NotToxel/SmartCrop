@@ -49,15 +49,15 @@ const hints: Record<string, string> = {
     "Keep the main subject and remove its surroundings. Check fine edges in Preview output.",
   "Sharpen small inputs":
     "Sharpen the mask input if the crop is under 160 px on its long side. Turn this off if the subject loses detail.",
-  Watermark:
-    "Add text, a profile link or an uploaded logo to each exported crop.",
-  "Watermark type": "Choose plain text, a BeReal link or a local image.",
+  Watermark: "Add text, an uploaded logo to each exported crop.",
+  "Watermark type": "Choose plain text, a local image.",
   "Watermark image":
     "Use a PNG, JPEG or WebP logo. Reloading clears the uploaded image.",
   "Logo width": "Set the logo width as a percentage of the output width.",
   "Watermark text": "Enter the exact text to place on your photos.",
-  "BeReal username":
-    "Enter your username without the URL. The link starts with bere.al/.",
+  "Horizontal position": "Set left to right position within the safe inset.",
+  "Vertical position": "Set top to bottom position within the safe inset.",
+  Brightness: "Set the color wheel brightness.",
   Font: "Choose a typeface available on this device.",
   "Text color": "Choose a color that contrasts with your photos.",
   "Text size":

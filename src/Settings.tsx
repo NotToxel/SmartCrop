@@ -1,3 +1,4 @@
+import { enhance } from "./enhance";
 import { DecorationPreview } from "./DecorationPreview";
 import { menuChoice, type Choice } from "./menuChoice";
 import { device } from "./device";
@@ -10,7 +11,7 @@ import {
   type Crop as Job,
 } from "./crop";
 import { hint } from "./Guide";
-import { useState, useRef, type ReactNode } from "react";
+import { useEffect, useState, useRef, type ReactNode } from "react";
 import {
   Smartphone,
   Monitor,
@@ -396,6 +397,15 @@ export function Settings({
   resetDrags: () => void;
   reset: () => void;
 }) {
+  const [processing, processLogo] = useState(false);
+  const job = useRef(0);
+  useEffect(() => {
+    if (!c.watermark || c.markType !== "Image") {
+      job.current++;
+      processLogo(false);
+      setLogoError("");
+    }
+  }, [c.markType, c.watermark]);
   const [logoError, setLogoError] = useState("");
   function size(k: Key) {
     const s = c[k],
@@ -491,7 +501,9 @@ export function Settings({
                       [
                         "markType",
                         "caption",
-                        "handle",
+                        "originalLogo",
+                        "markX",
+                        "markY",
                         "logo",
                         "font",
                         "ink",
@@ -744,21 +756,10 @@ export function Settings({
               <>
                 <Select
                   label="Watermark type"
-                  options={["Text", "Profile link", "Image"]}
+                  options={["Text", "Image"]}
                   initial={defaults.markType}
                   value={c.markType}
-                  onChange={(markType) =>
-                    update(
-                      markType === "Profile link"
-                        ? {
-                            markType,
-                            position: "Bottom right",
-                            tiled: false,
-                            angle: 0,
-                          }
-                        : { markType },
-                    )
-                  }
+                  onChange={(markType) => update({ markType })}
                 />
                 {c.markType === "Image" ? (
                   <>
@@ -768,10 +769,13 @@ export function Settings({
                         {...hint("Watermark image")}
                         aria-label="Watermark image"
                         type="file"
+                        disabled={processing}
                         accept="image/png,image/jpeg,image/webp"
                         onChange={async (e) => {
                           const file = e.target.files?.[0];
                           if (!file) return;
+                          const id = ++job.current;
+                          e.target.value = "";
                           try {
                             if (
                               ![
@@ -803,7 +807,9 @@ export function Settings({
                               el.height,
                             );
                             bitmap.close();
-                            update({ logo: el.toDataURL() });
+                            if (id !== job.current) return;
+                            const logo = el.toDataURL();
+                            update({ logo, originalLogo: logo });
                             setLogoError("");
                           } catch {
                             setLogoError(
@@ -814,7 +820,67 @@ export function Settings({
                       />
                     </label>
                     {logoError && <p role="alert">{logoError}</p>}
-                    {c.logo && <img src={c.logo} alt="Watermark image" />}
+                    {c.logo && (
+                      <div className="logoTool">
+                        <img src={c.logo} alt="Watermark image" />
+                        <button
+                          className="outline"
+                          disabled={processing}
+                          onClick={async () => {
+                            if (c.originalLogo !== c.logo) {
+                              update({ logo: c.originalLogo });
+                              return;
+                            }
+                            const id = ++job.current;
+                            processLogo(true);
+                            setLogoError("");
+                            try {
+                              const img = new Image();
+                              img.src = c.logo;
+                              await img.decode();
+                              const { width: w, height: h } = img;
+                              const cut = await enhance(
+                                await createImageBitmap(img),
+                                w,
+                                h,
+                                false,
+                                true,
+                                false,
+                                false,
+                              );
+                              const el = document.createElement("canvas");
+                              el.width = w;
+                              el.height = h;
+                              el.getContext("2d")!.drawImage(cut, 0, 0);
+                              cut.close();
+                              if (id === job.current)
+                                update({ logo: el.toDataURL() });
+                            } catch {
+                              setLogoError(
+                                "Could not isolate the logo. Try a transparent PNG.",
+                              );
+                            } finally {
+                              processLogo(false);
+                            }
+                          }}
+                        >
+                          {processing
+                            ? "Removing…"
+                            : c.logo === c.originalLogo
+                              ? "Remove logo background"
+                              : "Restore original logo"}
+                        </button>
+                        <button
+                          className="quiet"
+                          onClick={() => {
+                            job.current++;
+                            update({ logo: "", originalLogo: "" });
+                          }}
+                        >
+                          Remove image
+                        </button>
+                      </div>
+                    )}
                     <p>Image watermarks last for this session.</p>
                     <Slider
                       label="Logo width"
@@ -826,37 +892,16 @@ export function Settings({
                   </>
                 ) : (
                   <>
-                    {c.markType === "Text" ? (
-                      <label className="fieldName">
-                        Watermark text
-                        <input
-                          placeholder="Watermark text"
-                          {...hint("Watermark text")}
-                          aria-label="Watermark text"
-                          value={c.caption}
-                          onChange={(e) => update({ caption: e.target.value })}
-                        />
-                      </label>
-                    ) : (
-                      <>
-                        <label className="fieldName">
-                          BeReal username
-                          <input
-                            {...hint("BeReal username")}
-                            aria-label="BeReal username"
-                            placeholder="BeReal username"
-                            autoComplete="off"
-                            value={c.handle}
-                            onChange={(e) =>
-                              update({
-                                handle: e.target.value.replace(/^@/, ""),
-                              })
-                            }
-                          />
-                        </label>
-                        <p>bere.al/{c.handle || "username"}</p>
-                      </>
-                    )}
+                    <label className="fieldName">
+                      Watermark text
+                      <input
+                        placeholder="Watermark text"
+                        {...hint("Watermark text")}
+                        aria-label="Watermark text"
+                        value={c.caption}
+                        onChange={(e) => update({ caption: e.target.value })}
+                      />
+                    </label>
                     <Select
                       label="Font"
                       options={[
@@ -907,23 +952,61 @@ export function Settings({
                   />
                 ) : (
                   <>
-                    <Select
-                      label="Position"
-                      options={[
-                        "Top left",
-                        "Top center",
-                        "Top right",
-                        "Middle left",
-                        "Center",
-                        "Middle right",
+                    <div className="anchors">
+                      {[
                         "Bottom left",
                         "Bottom center",
                         "Bottom right",
-                      ]}
-                      initial={defaults.position}
-                      value={c.position}
-                      onChange={(position) => update({ position })}
-                    />
+                        "Center",
+                      ].map((position) => (
+                        <button
+                          aria-label={position}
+                          title={position}
+                          key={position}
+                          aria-pressed={position === c.position}
+                          onClick={() => update({ position })}
+                        >
+                          {menuChoice("Position", position)?.icon}
+                        </button>
+                      ))}
+                    </div>
+                    <details className="advanced">
+                      <summary>Advanced position · {c.position}</summary>
+                      <Select
+                        label="Position"
+                        options={[
+                          "Top left",
+                          "Top center",
+                          "Top right",
+                          "Middle left",
+                          "Center",
+                          "Middle right",
+                          "Bottom left",
+                          "Bottom center",
+                          "Bottom right",
+                          "Manual",
+                        ]}
+                        value={c.position}
+                        initial={defaults.position}
+                        onChange={(position) => update({ position })}
+                      />
+                      {c.position === "Manual" && (
+                        <>
+                          <Slider
+                            label="Horizontal position"
+                            value={c.markX}
+                            change={(markX) => update({ markX })}
+                            initial={defaults.markX}
+                          />
+                          <Slider
+                            label="Vertical position"
+                            value={c.markY}
+                            change={(markY) => update({ markY })}
+                            initial={defaults.markY}
+                          />
+                        </>
+                      )}
+                    </details>
                     <Slider
                       label="Inset"
                       max={40}
@@ -1042,6 +1125,7 @@ function Color({
       </div>
       {open && (
         <>
+          <Wheel rgb={rgb} change={change} />
           <div className="swatches">
             {colors.map((v) => (
               <button
@@ -1285,6 +1369,79 @@ function Naming({
         </button>
       )}
       {error && <p role="alert">{error}</p>}
+    </>
+  );
+}
+function Wheel({
+  rgb,
+  change,
+}: {
+  rgb: number[];
+  change: (v: string) => void;
+}) {
+  const [r, g, b] = rgb,
+    max = Math.max(...rgb),
+    delta = max - Math.min(...rgb);
+  const hue = delta
+    ? ((max === r
+        ? (g - b) / delta
+        : max === g
+          ? (b - r) / delta + 2
+          : (r - g) / delta + 4) +
+        6) %
+      6
+    : 0;
+  const sat = max ? delta / max : 0;
+  const angle = (hue * Math.PI) / 3;
+  function set(h: number, s: number, v: number) {
+    change(
+      "#" +
+        [5, 3, 1]
+          .map((n) => {
+            const k = (n + h) % 6;
+            return Math.round(v * (1 - s * Math.max(0, Math.min(k, 4 - k, 1))))
+              .toString(16)
+              .padStart(2, "0");
+          })
+          .join(""),
+    );
+  }
+  function pick(e: React.PointerEvent<HTMLDivElement>) {
+    const box = e.currentTarget.getBoundingClientRect();
+    const x = (2 * (e.clientX - box.left)) / box.width - 1,
+      y = (2 * (e.clientY - box.top)) / box.height - 1;
+    set(
+      ((Math.atan2(y, x) * 3) / Math.PI + 6) % 6,
+      Math.min(1, Math.hypot(x, y)),
+      max || 255,
+    );
+  }
+  return (
+    <>
+      <div
+        className="wheel"
+        aria-hidden
+        onPointerDown={(e) => {
+          e.currentTarget.setPointerCapture(e.pointerId);
+          pick(e);
+        }}
+        onPointerMove={(e) => {
+          if (e.currentTarget.hasPointerCapture(e.pointerId)) pick(e);
+        }}
+      >
+        <span
+          style={{
+            left: 50 + 50 * sat * Math.cos(angle) + "%",
+            top: 50 + 50 * sat * Math.sin(angle) + "%",
+          }}
+        />
+      </div>
+      <Slider
+        label="Brightness"
+        value={Math.round((max * 100) / 255)}
+        initial={100}
+        change={(v) => set(hue, sat, (v * 255) / 100)}
+      />
     </>
   );
 }

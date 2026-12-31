@@ -73,6 +73,11 @@ function load() {
       ),
       ...(!localStorage.getItem(storage) ? { route: "Crop both" } : {}),
     } as Config;
+    if (saved.markType !== "Image" && saved.markType !== "Text") {
+      saved.markType = "Text";
+      saved.watermark = false;
+    }
+    Reflect.deleteProperty(saved, "handle");
     if (saved.engine === "Lanczos") saved.engine = "Pica";
     return saved;
   } catch {
@@ -423,6 +428,7 @@ function App() {
         JSON.stringify({
           ...c,
           logo: "",
+          originalLogo: "",
           markType: c.markType === "Image" ? "Text" : c.markType,
           watermark: c.watermark && c.markType !== "Image",
         }),
@@ -595,7 +601,11 @@ function App() {
       next.range = c.range;
       tell("Finish scanning before changing detection mode.");
     }
-    config(next);
+    config((prev) => ({
+      ...prev,
+      ...changes,
+      ...(changes.range ? { range: next.range } : {}),
+    }));
     if (next.range !== c.range)
       void run(
         photos.filter((p) => !p.error),

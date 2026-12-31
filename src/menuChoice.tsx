@@ -26,7 +26,6 @@ import {
   Grid2x2,
   Globe,
   Type,
-  Link2,
   type LucideIcon,
 } from "lucide-react";
 import type { ReactNode } from "react";
@@ -73,7 +72,7 @@ const symbols: Record<string, Entry> = {
   PNG: [Grid2x2, "Lossless with transparency."],
   WebP: [Globe, "Small files with transparency."],
   Text: [Type],
-  "Profile link": [Link2],
+
   Image: [Image],
 };
 

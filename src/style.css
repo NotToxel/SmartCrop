@@ -2300,3 +2300,64 @@ main .selectionPanel .effectBar small {
     }
   }
 }
+.wheel {
+  height: 148px;
+  width: 148px;
+  border-radius: 50%;
+  touch-action: none;
+  cursor: crosshair;
+  position: relative;
+  margin: 16px auto;
+  background:
+    radial-gradient(circle closest-side, white, transparent),
+    conic-gradient(from 90deg, red, #ff0, #0f0, cyan, blue, magenta, red);
+}
+.wheel span {
+  position: absolute;
+  border-radius: 50%;
+  width: 13px;
+  height: 13px;
+  border: 2px solid white;
+  box-shadow: 0 0 0 1px #172135;
+  transform: translate(-50%, -50%);
+}
+.colors .row span,
+.swatches button {
+  border: 1px solid #8191a9;
+  box-shadow:
+    0 0 0 2px white,
+    0 0 0 3px #d0d8e4;
+}
+.proof canvas {
+  background: #52627a;
+}
+.anchors {
+  display: flex;
+  gap: 5px;
+}
+.anchors button {
+  flex: 1;
+  border-radius: 8px;
+  height: 36px;
+  border: 1px solid var(--line);
+}
+.anchors button[aria-pressed="true"] {
+  color: var(--blue);
+  border-color: currentColor;
+  background: #eff4ff;
+}
+.advanced[open] > * + * {
+  margin-top: 14px;
+}
+.logoTool {
+  display: grid;
+  gap: 8px;
+}
+.controls .logoTool img {
+  width: 100%;
+  max-height: 115px;
+  object-fit: contain;
+  border-radius: 8px;
+  background: repeating-conic-gradient(#c9d4e3 0 25%, #eef2f7 0 50%) 0 0/16px
+    16px;
+}

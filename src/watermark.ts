@@ -21,18 +21,12 @@ async function watermark(
   const short = Math.min(w, h),
     scale = short / 1080;
   const logo = c.markType === "Image" ? new Image() : null;
-  const text =
-    c.markType === "Profile link"
-      ? c.handle.trim()
-        ? "bere.al/" + c.handle.trim()
-        : ""
-      : c.caption;
+  const text = c.caption;
   if (logo) {
     if (!c.logo) throw Error("Choose a watermark image in Output.");
     logo.src = c.logo;
     await logo.decode();
-  } else if (!text.trim())
-    throw Error("Enter watermark text or a username in Output.");
+  } else if (!text.trim()) throw Error("Enter watermark text in Output.");
   ctx.save();
   ctx.globalAlpha = c.opacity / 100;
   ctx.font = "600 " + c.size * scale + "px " + c.font;
@@ -78,16 +72,20 @@ async function watermark(
     const x = pad + (bw * fit) / 2,
       y = pad + (bh * fit) / 2;
     stamp(
-      c.position.includes("left")
-        ? x
-        : c.position.includes("right")
-          ? w - x
-          : w / 2,
-      c.position.startsWith("Top")
-        ? y
-        : c.position.startsWith("Bottom")
-          ? h - y
-          : h / 2,
+      c.position === "Manual"
+        ? x + ((w - 2 * x) * c.markX) / 100
+        : c.position.includes("left")
+          ? x
+          : c.position.includes("right")
+            ? w - x
+            : w / 2,
+      c.position === "Manual"
+        ? y + ((h - 2 * y) * c.markY) / 100
+        : c.position.startsWith("Top")
+          ? y
+          : c.position.startsWith("Bottom")
+            ? h - y
+            : h / 2,
     );
   }
   ctx.restore();

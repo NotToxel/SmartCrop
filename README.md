@@ -49,7 +49,7 @@ Open one photo or check several photos in the grid. Use **Photo resize** and **P
 
 Under **Output**, choose **Browser** for Canvas smoothing, **Pica** for Magic Kernel Sharp resampling, or **AI upscale** for enlargements. The AI model processes overlapping tiles at 3× and fits the result to the requested dimensions. It uses Browser for reductions. Existing Lanczos preferences migrate to Pica. **Remove background** uses U²-Net for General or MediaPipe for People. Choose PNG or WebP for transparency. JPEG fills the background with white. Check fine edges in **Preview output** before exporting a batch.
 
-**Watermark** supports text, a BeReal profile link, or a local PNG, JPEG, or WebP logo. Choose a position or repeat the mark across the image. Uploaded logos are reduced to a maximum edge of 2048 pixels and cleared on reload.
+**Watermark** supports text or a local PNG, JPEG, or WebP logo. Choose a position or repeat the mark across the image. Uploaded logos are reduced to a maximum edge of 2048 pixels and cleared on reload.
 
 **Preview output** reports the actual engine, encoded file size and original render time including queue time. An unchanged preview can be reused for export. Enable **Sharpen small inputs** to try improving masks when the source crop is under 160 pixels on its long side. It affects only segmentation. Compare the preview with the setting off before applying to a batch.
 

@@ -108,8 +108,8 @@ try {
   const picaCut = await preview("Pica");
   assert.ok(picaCut.clear > 100000);
   await toggle("Watermark");
-  await select("Watermark type", "Profile link");
-  await page.getByLabel("BeReal username").fill("photographer");
+  await select("Watermark type", "Text");
+  await page.getByLabel("Watermark text", { exact: true }).fill("photographer");
   const cut = await preview("AI upscale");
   assert.ok(cut.clear > 100000 && cut.opaque > 100000);
   await select("Watermark type", "Image");
