@@ -418,7 +418,7 @@ input:not([type="range"], [type="checkbox"]),
   color: #253147;
   font-weight: 450;
 }
-.select {
+.selectBox {
   position: relative;
 }
 select {
@@ -426,7 +426,7 @@ select {
   padding-right: 30px;
   cursor: pointer;
 }
-.select svg {
+.selectBox > svg {
   position: absolute;
   top: 50%;
   transform: translateY(-50%);
@@ -496,14 +496,12 @@ details[open] summary svg:last-child {
 details .slider {
   margin: 18px 0;
 }
-.slider b {
-  float: right;
-  color: var(--blue);
-}
+
 input[type="range"] {
   width: 100%;
   display: block;
-  margin: 12px 0 2px;
+  margin: 6px 0 0;
+  cursor: pointer;
 }
 main fieldset {
   display: flex;
@@ -1019,4 +1017,468 @@ article {
 }
 .finished {
   background: repeating-conic-gradient(#ddd 0 25%, white 0 50%) 0/16px 16px;
+}
+
+.select,
+.fieldName {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.fieldName,
+.sliderTop {
+  font-size: 12px;
+  font-weight: 550;
+  color: #495974;
+}
+.sliderTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.slider .num {
+  width: 80px;
+  height: 30px;
+  margin: 0;
+  flex: none;
+  background: #f6f8ff;
+  border-color: #d9e2fa;
+  gap: 4px;
+  padding-right: 8px;
+}
+.slider .num input[type="number"] {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: #2452c4;
+  text-align: right;
+  height: 26px;
+  padding: 0;
+  min-width: 0;
+}
+.slider .num span {
+  color: #526695;
+}
+.num:focus-within {
+  outline: 3px solid #a9caff;
+  border-color: #507fea;
+  background: white;
+}
+.num input:focus-visible {
+  outline: none;
+}
+.filters label {
+  cursor: pointer;
+  gap: 6px;
+  padding: 5px 3px;
+  border-radius: 6px;
+}
+.filters label:hover {
+  background: #edf2ff;
+}
+.filters input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  cursor: pointer;
+}
+.selectBox select:hover,
+.num:hover,
+.controls input:not([type="range"], [type="number"]):hover {
+  border-color: #91a9d4;
+}
+.selectBox select {
+  text-overflow: ellipsis;
+}
+.controls .fieldName input[type="file"]::file-selector-button {
+  border: 0;
+  padding: 5px 8px;
+  color: #2449bd;
+  background: #edf2ff;
+  border-radius: 5px;
+  cursor: pointer;
+}
+.controls input[type="color"] {
+  cursor: pointer;
+}
+button[role="switch"] {
+  flex: none;
+}
+button[role="switch"]:hover:enabled {
+  box-shadow: 0 0 0 3px #dce7ff;
+  background: #9aaac6;
+}
+button[role="switch"][aria-checked="true"]:hover:enabled {
+  background: #1645cd;
+}
+.help {
+  font-size: 13px;
+  padding: 9px 12px;
+}
+dialog:has(.guide) {
+  width: min(550px, 94vw);
+}
+.guide {
+  display: grid;
+  gap: 14px;
+}
+.guideBody {
+  max-height: min(64vh, 640px);
+  overflow: auto;
+  scrollbar-gutter: stable;
+  padding-right: 8px;
+  display: grid;
+  gap: 18px;
+}
+.guide section {
+  border: none;
+  padding: 0;
+  gap: 5px;
+  box-shadow: none;
+}
+.guide p {
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+@media (max-width: 600px) {
+  .help span {
+    display: none;
+  }
+  .help {
+    padding: 6px;
+  }
+}
+
+.stats {
+  display: block;
+  margin-top: 6px;
+  font-variant-numeric: tabular-nums;
+  color: #546381;
+}
+/* Customizable selects keep keyboard navigation, typeahead and form semantics. */
+.selectLine,
+.sliderActions,
+.selection,
+.selection label,
+.pick,
+.effectBar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.selectBox {
+  flex: 1;
+  min-width: 0;
+}
+.selectBox select {
+  font-family: inherit;
+  font-weight: 500;
+  border-color: #d5ddea;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+.selectBox select:focus-visible,
+.selectBox select:open {
+  outline: none;
+  border-color: #547cfa;
+  box-shadow: 0 0 0 3px #e5ecff;
+}
+.selectBox select:open + svg {
+  transform: translateY(-50%) rotate(180deg);
+  color: var(--blue);
+}
+@supports (appearance: base-select) {
+  select,
+  ::picker(select) {
+    appearance: base-select;
+  }
+  select::picker-icon,
+  option::checkmark {
+    display: none;
+  }
+  .selectBox select {
+    align-items: center;
+    white-space: nowrap;
+    overflow: hidden;
+    padding-right: 32px;
+  }
+  ::picker(select) {
+    margin-block: 5px;
+    background: white;
+    color: #243249;
+    border: 1px solid #dbe2f0;
+    box-shadow:
+      0 10px 32px #16285120,
+      0 2px 5px #16285109;
+    border-radius: 12px;
+    padding: 5px;
+    max-height: min(340px, 45dvh);
+    min-width: max(165px, anchor-size(width));
+    max-width: calc(100vw - 20px);
+    scrollbar-width: thin;
+    scrollbar-color: #bfcce3 transparent;
+    font:
+      500 13px Inter,
+      Arial,
+      sans-serif;
+  }
+  option {
+    padding: 9px 11px;
+    min-height: 35px;
+    display: flex;
+    gap: 14px;
+    border-radius: 7px;
+    cursor: pointer;
+  }
+  option:hover,
+  option:focus-visible {
+    outline: none;
+    background: #f1f5fc;
+    color: #163eab;
+  }
+  option:checked {
+    background: #eaf0ff;
+    color: #1849cf;
+    font-weight: 620;
+  }
+  option:checked::after {
+    content: "";
+    width: 9px;
+    height: 5px;
+    border-left: 2px solid;
+    border-bottom: 2px solid;
+    transform: rotate(-45deg);
+    margin-left: auto;
+  }
+}
+input[type="checkbox"],
+.filters input[type="checkbox"] {
+  appearance: none;
+  display: inline-grid;
+  place-content: center;
+  flex: none;
+  width: 17px;
+  height: 17px;
+  margin: 0;
+  border: 1.5px solid #acbbd1;
+  border-radius: 5px;
+  background: white;
+  cursor: pointer;
+}
+input[type="checkbox"]:hover {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 3px #285eff12;
+}
+input[type="checkbox"]:is(:checked, :indeterminate) {
+  border-color: var(--blue);
+  background: var(--blue);
+}
+input[type="checkbox"]:checked:after {
+  content: "";
+  width: 8px;
+  height: 4px;
+  border-left: 2px solid white;
+  border-bottom: 2px solid white;
+  transform: translateY(-1px) rotate(-45deg);
+}
+input[type="checkbox"]:indeterminate:after {
+  content: "";
+  width: 9px;
+  height: 2px;
+  background: white;
+}
+input[type="checkbox"]:disabled {
+  opacity: 0.5;
+}
+.numeric {
+  min-width: 0;
+  font-size: 12px;
+  color: #52617b;
+  font-weight: 500;
+}
+.numeric > .restore {
+  display: inline-flex;
+  vertical-align: middle;
+  margin-left: 6px;
+}
+.restore {
+  width: 24px;
+  height: 24px;
+  padding: 3px;
+  flex: none;
+  color: #536990;
+}
+.restore svg {
+  width: 14px !important;
+  height: 14px !important;
+}
+.sliderActions {
+  gap: 4px;
+}
+.selection {
+  margin: 0 0 12px;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.selection label,
+.pick {
+  cursor: pointer;
+}
+.pick {
+  overflow: hidden;
+  font-size: 14px;
+  color: #192337;
+  font-weight: 600;
+}
+article.picked {
+  border-color: #6087fb;
+  box-shadow: inset 0 0 0 1px #6087fb;
+}
+.effectBar {
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  padding: 12px 14px;
+  margin-bottom: 12px;
+  background: #f0f5ff;
+  border: 1px solid #d5e1ff;
+  border-radius: 12px;
+}
+.effectBar strong {
+  font-size: 13px;
+  color: #2047ad;
+}
+.effectBar small {
+  flex-basis: 100%;
+  line-height: 1.45;
+}
+.effectBar .select {
+  flex: 1;
+  min-width: 148px;
+}
+.effectBar select {
+  height: 33px;
+  font-size: 12px;
+}
+.effectBar .quiet {
+  padding: 6px;
+  white-space: nowrap;
+}
+.effectBar .fieldName {
+  color: #385179;
+}
+article .effectTag {
+  color: #254fc7;
+  background: #ebf1ff;
+  font-size: 11px !important;
+  white-space: nowrap;
+  overflow: hidden;
+  max-width: 48%;
+}
+.large .effectBar {
+  margin: 0;
+}
+.large:has(.effectBar) .stage {
+  height: min(46vh, 530px);
+}
+
+@media (max-width: 900px) {
+  .large:has(.effectBar) .stage {
+    height: 28vh;
+  }
+  .effectBar {
+    gap: 8px;
+    padding: 10px;
+  }
+  .effectBar strong {
+    flex-basis: 100%;
+  }
+  .effectBar .select {
+    min-width: 132px;
+  }
+}
+@media (forced-colors: active) {
+  input[type="checkbox"] {
+    appearance: auto;
+  }
+}
+.grid article {
+  user-select: none;
+  cursor: pointer;
+}
+article.rangeAdd {
+  background: #eef5ff;
+  outline: 2px dashed #3066ec;
+  outline-offset: -3px;
+}
+article.rangeRemove {
+  background: #fff3ee;
+  outline: 2px dashed #bf5129;
+  outline-offset: -3px;
+  border-color: transparent;
+  box-shadow: none;
+}
+article.rangeAdd .pick input {
+  background: #cedfff;
+  border-color: #366ae8;
+}
+article.rangeRemove .pick input {
+  background: #b14826;
+  border-color: #b14826;
+}
+article.rangeRemove .pick input:after {
+  border: none;
+  background: white;
+  height: 2px;
+  transform: none;
+}
+.rangeHint {
+  color: #194bbf;
+  font-weight: 600;
+}
+main .effectBar {
+  display: flex;
+  flex-direction: row;
+  flex: none;
+  align-items: center;
+}
+.effectBar:disabled {
+  background: white;
+  border-color: var(--line);
+}
+.effectBar:disabled strong {
+  color: #52617a;
+}
+.effectBar:disabled select {
+  cursor: default;
+  opacity: 0.65;
+}
+.effectBar:disabled button {
+  visibility: hidden;
+}
+.effectBar small {
+  font-size: 11px;
+}
+main .effectBar strong {
+  min-width: 94px;
+}
+@media (min-width: 901px) {
+  main .effectBar {
+    padding: 8px 12px;
+    gap: 5px 10px;
+  }
+  main .effectBar .select {
+    gap: 3px;
+  }
+  main .effectBar small {
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    overflow: hidden;
+  }
+}
+@media (max-width: 900px) {
+  main .effectBar:disabled {
+    display: none;
+  }
 }

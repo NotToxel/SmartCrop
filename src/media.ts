@@ -1,3 +1,6 @@
+import pica from "pica";
+import { outputSettings } from "./crop";
+let resizer: ReturnType<typeof pica> | undefined;
 import { enhance } from "./enhance";
 import { watermark } from "./watermark";
 import { convert } from "./convert";
@@ -48,7 +51,49 @@ function original(photo: Photo) {
     };
   return last.source;
 }
-export async function render(t: Crop, c: Config) {
+// Retain at most the two previews for one file. Config objects are immutable.
+// A new crop, different file or settings change must never reuse stale pixels.
+type Preview = {
+  effects: Photo["effects"];
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  result: Promise<Blob>;
+};
+let previews = new WeakMap<File, Map<Crop["key"], Preview>>();
+let activeConfig: Config | undefined;
+export function render(t: Crop, c: Config, preview = false) {
+  const file = t.photo.file;
+  const found = activeConfig === c ? previews.get(file) : undefined;
+  const cached = found?.get(t.key);
+  if (
+    cached &&
+    cached.effects === t.photo.effects &&
+    cached.x === t.x &&
+    cached.y === t.y &&
+    cached.w === t.w &&
+    cached.h === t.h
+  )
+    return cached.result;
+  const result = encode(t, outputSettings(c, t.photo.effects));
+  if (preview) {
+    const entries = found ?? new Map<Crop["key"], Preview>();
+    if (!found) {
+      previews = new WeakMap([[file, entries]]);
+      activeConfig = c;
+    }
+    const { x, y, w, h } = t;
+    entries.set(t.key, { x, y, w, h, result, effects: t.photo.effects });
+    result.catch(() => {
+      if (entries.get(t.key)?.result === result) entries.delete(t.key);
+    });
+  }
+  return result;
+}
+export const measurements = new WeakMap<Blob, { engine: string; ms: number }>();
+async function encode(t: Crop, c: Config) {
+  const start = performance.now();
   const img = new Image();
   img.src = URL.createObjectURL(await original(t.photo));
   try {
@@ -76,22 +121,37 @@ export async function render(t: Crop, c: Config) {
     const sw = Math.max(1, Math.round(crop[2])),
       sh = Math.max(1, Math.round(crop[3]));
     const up = c.engine === "AI upscale" && (w > sw || h > sh);
-    if (c.engine === "Browser" && !c.removeBackground)
+    const usePica = c.engine === "Pica" && !up;
+    if (!usePica && !up && !c.removeBackground)
       ctx.drawImage(img, ...crop, 0, 0, w, h);
     else {
       const source = canvas(sw, sh);
       source.drawImage(img, ...crop, 0, 0, sw, sh);
-      let bitmap: ImageBitmap;
-      if (!up && c.engine !== "Browser") {
-        const file = new File(
-          [await blob(source.canvas, "image/png", 1)],
-          "crop.png",
-        );
-        bitmap = (await convert(file, false, [w, h])).bitmap;
+      let bitmap: ImageBitmap, maskInput: ImageBitmap | undefined;
+      if (usePica) {
+        const resized = canvas(w, h);
+        resizer ??= pica();
+        await resizer.resize(source.canvas, resized.canvas, {
+          filter: "mks2013",
+          alpha: true,
+        });
+        bitmap = await createImageBitmap(resized.canvas);
+        resized.canvas.width = 1;
+        if (c.removeBackground)
+          maskInput = await createImageBitmap(source.canvas);
       } else bitmap = await createImageBitmap(source.canvas);
       source.canvas.width = 1;
       if (up || c.removeBackground)
-        bitmap = await enhance(bitmap, w, h, up, c.removeBackground);
+        bitmap = await enhance(
+          bitmap,
+          w,
+          h,
+          up,
+          c.removeBackground,
+          c.boost,
+          c.subject === "People",
+          maskInput,
+        );
       ctx.drawImage(bitmap, 0, 0);
       bitmap.close();
     }
@@ -101,11 +161,16 @@ export async function render(t: Crop, c: Config) {
       ctx.lineWidth = c.thickness * 2;
       ctx.strokeRect(0, 0, w, h);
     }
-    return await blob(
+    const result = await blob(
       ctx.canvas,
       "image/" + format.toLowerCase(),
       c.quality / 100,
     );
+    measurements.set(result, {
+      engine: c.engine === "AI upscale" && !up ? "Browser" : c.engine,
+      ms: performance.now() - start,
+    });
+    return result;
   } finally {
     URL.revokeObjectURL(img.src);
   }

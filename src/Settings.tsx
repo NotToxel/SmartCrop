@@ -1,3 +1,4 @@
+import { hint } from "./Guide";
 import { useState, type ReactNode } from "react";
 import {
   Smartphone,
@@ -11,7 +12,7 @@ import {
   ArrowLeftRight,
   ShieldCheck,
 } from "lucide-react";
-import { keys, clamp, type Config, type Key } from "./crop";
+import { defaults, engines, keys, clamp, type Config, type Key } from "./crop";
 const presets = {
   Portrait: [
     ["Galaxy S24", 1080, 2340],
@@ -41,66 +42,142 @@ const presets = {
     ["A4 · 300 ppi", 3508, 2480],
   ],
 } as const;
+function Restore({
+  label,
+  action,
+  value,
+}: {
+  label: string;
+  action: () => void;
+  value?: string;
+}) {
+  return (
+    <button
+      type="button"
+      className="restore"
+      aria-label={"Reset " + label}
+      title={"Reset " + label + (value ? " to " + value : "")}
+      onClick={action}
+    >
+      <RotateCcw size={13} />
+    </button>
+  );
+}
 export function Select({
   label,
   value,
   options,
+  initial,
   onChange,
 }: {
   label: string;
   value: string;
+  initial?: string;
   options: string[];
   onChange: (s: string) => void;
 }) {
   return (
     <div className="select">
-      <select
-        aria-label={label}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-      >
-        {options.map((s) => (
-          <option key={s}>{s}</option>
-        ))}
-      </select>
-      <ChevronDown size={15} />
+      {![
+        "Filter",
+        "Orientation",
+        "Preview sizes",
+        "Orientation routing",
+        "File format",
+        "Resize engine",
+      ].includes(label) && <span className="fieldName">{label}</span>}
+      <div className="selectLine">
+        <div className="selectBox">
+          <select
+            {...hint(label)}
+            aria-label={label}
+            value={value}
+            onChange={(e) => onChange(e.target.value)}
+          >
+            {value === "Mixed" && <option disabled>Mixed</option>}
+            {options.map((s) => (
+              <option key={s}>{s}</option>
+            ))}
+          </select>
+          <ChevronDown size={15} />
+        </div>
+        {initial !== undefined && initial !== value && (
+          <Restore
+            label={label}
+            value={initial}
+            action={() => onChange(initial)}
+          />
+        )}
+      </div>
     </div>
   );
 }
-function Num({
-  label,
-  value,
-  change,
-  max = 8192,
-}: {
+type NumericProps = {
   label: string;
   value: number;
   change: (n: number) => void;
+  min?: number;
   max?: number;
-}) {
+  unit?: string;
+  initial?: number;
+  paired?: boolean;
+};
+function NumberField({
+  label,
+  value,
+  change,
+  min = 1,
+  max = 8192,
+  unit = "px",
+  paired = false,
+}: NumericProps) {
   return (
-    <label>
-      {label}
-      <div className="num">
-        <input
-          aria-label={label}
-          key={value}
-          type="number"
-          min="1"
-          max={max}
-          defaultValue={value}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") e.currentTarget.blur();
-          }}
-          onBlur={(e) => {
-            const n = clamp(Math.round(+e.target.value) || value, max, 1);
-            e.target.value = String(n);
-            change(n);
-          }}
+    <div className="num">
+      <input
+        {...hint(label)}
+        aria-label={paired ? label + " value" : label}
+        type="number"
+        inputMode={min < 0 ? "text" : "numeric"}
+        min={min}
+        max={max}
+        key={value}
+        defaultValue={value}
+        onKeyDown={(e) => {
+          if (e.key === "Escape") {
+            e.currentTarget.value = String(value);
+            e.currentTarget.blur();
+          }
+          if (e.key === "Enter") e.currentTarget.blur();
+        }}
+        onBlur={(e) => {
+          const raw = e.currentTarget.valueAsNumber;
+          const n = Number.isFinite(raw)
+            ? clamp(Math.round(raw), max, min)
+            : value;
+          e.currentTarget.value = String(n);
+          if (n !== value) change(n);
+        }}
+      />
+      {unit && <span>{unit}</span>}
+    </div>
+  );
+}
+function Num(props: NumericProps) {
+  return (
+    <div className="numeric">
+      <span>{props.label}</span>
+      {props.initial !== undefined && props.initial !== props.value && (
+        <Restore
+          label={props.label}
+          value={String(props.initial)}
+          action={() => props.change(props.initial!)}
         />
-        {label !== "Starting number" && <span>px</span>}
-      </div>
-    </label>
+      )}
+      <NumberField
+        {...props}
+        unit={props.label === "Starting number" ? "" : "px"}
+      />
+    </div>
   );
 }
 function Toggle({
@@ -116,6 +193,7 @@ function Toggle({
     <button
       type="button"
       role="switch"
+      {...hint(name)}
       aria-label={name}
       aria-checked={on}
       onClick={change}
@@ -129,29 +207,34 @@ function Slider({
   min = 0,
   max = 100,
   unit = "%",
-}: {
-  label: string;
-  value: number;
-  change: (n: number) => void;
-  min?: number;
-  unit?: string;
-  max?: number;
-}) {
+  initial,
+}: NumericProps) {
   return (
-    <label className="slider">
-      {label}
-      <b>
-        {value}
-        {unit}
-      </b>
+    <div className="slider">
+      <div className="sliderTop">
+        <span>{label}</span>
+        <span className="sliderActions">
+          {initial !== undefined && initial !== value && (
+            <Restore
+              label={label}
+              value={initial + unit}
+              action={() => change(initial)}
+            />
+          )}
+          <NumberField paired {...{ label, value, change, min, max, unit }} />
+        </span>
+      </div>
       <input
+        {...hint(label)}
+        aria-label={label}
+        aria-valuetext={value + unit}
         type="range"
         min={min}
         max={max}
         value={value}
         onChange={(e) => change(+e.target.value)}
       />
-    </label>
+    </div>
   );
 }
 export function Settings({
@@ -177,6 +260,15 @@ export function Settings({
         <h3>
           <i className={k}>{k === "Portrait" ? <Smartphone /> : <Monitor />}</i>
           {k}
+          {(s.w !== defaults[k].w ||
+            s.h !== defaults[k].h ||
+            s.preset ||
+            !s.enabled) && (
+            <Restore
+              label={k + " size"}
+              action={() => patch({ ...defaults[k], min: s.min })}
+            />
+          )}
           <Toggle
             name={k}
             on={s.enabled}
@@ -188,28 +280,30 @@ export function Settings({
             <Select
               label={k + " preset"}
               options={[...names, "Custom"]}
-              value={
-                s.custom
-                  ? "Custom"
-                  : (names[
-                      opts.findIndex((o) => o[1] === s.w && o[2] === s.h)
-                    ] ?? "Custom")
-              }
+              value={names.includes(s.preset) ? s.preset : "Custom"}
               onChange={(v) => {
                 const o = opts[names.indexOf(v)];
-                if (o) patch({ custom: false, w: o[1], h: o[2] });
-                else patch({ custom: true });
+                if (o) patch({ preset: v, w: o[1], h: o[2] });
+                else patch({ preset: "" });
               }}
             />
             <div className="dims">
-              <Num label="Width" value={s.w} change={(w) => patch({ w })} />
+              <Num
+                label="Width"
+                value={s.w}
+                change={(w) => patch({ w, preset: "" })}
+              />
               <button
                 title={"Swap " + k + " dimensions"}
-                onClick={() => patch({ w: s.h, h: s.w })}
+                onClick={() => patch({ preset: "", w: s.h, h: s.w })}
               >
                 <ArrowLeftRight size={15} />
               </button>
-              <Num label="Height" value={s.h} change={(h) => patch({ h })} />
+              <Num
+                label="Height"
+                value={s.h}
+                change={(h) => patch({ h, preset: "" })}
+              />
             </div>
           </>
         )}
@@ -225,6 +319,59 @@ export function Settings({
       <section>
         <h3>
           {name}
+          {k === "watermark" && c.watermark && (
+            <Restore
+              label="watermark settings"
+              action={() =>
+                update(
+                  Object.fromEntries(
+                    (
+                      [
+                        "markType",
+                        "caption",
+                        "handle",
+                        "logo",
+                        "font",
+                        "ink",
+                        "position",
+                        "size",
+                        "opacity",
+                        "inset",
+                        "spacing",
+                        "angle",
+                        "tiled",
+                        "logoWidth",
+                      ] as const
+                    ).map((field) => [field, defaults[field]]),
+                  ),
+                )
+              }
+            />
+          )}
+          {k === "removeBackground" && c.removeBackground && (
+            <Restore
+              label="background settings"
+              action={() =>
+                update({ boost: defaults.boost, subject: defaults.subject })
+              }
+            />
+          )}
+          {k === "border" && c.border && (
+            <Restore
+              label="border settings"
+              action={() =>
+                update({ color: defaults.color, thickness: defaults.thickness })
+              }
+            />
+          )}
+          {k === "rename" && c.rename && (
+            <Restore
+              label="filename settings"
+              action={() =>
+                update({ pattern: defaults.pattern, start: defaults.start })
+              }
+            />
+          )}
           <Toggle name={name} on={c[k]} change={() => update({ [k]: !c[k] })} />
         </h3>
         {c[k] && body}
@@ -237,7 +384,7 @@ export function Settings({
         <h2>Crop settings</h2>
         <button className="quiet" onClick={reset}>
           <RotateCcw size={14} />
-          Reset
+          Reset all
         </button>
       </div>
       <nav>
@@ -248,6 +395,7 @@ export function Settings({
         ].map(([name, Icon]) => (
           <button
             key={String(name)}
+            aria-pressed={tab === name}
             className={tab === name ? "active" : ""}
             onClick={() => set(String(name))}
           >
@@ -268,6 +416,7 @@ export function Settings({
               <Select
                 label="Orientation routing"
                 options={["Smart match", "Match strictly", "Crop both"]}
+                initial={defaults.route}
                 value={c.route}
                 onChange={(route) => update({ route })}
               />
@@ -289,6 +438,7 @@ export function Settings({
                 <Slider
                   key={k}
                   label={k + " minimum fit"}
+                  initial={defaults[k].min}
                   value={c[k].min}
                   change={(min) => update({ [k]: { ...c[k], min } })}
                 />
@@ -306,6 +456,7 @@ export function Settings({
               <Select
                 label="Detection range"
                 options={["Auto", "Close-up", "Group"]}
+                initial={defaults.range}
                 value={c.range}
                 onChange={(range) => update({ range })}
               />
@@ -316,6 +467,7 @@ export function Settings({
               <Slider
                 label="Minimum confidence"
                 min={20}
+                initial={defaults.confidence}
                 value={c.confidence}
                 change={(confidence) => update({ confidence })}
               />
@@ -328,18 +480,21 @@ export function Settings({
             <section>
               <Slider
                 label="Favor closer faces"
+                initial={defaults.weight}
                 value={c.weight}
                 change={(weight) => update({ weight })}
               />
               <Slider
                 label="Headroom"
                 max={40}
+                initial={defaults.head}
                 value={c.head}
                 change={(head) => update({ head })}
               />
               <Slider
                 label="Safety margin"
                 max={40}
+                initial={defaults.margin}
                 value={c.margin}
                 change={(margin) => update({ margin })}
               />
@@ -354,6 +509,7 @@ export function Settings({
               <h3>File format</h3>
               <Select
                 label="File format"
+                initial={defaults.format}
                 value={c.format}
                 options={["Original", "JPEG", "PNG", "WebP"]}
                 onChange={(format) => update({ format })}
@@ -364,6 +520,7 @@ export function Settings({
               {c.format !== "PNG" && (
                 <Slider
                   label="Quality"
+                  initial={defaults.quality}
                   value={c.quality}
                   min={1}
                   change={(quality) => update({ quality })}
@@ -374,25 +531,49 @@ export function Settings({
               <h3>Resize engine</h3>
               <Select
                 label="Resize engine"
-                options={["Browser", "Lanczos", "AI upscale"]}
+                options={engines}
+                initial={defaults.engine}
                 value={c.engine}
                 onChange={(engine) => update({ engine })}
               />
               <p>
                 {c.engine === "Browser"
-                  ? "Fast, high-quality browser resizing."
-                  : c.engine === "Lanczos"
-                    ? "Use ImageMagick for sharp, detailed resizing."
-                    : "Enhance enlargements locally with a 3× model. Output stays at the selected size. Smaller outputs use Lanczos. Large batches can take longer."}
+                  ? "Canvas resizes photos using your browser’s high-quality smoothing. Fast for batches."
+                  : c.engine === "Pica"
+                    ? "Magic Kernel Sharp adds edge contrast. Try it for detailed enlargements."
+                    : "Enhance enlargements locally with a 3× model. Output stays at the selected size. Smaller outputs use Browser. Large batches can take longer."}
               </p>
             </section>
             {block(
               "Remove background",
               "removeBackground",
-              <p>
-                AI isolates the main subject. PNG and WebP keep transparency.
-                JPEG uses white.
-              </p>,
+              <>
+                <Select
+                  label="Subject"
+                  value={c.subject}
+                  options={["General", "People"]}
+                  initial={defaults.subject}
+                  onChange={(subject) => update({ subject })}
+                />
+                <p>
+                  {c.subject === "People"
+                    ? "MediaPipe isolates people in portraits."
+                    : "U²-Net isolates the main subject."}{" "}
+                  PNG and WebP keep transparency. JPEG uses white.
+                </p>
+                <h3>
+                  Sharpen small inputs
+                  <Toggle
+                    name="Sharpen small inputs"
+                    on={c.boost}
+                    change={() => update({ boost: !c.boost })}
+                  />
+                </h3>
+                <p>
+                  For crops under 160 px on the long side, sharpen the mask
+                  input only. Check Preview output for missing details.
+                </p>
+              </>,
             )}
             {block(
               "Watermark",
@@ -401,6 +582,7 @@ export function Settings({
                 <Select
                   label="Watermark type"
                   options={["Text", "Profile link", "Image"]}
+                  initial={defaults.markType}
                   value={c.markType}
                   onChange={(markType) =>
                     update(
@@ -417,57 +599,64 @@ export function Settings({
                 />
                 {c.markType === "Image" ? (
                   <>
-                    <input
-                      aria-label="Watermark image"
-                      type="file"
-                      accept="image/png,image/jpeg,image/webp"
-                      onChange={async (e) => {
-                        const file = e.target.files?.[0];
-                        if (!file) return;
-                        try {
-                          if (
-                            !["image/png", "image/jpeg", "image/webp"].includes(
-                              file.type,
+                    <label className="fieldName">
+                      Watermark image
+                      <input
+                        {...hint("Watermark image")}
+                        aria-label="Watermark image"
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp"
+                        onChange={async (e) => {
+                          const file = e.target.files?.[0];
+                          if (!file) return;
+                          try {
+                            if (
+                              ![
+                                "image/png",
+                                "image/jpeg",
+                                "image/webp",
+                              ].includes(file.type)
                             )
-                          )
-                            throw Error();
-                          const bitmap = await createImageBitmap(file);
-                          const el = document.createElement("canvas"),
-                            scale = Math.min(
+                              throw Error();
+                            const bitmap = await createImageBitmap(file);
+                            const el = document.createElement("canvas"),
+                              scale = Math.min(
+                                1,
+                                2048 / Math.max(bitmap.width, bitmap.height),
+                              );
+                            el.width = Math.max(
                               1,
-                              2048 / Math.max(bitmap.width, bitmap.height),
+                              Math.round(bitmap.width * scale),
                             );
-                          el.width = Math.max(
-                            1,
-                            Math.round(bitmap.width * scale),
-                          );
-                          el.height = Math.max(
-                            1,
-                            Math.round(bitmap.height * scale),
-                          );
-                          el.getContext("2d")!.drawImage(
-                            bitmap,
-                            0,
-                            0,
-                            el.width,
-                            el.height,
-                          );
-                          bitmap.close();
-                          update({ logo: el.toDataURL() });
-                          setLogoError("");
-                        } catch {
-                          setLogoError(
-                            "Choose a valid PNG, JPEG or WebP image.",
-                          );
-                        }
-                      }}
-                    />
+                            el.height = Math.max(
+                              1,
+                              Math.round(bitmap.height * scale),
+                            );
+                            el.getContext("2d")!.drawImage(
+                              bitmap,
+                              0,
+                              0,
+                              el.width,
+                              el.height,
+                            );
+                            bitmap.close();
+                            update({ logo: el.toDataURL() });
+                            setLogoError("");
+                          } catch {
+                            setLogoError(
+                              "Choose a valid PNG, JPEG or WebP image.",
+                            );
+                          }
+                        }}
+                      />
+                    </label>
                     {logoError && <p role="alert">{logoError}</p>}
                     {c.logo && <img src={c.logo} alt="Watermark image" />}
                     <p>Image watermarks last for this session.</p>
                     <Slider
                       label="Logo width"
                       min={1}
+                      initial={defaults.logoWidth}
                       value={c.logoWidth}
                       change={(logoWidth) => update({ logoWidth })}
                     />
@@ -475,23 +664,33 @@ export function Settings({
                 ) : (
                   <>
                     {c.markType === "Text" ? (
-                      <input
-                        placeholder="Watermark text"
-                        aria-label="Watermark text"
-                        value={c.caption}
-                        onChange={(e) => update({ caption: e.target.value })}
-                      />
+                      <label className="fieldName">
+                        Watermark text
+                        <input
+                          placeholder="Watermark text"
+                          {...hint("Watermark text")}
+                          aria-label="Watermark text"
+                          value={c.caption}
+                          onChange={(e) => update({ caption: e.target.value })}
+                        />
+                      </label>
                     ) : (
                       <>
-                        <input
-                          aria-label="BeReal username"
-                          placeholder="BeReal username"
-                          autoComplete="off"
-                          value={c.handle}
-                          onChange={(e) =>
-                            update({ handle: e.target.value.replace(/^@/, "") })
-                          }
-                        />
+                        <label className="fieldName">
+                          BeReal username
+                          <input
+                            {...hint("BeReal username")}
+                            aria-label="BeReal username"
+                            placeholder="BeReal username"
+                            autoComplete="off"
+                            value={c.handle}
+                            onChange={(e) =>
+                              update({
+                                handle: e.target.value.replace(/^@/, ""),
+                              })
+                            }
+                          />
+                        </label>
                         <p>bere.al/{c.handle || "username"}</p>
                       </>
                     )}
@@ -505,6 +704,7 @@ export function Settings({
                         "Georgia",
                         "Verdana",
                       ]}
+                      initial={defaults.font}
                       value={c.font}
                       onChange={(font) => update({ font })}
                     />
@@ -512,6 +712,7 @@ export function Settings({
                       Text color
                       <input
                         type="color"
+                        {...hint("Text color")}
                         aria-label="Text color"
                         value={c.ink}
                         onChange={(e) => update({ ink: e.target.value })}
@@ -522,6 +723,7 @@ export function Settings({
                       min={8}
                       max={500}
                       unit=" px"
+                      initial={defaults.size}
                       value={c.size}
                       change={(size) => update({ size })}
                     />
@@ -541,6 +743,7 @@ export function Settings({
                     min={24}
                     max={500}
                     unit=" px"
+                    initial={defaults.spacing}
                     value={c.spacing}
                     change={(spacing) => update({ spacing })}
                   />
@@ -559,12 +762,14 @@ export function Settings({
                         "Bottom center",
                         "Bottom right",
                       ]}
+                      initial={defaults.position}
                       value={c.position}
                       onChange={(position) => update({ position })}
                     />
                     <Slider
                       label="Inset"
                       max={40}
+                      initial={defaults.inset}
                       value={c.inset}
                       change={(inset) => update({ inset })}
                     />
@@ -575,11 +780,13 @@ export function Settings({
                   min={-180}
                   max={180}
                   unit="°"
+                  initial={defaults.angle}
                   value={c.angle}
                   change={(angle) => update({ angle })}
                 />
                 <Slider
                   label="Opacity"
+                  initial={defaults.opacity}
                   value={c.opacity}
                   change={(opacity) => update({ opacity })}
                 />
@@ -592,14 +799,19 @@ export function Settings({
               "Border",
               "border",
               <>
-                <input
-                  type="color"
-                  aria-label="Border color"
-                  value={c.color}
-                  onChange={(e) => update({ color: e.target.value })}
-                />
+                <label className="fieldName">
+                  Border color
+                  <input
+                    type="color"
+                    {...hint("Border color")}
+                    aria-label="Border color"
+                    value={c.color}
+                    onChange={(e) => update({ color: e.target.value })}
+                  />
+                </label>
                 <Num
                   label="Thickness"
+                  initial={defaults.thickness}
                   value={c.thickness}
                   max={500}
                   change={(thickness) => update({ thickness })}
@@ -610,14 +822,19 @@ export function Settings({
               "Rename files",
               "rename",
               <>
-                <input
-                  aria-label="Naming pattern"
-                  value={c.pattern}
-                  onChange={(e) => update({ pattern: e.target.value })}
-                />
+                <label className="fieldName">
+                  Naming pattern
+                  <input
+                    {...hint("Naming pattern")}
+                    aria-label="Naming pattern"
+                    value={c.pattern}
+                    onChange={(e) => update({ pattern: e.target.value })}
+                  />
+                </label>
                 <p>Use ORIGINAL-NAME for the name and xxx for the sequence.</p>
                 <Num
                   label="Starting number"
+                  initial={defaults.start}
                   value={c.start}
                   max={999999}
                   change={(start) => update({ start })}

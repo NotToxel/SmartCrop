@@ -17,12 +17,8 @@ export function isImage(file: File) {
 // Serialize memory-intensive format conversions separately from parallel face detection.
 type Converted = { w: number; h: number; blob: Blob; bitmap: ImageBitmap };
 let queue = Promise.resolve();
-export function convert(
-  file: File,
-  preview: boolean,
-  resize?: [number, number],
-) {
-  const next = queue.then(() => decode(file, preview, resize));
+export function convert(file: File, preview: boolean) {
+  const next = queue.then(() => decode(file, preview));
   queue = next.then(
     () => {},
     () => {},
@@ -36,11 +32,7 @@ function dispose() {
   worker = undefined;
   window.clearTimeout(idle);
 }
-function decode(
-  file: File,
-  preview: boolean,
-  resize?: [number, number],
-): Promise<Converted> {
+function decode(file: File, preview: boolean): Promise<Converted> {
   return new Promise((resolve, reject) => {
     window.clearTimeout(idle);
     const wasm = worker ? undefined : parts[2];
@@ -59,6 +51,6 @@ function decode(
       idle = window.setTimeout(dispose, 15000);
       resolve(data.converted);
     };
-    active.postMessage({ file, wasm, preview, resize });
+    active.postMessage({ file, wasm, preview });
   });
 }

@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
-import { render } from "./media";
+import { render, measurements } from "./media";
 import type { Config, Crop } from "./crop";
 
 // Use the export renderer so sizing, compositing, and encoding match the download.
 export function OutputPreview({ crop, c }: { crop: Crop; c: Config }) {
   const [src, set] = useState("");
+  const [stats, report] = useState("");
   const [failed, fail] = useState("");
   const { w, h } = c[crop.key];
   useEffect(() => {
@@ -12,10 +13,23 @@ export function OutputPreview({ crop, c }: { crop: Crop; c: Config }) {
       url = "";
     set("");
     fail("");
-    render(crop, c)
+    render(crop, c, true)
       .then((blob) => {
         if (active) {
           url = URL.createObjectURL(blob);
+          const info = measurements.get(blob)!;
+          const size =
+            blob.size >= 1e6
+              ? (blob.size / 1e6).toFixed(2) + " MB"
+              : (blob.size / 1000).toFixed(1) + " kB";
+          report(
+            [
+              info.engine,
+              blob.type.slice(6).toUpperCase(),
+              size,
+              Math.round(info.ms) + " ms",
+            ].join(" · "),
+          );
           set(url);
         }
       })
@@ -27,7 +41,16 @@ export function OutputPreview({ crop, c }: { crop: Crop; c: Config }) {
       active = false;
       if (url) URL.revokeObjectURL(url);
     };
-  }, [crop.photo.file, crop.key, crop.x, crop.y, crop.w, crop.h, c]);
+  }, [
+    crop.photo.effects,
+    crop.photo.file,
+    crop.key,
+    crop.x,
+    crop.y,
+    crop.w,
+    crop.h,
+    c,
+  ]);
   return (
     <div className="pane">
       <div className="stage">
@@ -49,6 +72,14 @@ export function OutputPreview({ crop, c }: { crop: Crop; c: Config }) {
           {w} × {h} px · {crop.kept ? "Kept" : "Skipped"}
         </small>
       </div>
+      {src && (
+        <small
+          className="stats"
+          title="Original render time includes decoding, processing, queue time and encoding. Reopening an unchanged preview reuses it."
+        >
+          {stats}
+        </small>
+      )}
     </div>
   );
 }

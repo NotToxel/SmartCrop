@@ -38,25 +38,57 @@ function surface(w: number, h: number) {
   ctx.imageSmoothingQuality = "high";
   return ctx;
 }
-async function mask(source: ImageBitmap, bytes: string) {
-  const side = 320,
+async function mask(
+  source: ImageBitmap,
+  bytes: string,
+  boost: boolean,
+  people: boolean,
+) {
+  const side = people ? 256 : 320,
     n = side * side,
     ctx = surface(side, side);
-  ctx.drawImage(source, 0, 0, side, side);
+  // A light sharpening pass on tiny inputs affects the mask only.
+  if (boost && Math.max(source.width, source.height) < 160) {
+    const small = surface(source.width, source.height);
+    small.drawImage(source, 0, 0);
+    const original = small.getImageData(0, 0, source.width, source.height);
+    const copy = original.data.slice(),
+      stride = source.width * 4;
+    for (let y = 1; y < source.height - 1; y++)
+      for (let x = 1; x < source.width - 1; x++)
+        for (let k = 0; k < 3; k++) {
+          const i = y * stride + x * 4 + k;
+          original.data[i] +=
+            0.25 *
+            (4 * copy[i] -
+              copy[i - stride] -
+              copy[i + stride] -
+              copy[i - 4] -
+              copy[i + 4]);
+        }
+    small.putImageData(original, 0, 0);
+    ctx.drawImage(small.canvas, 0, 0, side, side);
+  } else ctx.drawImage(source, 0, 0, side, side);
   const pixels = ctx.getImageData(0, 0, side, side),
     input = new Float32Array(n * 3);
   const mean = [0.485, 0.456, 0.406],
     std = [0.229, 0.224, 0.225];
   for (let i = 0; i < n; i++)
     for (let k = 0; k < 3; k++)
-      input[k * n + i] = (pixels.data[4 * i + k] / 255 - mean[k]) / std[k];
-  const scores = await infer("mask", bytes, input, 3, side);
+      input[k * n + i] = people
+        ? pixels.data[4 * i + k] / 255
+        : (pixels.data[4 * i + k] / 255 - mean[k]) / std[k];
+  const scores = await infer(people ? "people" : "mask", bytes, input, 3, side);
   let low = 1,
     high = 0;
-  for (const x of scores) {
-    low = Math.min(low, x);
-    high = Math.max(high, x);
-  }
+  if (people) {
+    low = 0;
+    high = 1;
+  } else
+    for (const x of scores) {
+      low = Math.min(low, x);
+      high = Math.max(high, x);
+    }
   if (high - low < 1e-6) throw Error("No distinct subject found");
   for (let i = 0; i < n; i++)
     pixels.data[i * 4 + 3] = (255 * (scores[i] - low)) / (high - low);
@@ -138,7 +170,12 @@ self.onmessage = async ({ data }) => {
     if (up) await upscale(source, weights[1], out);
     else out.drawImage(source, 0, 0, w, h);
     if (cut) {
-      const alpha = await mask(source, weights[0]);
+      const alpha = await mask(
+        data.maskInput ?? source,
+        weights[data.people ? 2 : 0],
+        data.boost,
+        data.people,
+      );
       out.globalCompositeOperation = "destination-in";
       out.drawImage(alpha, 0, 0, w, h);
     }
@@ -148,5 +185,6 @@ self.onmessage = async ({ data }) => {
     self.postMessage({ error: String(e) });
   } finally {
     source.close();
+    data.maskInput?.close();
   }
 };

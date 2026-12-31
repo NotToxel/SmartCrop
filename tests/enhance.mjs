@@ -73,17 +73,40 @@ try {
       }
       return { width: canvas.width, height: canvas.height, opaque, clear, sum };
     });
+    const report = await page.locator(".stats").innerText();
+    assert.ok(report.startsWith(engine));
+    assert.match(report, /PNG · [0-9.]+ (kB|MB) · [0-9]+ ms/);
     console.log(engine, stats);
     assert.equal(stats.width, 1080);
     assert.equal(stats.height, 1080);
     await page.keyboard.press("Escape");
     return stats;
   }
+  // Count actual encodes across reopening the preview, changing settings and downloading.
+  await page.evaluate(() => {
+    window.encodes = 0;
+    const encode = HTMLCanvasElement.prototype.toBlob;
+    HTMLCanvasElement.prototype.toBlob = function (...args) {
+      if (this.width === 1080 && this.height === 1080) window.encodes++;
+      return encode.apply(this, args);
+    };
+  });
+  const count = () => page.evaluate(() => window.encodes);
   const ai = await preview("AI upscale");
+  const firstCount = await count();
+  assert.ok(firstCount > 0);
+  await page.locator('[title="Open preview"]').first().click();
+  await click("Preview output");
+  await page.locator(".finished").waitFor();
+  assert.equal(await count(), firstCount);
+  await page.keyboard.press("Escape");
   assert.equal(ai.opaque, 1080 ** 2);
-  const lanczos = await preview("Lanczos");
-  assert.notEqual(ai.sum, lanczos.sum);
+  const pica = await preview("Pica");
+  assert.notEqual(ai.sum, pica.sum);
+  assert.ok((await count()) > firstCount);
   await toggle("Remove background");
+  const picaCut = await preview("Pica");
+  assert.ok(picaCut.clear > 100000);
   await toggle("Watermark");
   await select("Watermark type", "Profile link");
   await page.getByLabel("BeReal username").fill("photographer");

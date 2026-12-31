@@ -12,6 +12,9 @@ export function enhance(
   h: number,
   up: boolean,
   cut: boolean,
+  boost: boolean,
+  people: boolean,
+  maskInput?: ImageBitmap,
 ) {
   const task = pending.then(
     () =>
@@ -38,14 +41,17 @@ export function enhance(
         active.postMessage(
           {
             source,
+            maskInput,
             w,
             h,
             wasm,
             cut,
+            boost,
+            people,
             up,
-            weights: wasm ? parts.slice(3, 5) : undefined,
+            weights: wasm ? parts.slice(3, 6) : undefined,
           },
-          [source],
+          maskInput ? [source, maskInput] : [source],
         );
       }),
   );

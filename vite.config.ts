@@ -41,6 +41,7 @@ export default defineConfig({
               "node_modules/@imagemagick/magick-wasm/dist/x86/magick.wasm",
               "src/u2netp.onnx",
               "src/super.onnx",
+              "src/selfie.onnx",
             ].map((f) => gzipSync(readFileSync(f)).toString("base64")),
           )
         );

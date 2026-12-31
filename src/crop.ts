@@ -1,8 +1,8 @@
 export const keys = ["Portrait", "Landscape"] as const;
 export type Key = (typeof keys)[number];
 export const defaults = {
-  Portrait: { enabled: true, custom: false, w: 1080, h: 2340, min: 85 },
-  Landscape: { enabled: true, custom: false, w: 1920, h: 1080, min: 85 },
+  Portrait: { enabled: true, preset: "", w: 1080, h: 2340, min: 85 },
+  Landscape: { enabled: true, preset: "", w: 1920, h: 1080, min: 85 },
   route: "Crop both",
   range: "Auto",
   confidence: 60,
@@ -14,6 +14,8 @@ export const defaults = {
   quality: 90,
   engine: "Browser",
   removeBackground: false,
+  subject: "General",
+  boost: false,
   markType: "Text",
   logo: "",
   handle: "",
@@ -40,7 +42,21 @@ export type Config = typeof defaults;
 export type Point = { x: number; y: number };
 type Box = Point & { w: number; h: number };
 export type Face = Box & { score: number };
+export const engines = ["Browser", "Pica", "AI upscale"];
+export type Effects = { engine?: string; background?: string };
+export function outputSettings(c: Config, effects?: Effects) {
+  if (!effects) return c;
+  const { engine, background } = effects;
+  return {
+    ...c,
+    engine: engine ?? c.engine,
+    removeBackground: background ? background !== "Keep" : c.removeBackground,
+    subject: background ?? c.subject,
+  };
+}
 export type Photo = {
+  picked?: boolean;
+  effects?: Effects;
   file: File;
   converted?: boolean;
   id: string;

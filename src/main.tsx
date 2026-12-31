@@ -1,3 +1,6 @@
+import { useSelection } from "./useSelection";
+import { PhotoEffects } from "./PhotoEffects";
+import { Guide, hint } from "./Guide";
 import {
   useLayoutEffect,
   useMemo,
@@ -15,7 +18,6 @@ import {
   FolderPlus,
   ImagePlus,
   Images,
-  ShieldCheck,
   ChevronDown,
   X,
   Check,
@@ -39,6 +41,7 @@ import {
   shape,
   clamp,
   type Config,
+  type Effects,
   type Photo,
   type Crop,
 } from "./crop";
@@ -55,7 +58,7 @@ import friends from "./Friends.jpg";
 const storage = "smartcrop-v2";
 function load() {
   try {
-    return {
+    const saved = {
       ...defaults,
       ...JSON.parse(
         localStorage.getItem(storage) ||
@@ -64,6 +67,8 @@ function load() {
       ),
       ...(!localStorage.getItem(storage) ? { route: "Crop both" } : {}),
     } as Config;
+    if (saved.engine === "Lanczos") saved.engine = "Pica";
+    return saved;
   } catch {
     return defaults;
   }
@@ -126,7 +131,12 @@ function View({
             }
           }}
           onPointerDown={(e) => {
-            if (e.currentTarget.closest("fieldset:disabled")) return;
+            if (
+              e.currentTarget.closest("fieldset:disabled") ||
+              ((e.shiftKey || e.ctrlKey || e.metaKey) &&
+                e.currentTarget.closest("article"))
+            )
+              return;
             const el = e.currentTarget,
               r = el.getBoundingClientRect(),
               sx = e.clientX,
@@ -209,6 +219,7 @@ function Dialog({
   return (
     <dialog
       ref={ref}
+      aria-label={title}
       className={large ? "large" : ""}
       onCancel={close}
       onClick={(e) => {
@@ -398,7 +409,13 @@ function App() {
             : list.map((old) => {
                 const next = updates.get(old.id);
                 return next
-                  ? { ...next, manual: old.manual, keep: old.keep }
+                  ? {
+                      ...next,
+                      manual: old.manual,
+                      keep: old.keep,
+                      picked: old.picked,
+                      effects: old.effects,
+                    }
                   : old;
               })),
           ...additions,
@@ -555,6 +572,29 @@ function App() {
                 !crops.length ||
                 crops.some((t) => !t.kept))),
   );
+  const picked = photos.filter((p) => p.picked && !p.error);
+  const selectable = visible.filter((r) => !r.p.error);
+  const allPicked =
+    selectable.length > 0 && selectable.every((r) => r.p.picked);
+  const selection = useSelection(
+    selectable.map((r) => r.p),
+    picked,
+    set,
+    locked || !!modal,
+  );
+  function applyEffects(items: Photo[], changes: Effects) {
+    const ids = new Set(items.map((p) => p.id));
+    set((list) =>
+      list.map((p) => {
+        if (!ids.has(p.id)) return p;
+        const effects = { ...p.effects, ...changes };
+        return {
+          ...p,
+          effects: effects.engine || effects.background ? effects : undefined,
+        };
+      }),
+    );
+  }
   const selected = rows.find((r) => r.p.id === modal);
   function step(d: number) {
     const list = visible.filter((r) => !r.p.error);
@@ -565,7 +605,19 @@ function App() {
   }
   useEffect(() => {
     function key(e: KeyboardEvent) {
-      if (selected && !e.defaultPrevented) {
+      if (e.key === "F1" && !modal) {
+        e.preventDefault();
+        show("help");
+        return;
+      }
+      if (
+        selected &&
+        !e.defaultPrevented &&
+        !(
+          e.target instanceof HTMLSelectElement ||
+          e.target instanceof HTMLOptionElement
+        )
+      ) {
         if (e.key === "ArrowRight") step(1);
         if (e.key === "ArrowLeft") step(-1);
       }
@@ -715,8 +767,15 @@ function App() {
           <LockKeyhole size={15} />
           Processed locally
         </span>
-        <button className="help" aria-label="Help" onClick={() => show("help")}>
+        <button
+          className="help"
+          title="Using SmartCrop (F1)"
+          aria-label="Help"
+          aria-haspopup="dialog"
+          onClick={() => show("help")}
+        >
           <CircleHelp size={20} />
+          <span>Help</span>
         </button>
         <button
           className="primary export"
@@ -832,6 +891,7 @@ function App() {
             <div className="filters">
               <Select
                 label="Filter"
+                initial="All photos"
                 value={filter}
                 options={[
                   "All photos",
@@ -847,6 +907,7 @@ function App() {
               />
               <Select
                 label="Orientation"
+                initial="All shapes"
                 value={orient}
                 options={["All shapes", ...keys, "Square"]}
                 onChange={(v) => {
@@ -856,6 +917,7 @@ function App() {
               />
               <Select
                 label="Preview sizes"
+                initial="Both sizes"
                 value={view}
                 options={["Both sizes", ...keys]}
                 onChange={changeView}
@@ -863,6 +925,7 @@ function App() {
               <label>
                 <input
                   type="checkbox"
+                  {...hint("Face boxes")}
                   checked={boxes}
                   onChange={() => box(!boxes)}
                 />
@@ -871,6 +934,7 @@ function App() {
               <label>
                 <input
                   type="checkbox"
+                  {...hint("Shade")}
                   checked={shade}
                   onChange={() => dim(!shade)}
                 />
@@ -889,6 +953,35 @@ function App() {
                 Retry missed
               </button>
             </div>
+            <div className="selection">
+              <label>
+                <input
+                  type="checkbox"
+                  checked={allPicked}
+                  disabled={!selectable.length}
+                  ref={(el) => {
+                    if (el)
+                      el.indeterminate =
+                        !allPicked && selectable.some((r) => r.p.picked);
+                  }}
+                  onChange={selection.toggleVisible}
+                />
+                Select visible
+              </label>
+              <small
+                aria-live="polite"
+                className={selection.hint ? "rangeHint" : ""}
+              >
+                {selection.hint ||
+                  "Shift for a range · Ctrl or ⌘ to toggle · Esc to clear"}
+              </small>
+            </div>
+            <PhotoEffects
+              c={c}
+              items={picked}
+              apply={(changes) => applyEffects(picked, changes)}
+              clear={() => selection.bulk(false)}
+            />
             <Gallery
               grid={grid}
               items={visible}
@@ -897,12 +990,42 @@ function App() {
               }
               render={(r) => (
                 <article
+                  {...selection.card(r.p)}
                   key={r.p.id}
                   onGotPointerCapture={() => setDraggingId(r.p.id)}
                   onLostPointerCapture={() => setDraggingId("")}
                 >
                   <div className="row">
-                    <strong>{r.p.file.name}</strong>
+                    <div className="pick">
+                      {!r.p.error && (
+                        <input
+                          type="checkbox"
+                          aria-label={"Select " + r.p.file.name}
+                          checked={!!r.p.picked}
+                          data-pick={selection.indexes.get(r.p.id)}
+                          onKeyDown={(e) => selection.keyboard(r.p, e)}
+                          onChange={(e) =>
+                            selection.choose(
+                              r.p,
+                              e.nativeEvent as MouseEvent,
+                              true,
+                            )
+                          }
+                        />
+                      )}
+                      <strong title={r.p.file.name}>{r.p.file.name}</strong>
+                    </div>
+                    {r.p.effects && (
+                      <button
+                        className="effectTag"
+                        title="Edit photo effects"
+                        onClick={() => show(r.p.id)}
+                      >
+                        {[r.p.effects.engine, r.p.effects.background]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </button>
+                    )}
                     {!r.p.error && (
                       <button title="Open preview" onClick={() => show(r.p.id)}>
                         <Expand />
@@ -953,7 +1076,16 @@ function App() {
           c={c}
           update={update}
           reset={() => {
+            selection.forget();
             update(defaults);
+            box(true);
+            dim(true);
+            filterBy("All photos");
+            orientBy("All shapes");
+            changeView("Both sizes");
+            set((list) =>
+              list.map((p) => ({ ...p, effects: undefined, picked: false })),
+            );
             tell("Settings restored");
           }}
           resetDrags={() => {
@@ -965,25 +1097,7 @@ function App() {
       {drag && <div className="overlay">Drop photos or folders here</div>}
       {modal === "help" && (
         <Dialog title="Using SmartCrop" close={close}>
-          <p>
-            1. Add photos or drop a folder. SmartCrop looks for faces and
-            centers photos when it finds none.
-          </p>
-          <p>
-            2. Both crops appear for every photo by default. Drag the frame to
-            adjust it. Moving a crop keeps it even below the face fit threshold.
-            Click Kept or Skipped to change the decision.
-          </p>
-          <p>
-            3. Set your file format and watermark in Output. Export includes all
-            kept crops, even when filtered.
-          </p>
-          <p>
-            <ShieldCheck /> Photos stay on this device. Only settings persist
-            after refresh. SmartCrop automatically converts HEIC, TIFF and other
-            supported images when needed. Multi-page and animated files export
-            as stills.
-          </p>
+          <Guide />
         </Dialog>
       )}
       {modal === "clear" && (
@@ -998,6 +1112,7 @@ function App() {
               className="primary"
               onClick={() => {
                 photos.forEach((p) => URL.revokeObjectURL(p.src));
+                selection.forget();
                 set([]);
                 report([]);
                 close();
@@ -1078,6 +1193,12 @@ function App() {
       )}
       {selected && (
         <Dialog large title={selected.p.file.name} close={close}>
+          <PhotoEffects
+            single
+            c={c}
+            items={[selected.p]}
+            apply={(changes) => applyEffects([selected.p], changes)}
+          />
           {views(selected, true)}
           <div className="row">
             <button onClick={() => step(-1)}>
