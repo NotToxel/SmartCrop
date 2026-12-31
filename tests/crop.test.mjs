@@ -98,3 +98,30 @@ test("ratio labels follow dimensions and distinguish approximations", () => {
   assert.equal(aspectRatio(1200, 630), "≈ 1.9:1");
   assert.equal(aspectRatio(1001, 1000), "1001:1000");
 });
+test("rename fields use the source, output dimensions and local file time", () => {
+  const photo = {
+    ...image,
+    file: {
+      name: "DSC 0304.JPG",
+      lastModified: new Date(2025, 1, 4, 6, 3, 2).getTime(),
+      webkitRelativePath: "Work/Day one/DSC 0304.JPG",
+    },
+  };
+  const t = frame(photo, both, "Landscape");
+  const c = {
+    ...both,
+    rename: true,
+    pattern:
+      "{project}_{folder}_{date}_{time}_{number}_{slot}_{width}x{height}_xxx-{total}.{ext}",
+    project: "Party",
+    digits: 4,
+    start: 9,
+    letterCase: "Lowercase",
+    spaces: "Hyphen",
+  };
+  assert.equal(
+    filename(c, t, 1, "png", 8),
+    "party_day-one_2025-02-04_06-03-02_0304_landscape_1920x1080_0010-8.jpg.png",
+  );
+  assert.equal(filename({ ...c, pattern: "CON. " }, t, 0, "jpg"), "_con.jpg");
+});

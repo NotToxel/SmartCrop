@@ -37,6 +37,10 @@ export const defaults = {
   rename: false,
   pattern: "ORIGINAL-NAME_xxx",
   start: 1,
+  digits: 3,
+  project: "",
+  letterCase: "As typed",
+  spaces: "Keep spaces",
 };
 export type Config = typeof defaults;
 export type Point = { x: number; y: number };
@@ -164,21 +168,84 @@ export function frame(photo: Photo, c: Config, key: Key) {
   };
 }
 export type Crop = NonNullable<ReturnType<typeof frame>>;
-export function filename(c: Config, crop: Crop, index: number, ext: string) {
-  const stem = crop.photo.file.name.replace(/\.[^.]+$/, "");
-  const base = c.rename
-    ? c.pattern.replace(/ORIGINAL-NAME|xxx/g, (t) =>
-        t === "xxx" ? String(index + c.start).padStart(3, "0") : stem,
-      )
+export function formatFor(c: Config, name: string) {
+  return c.format === "Original"
+    ? /\.png$/i.test(name)
+      ? "PNG"
+      : /\.webp$/i.test(name)
+        ? "WebP"
+        : "JPEG"
+    : c.format;
+}
+export const tokens = {
+  "Original name": "ORIGINAL-NAME",
+  Sequence: "xxx",
+  Project: "{project}",
+  "Size slot": "{slot}",
+  Dimensions: "{width}x{height}",
+  "Source number": "{number}",
+  "Modified date": "{date}",
+  "Modified time": "{time}",
+  Folder: "{folder}",
+  "Source extension": "{ext}",
+  "Batch count": "{total}",
+  Preset: "{preset}",
+};
+export function filename(
+  c: Config,
+  crop: Pick<Crop, "key"> & {
+    photo: { file: Pick<File, "name" | "lastModified" | "webkitRelativePath"> };
+  },
+  index: number,
+  ext: string,
+  total = 1,
+) {
+  const file = crop.photo.file,
+    stem = file.name.replace(/\.[^.]+$/, "");
+  const size = c[crop.key];
+  const d = new Date(file.lastModified ?? 0);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const values: Record<string, string> = {
+    "ORIGINAL-NAME": stem,
+    xxx: String(index + c.start).padStart(c.digits, "0"),
+    "{project}": c.project,
+    "{slot}": crop.key,
+    "{width}": String(size.w),
+    "{height}": String(size.h),
+    "{number}": stem.match(/\d+(?!.*\d)/)?.[0] ?? "",
+    "{date}": [d.getFullYear(), pad(d.getMonth() + 1), pad(d.getDate())].join(
+      "-",
+    ),
+    "{time}": [d.getHours(), d.getMinutes(), d.getSeconds()].map(pad).join("-"),
+    "{folder}": file.webkitRelativePath?.split("/").at(-2) ?? "",
+    "{ext}": file.name.slice(stem.length + 1),
+    "{total}": String(total),
+    "{preset}": size.preset || "Custom",
+  };
+  let base = c.rename
+    ? c.pattern.replace(/ORIGINAL-NAME|xxx|\{[a-z]+\}/g, (t) => values[t] ?? t)
     : stem + "_" + crop.key.toLowerCase();
-  return (
-    (base
+  if (c.rename) {
+    if (c.letterCase === "Uppercase") base = base.toUpperCase();
+    if (c.letterCase === "Lowercase") base = base.toLowerCase();
+    if (c.spaces !== "Keep spaces")
+      base = base.trim().replace(/\s+/g, c.spaces === "Hyphen" ? "-" : "_");
+  }
+  base =
+    base
       .replace(/[<>:"/\\|?*\x00-\x1f]/g, "_")
       .trim()
-      .slice(0, 180) || "crop") +
-    "." +
-    ext
-  );
+      .slice(0, 180)
+      .replace(/[. \uD800-\uDBFF]+$/g, "") || "crop";
+  if (/^(con|prn|aux|nul|com\d|lpt\d)(\.|$)/i.test(base)) base = "_" + base;
+  return base + "." + ext;
+}
+export function uniqueName(base: string, used: Set<string>) {
+  let name = base;
+  for (let i = 2; used.has(name.toLowerCase()); i++)
+    name = base.replace(/(\.[^.]+)$/, " (" + i + ")$1");
+  used.add(name.toLowerCase());
+  return name;
 }
 
 export function aspectRatio(w: number, h: number) {

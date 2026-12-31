@@ -79,6 +79,13 @@ const hints: Record<string, string> = {
   Red: "Red intensity from 0 to 255.",
   Green: "Green intensity from 0 to 255.",
   Blue: "Blue intensity from 0 to 255.",
+  Template: "Choose a pattern or edit the text below.",
+  "Sequence digits": "Minimum number of digits, padded with zeros.",
+  "Letter case": "Change the filename before its extension.",
+  "Word separator": "Replace spaces in exported names.",
+  Project: "Text inserted at the project token.",
+  "Save as": "Store this template in this browser.",
+  "Insert field": "Insert a field at the cursor.",
   "Naming pattern":
     "Use ORIGINAL-NAME for the source name and xxx for the sequence number.",
   "Starting number": "The first number used for xxx in this export.",

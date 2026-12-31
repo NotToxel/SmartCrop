@@ -5,7 +5,14 @@ import { enhance } from "./enhance";
 import { decorate } from "./watermark";
 import { convert } from "./convert";
 import { Zip, ZipPassThrough } from "fflate";
-import { filename, type Photo, type Config, type Crop } from "./crop";
+import {
+  filename,
+  formatFor,
+  uniqueName,
+  type Photo,
+  type Config,
+  type Crop,
+} from "./crop";
 function canvas(w: number, h: number) {
   const el = document.createElement("canvas");
   el.width = Math.max(1, Math.round(w));
@@ -100,14 +107,7 @@ async function encode(t: Crop, c: Config) {
     await img.decode();
     const { w, h } = c[t.key],
       ctx = canvas(w, h);
-    const format =
-      c.format === "Original"
-        ? /\.png$/i.test(t.photo.file.name)
-          ? "PNG"
-          : /\.webp$/i.test(t.photo.file.name)
-            ? "WebP"
-            : "JPEG"
-        : c.format;
+    const format = formatFor(c, t.photo.file.name);
     if (format === "JPEG") {
       ctx.fillStyle = "white";
       ctx.fillRect(0, 0, w, h);
@@ -202,22 +202,24 @@ export async function save(
     if (!progress(i)) return false;
     const b = await render(t, c),
       folder = t.key.toLowerCase();
-    const base = filename(c, t, i, b.type.slice(6).replace("jpeg", "jpg"));
+    const base = filename(
+      c,
+      t,
+      i,
+      b.type.slice(6).replace("jpeg", "jpg"),
+      tasks.length,
+    );
     const dir = await root?.getDirectoryHandle(folder, { create: true });
-    let name = base;
-    for (let n = 2; ; n++) {
-      if (!used.has(name.toLowerCase())) {
-        if (!dir) break;
-        try {
-          await dir.getFileHandle(name);
-        } catch (e) {
-          if ((e as Error).name === "NotFoundError") break;
-          throw e;
-        }
+    let name = uniqueName(base, used);
+    while (dir) {
+      try {
+        await dir.getFileHandle(name);
+      } catch (e) {
+        if ((e as Error).name === "NotFoundError") break;
+        throw e;
       }
-      name = base.replace(/(\.[^.]+)$/, " (" + n + ")$1");
+      name = uniqueName(base, used);
     }
-    used.add(name.toLowerCase());
     if (dir) {
       const stream = await (
         await dir.getFileHandle(name, { create: true })

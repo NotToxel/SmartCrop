@@ -2100,3 +2100,16 @@ main .selectionPanel .effectBar small {
 .colors .slider:nth-of-type(4) input {
   accent-color: #008963;
 }
+.nameExamples {
+  display: grid;
+  gap: 5px;
+  font-size: 12px;
+  padding: 12px;
+  color: #2047ad;
+  background: #eff4ff;
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+.controls .row input {
+  min-width: 0;
+}

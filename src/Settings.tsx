@@ -1,9 +1,16 @@
 import { DecorationPreview } from "./DecorationPreview";
 import { menuChoice, type Choice } from "./menuChoice";
 import { device } from "./device";
-import { aspectRatio, type Crop as Job } from "./crop";
+import {
+  aspectRatio,
+  filename,
+  formatFor,
+  uniqueName,
+  tokens,
+  type Crop as Job,
+} from "./crop";
 import { hint } from "./Guide";
-import { useState, type ReactNode } from "react";
+import { useState, useRef, type ReactNode } from "react";
 import {
   Smartphone,
   Monitor,
@@ -492,9 +499,7 @@ export function Settings({
           {k === "rename" && c.rename && (
             <Restore
               label="filename settings"
-              action={() =>
-                update({ pattern: defaults.pattern, start: defaults.start })
-              }
+              action={() => update(namingDefaults)}
             />
           )}
           <Toggle name={name} on={c[k]} change={() => update({ [k]: !c[k] })} />
@@ -939,30 +944,7 @@ export function Settings({
             {block(
               "Rename files",
               "rename",
-              <>
-                <label className="fieldName">
-                  Naming pattern
-                  <input
-                    {...hint("Naming pattern")}
-                    aria-label="Naming pattern"
-                    value={c.pattern}
-                    onChange={(e) => update({ pattern: e.target.value })}
-                  />
-                </label>
-                <p>Use ORIGINAL-NAME for the name and xxx for the sequence.</p>
-                <Num
-                  label="Starting number"
-                  initial={defaults.start}
-                  value={c.start}
-                  max={999999}
-                  change={(start) => update({ start })}
-                />
-                <p>
-                  {c.pattern
-                    .replaceAll("ORIGINAL-NAME", "photo")
-                    .replaceAll("xxx", String(c.start).padStart(3, "0"))}
-                </p>
-              </>,
+              <Naming c={c} tasks={tasks} update={update} />,
             )}
           </>
         )}
@@ -1064,5 +1046,215 @@ function Color({
         </>
       )}
     </div>
+  );
+}
+const namingDefaults = {
+  pattern: defaults.pattern,
+  start: defaults.start,
+  digits: defaults.digits,
+  spaces: defaults.spaces,
+  letterCase: defaults.letterCase,
+  project: defaults.project,
+};
+const patterns: Record<string, string> = {
+  "Name and sequence": defaults.pattern,
+  "Name and dimensions": "ORIGINAL-NAME_{width}x{height}",
+  "Project and sequence": "{project}-xxx",
+  "Modified date and name": "{date}_ORIGINAL-NAME",
+  "Folder and original number": "{folder}_{number}_{slot}",
+  "Sequence and size": "xxx-of-{total}_{slot}",
+};
+const storeKey = "smartcrop-naming";
+type Template = Omit<typeof namingDefaults, "project">;
+function Naming({
+  c,
+  tasks,
+  update,
+}: {
+  c: Config;
+  tasks: Job[];
+  update: (changes: Partial<Config>) => void;
+}) {
+  const input = useRef<HTMLInputElement>(null);
+  const [saved, setSaved] = useState<Record<string, Template>>(() => {
+    try {
+      return JSON.parse(localStorage.getItem(storeKey) || "{}") || {};
+    } catch {
+      return {};
+    }
+  });
+  const [name, setName] = useState(""),
+    [error, warn] = useState("");
+  const current = {
+    pattern: c.pattern,
+    start: c.start,
+    digits: c.digits,
+    spaces: c.spaces,
+    letterCase: c.letterCase,
+  };
+  const active =
+    Object.keys(saved).find(
+      (n) => JSON.stringify(current) === JSON.stringify(saved[n]),
+    ) ||
+    Object.keys(patterns).find((n) => patterns[n] === c.pattern) ||
+    "Custom";
+  function save(next: typeof saved) {
+    try {
+      localStorage.setItem(storeKey, JSON.stringify(next));
+      setSaved(next);
+      setName("");
+      warn("");
+    } catch {
+      warn("Template storage unavailable in this browser.");
+    }
+  }
+  const used = new Set<string>();
+  const samples = tasks.length
+    ? tasks.slice(0, 3)
+    : [
+        {
+          key: keys.find((k) => c[k].enabled) ?? keys[0],
+          photo: {
+            file: {
+              name: "Photo_0123.jpg",
+              lastModified: Date.now(),
+              webkitRelativePath: "Photos/Photo_0123.jpg",
+            },
+          },
+        },
+      ];
+  const id = "Saved · " + name.trim();
+  return (
+    <>
+      <Select
+        label="Template"
+        value={active}
+        options={["Custom", ...Object.keys(patterns), ...Object.keys(saved)]}
+        onChange={(n) => {
+          if (n === "Custom") input.current?.select();
+          else update(saved[n] ?? { pattern: patterns[n] });
+        }}
+      />
+      <label className="fieldName">
+        Naming pattern
+        <input
+          ref={input}
+          {...hint("Naming pattern")}
+          aria-label="Naming pattern"
+          value={c.pattern}
+          onChange={(e) => update({ pattern: e.target.value })}
+        />
+      </label>
+      <Select
+        label="Insert field"
+        value="Choose field…"
+        options={["Choose field…", ...Object.keys(tokens)]}
+        onChange={(n) => {
+          const el = input.current!,
+            token = tokens[n as keyof typeof tokens];
+          if (!token) return;
+          const a = el.selectionStart ?? el.value.length,
+            b = el.selectionEnd ?? a;
+          update({ pattern: el.value.slice(0, a) + token + el.value.slice(b) });
+          requestAnimationFrame(() => {
+            el.focus();
+            el.setSelectionRange(a + token.length, a + token.length);
+          });
+        }}
+      />
+      {c.pattern.includes("{project}") && (
+        <label className="fieldName">
+          Project
+          <input
+            {...hint("Project")}
+            value={c.project}
+            onChange={(e) => update({ project: e.target.value })}
+          />
+        </label>
+      )}
+      <div className="nameExamples">
+        <strong>{tasks.length ? "Export names" : "Example name"}</strong>
+        {samples.map((t, i) => (
+          <code key={i}>
+            {uniqueName(
+              filename(
+                c,
+                t,
+                i,
+                formatFor(c, t.photo.file.name)
+                  .toLowerCase()
+                  .replace("jpeg", "jpg"),
+                tasks.length || 1,
+              ),
+              used,
+            )}
+          </code>
+        ))}
+      </div>
+      <p>
+        Type your own text around fields. Dates and times use local file
+        modification time. Duplicate names get a number.
+      </p>
+      <Num
+        label="Starting number"
+        initial={defaults.start}
+        value={c.start}
+        max={999999}
+        change={(start) => update({ start })}
+      />
+      <Num
+        label="Sequence digits"
+        initial={defaults.digits}
+        value={c.digits}
+        min={1}
+        max={8}
+        change={(digits) => update({ digits })}
+      />
+      <Select
+        label="Letter case"
+        initial={defaults.letterCase}
+        value={c.letterCase}
+        options={["As typed", "Uppercase", "Lowercase"]}
+        onChange={(letterCase) => update({ letterCase })}
+      />
+      <Select
+        label="Word separator"
+        initial={defaults.spaces}
+        value={c.spaces}
+        options={["Keep spaces", "Hyphen", "Underscore"]}
+        onChange={(spaces) => update({ spaces })}
+      />
+      <div className="row">
+        <input
+          {...hint("Save as")}
+          aria-label="Save as"
+          placeholder="Template name"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          maxLength={32}
+        />
+        <button
+          className="outline"
+          disabled={!name.trim() || !!saved[id]}
+          onClick={() => save({ ...saved, [id]: current })}
+        >
+          Save
+        </button>
+      </div>
+      {saved[id] && <p>Choose a different template name.</p>}
+      {saved[active] && (
+        <button
+          className="quiet"
+          onClick={() => {
+            const next = { ...saved };
+            delete next[active];
+            save(next);
+          }}
+        >
+          Delete saved template
+        </button>
+      )}
+      {error && <p role="alert">{error}</p>}
+    </>
   );
 }

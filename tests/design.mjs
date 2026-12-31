@@ -60,10 +60,25 @@ try {
     .locator(".proof canvas")
     .evaluate((el) => el.toDataURL());
   await p.screenshot({ path: "dist/design.png" });
+  await toggle("Rename files");
+  await p
+    .getByLabel("Template", { exact: true })
+    .selectOption("Project and sequence");
+  await p.getByLabel("Project", { exact: true }).fill("Autumn");
+  await p.getByLabel("Save as", { exact: true }).fill("Seasonal");
+  await click("Save");
+  await p
+    .getByLabel("Template", { exact: true })
+    .selectOption("Name and dimensions");
+  await p
+    .getByLabel("Template", { exact: true })
+    .selectOption("Saved · Seasonal");
+  assert.match(await p.locator(".nameExamples").innerText(), /Autumn-001.png/);
   await click(/^Export/);
   const pending = p.waitForEvent("download");
   await click("Download ZIP");
   const files = unzipSync(readFileSync(await (await pending).path()));
+  assert.deepEqual(Object.keys(files), ["landscape/Autumn-001.png"]);
   const actual = await p.evaluate(
     async (data) => {
       const img = new Image();
