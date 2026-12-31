@@ -239,6 +239,7 @@ try {
     "page decode and capture",
     await page.evaluate(() => window.decodeCount()),
   );
+  if (process.env.KEEP_ZIP) await (await download).saveAs(process.env.KEEP_ZIP);
   // Verify CRCs, JPEG dimensions, and names without loading the entire ZIP into memory.
   const report = JSON.parse(
     execFileSync(

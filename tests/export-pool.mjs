@@ -1,0 +1,107 @@
+import { chromium } from "playwright";
+import { unzipSync } from "fflate";
+import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import assert from "node:assert/strict";
+const browser = await chromium.launch({ channel: "chrome", headless: true });
+try {
+  const page = await browser.newPage({ offline: true });
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.addInitScript(() => {
+    const slot = (w, h) => ({ enabled: true, w, h, min: 0, preset: "" });
+    localStorage.setItem(
+      "smartcrop-v2",
+      JSON.stringify({
+        Portrait: slot(320, 400),
+        Landscape: slot(640, 360),
+        scanFaces: false,
+        metadata: true,
+      }),
+    );
+  });
+  await page.goto(new URL("../SmartCrop.html", import.meta.url).href);
+  await page
+    .locator("input[type=file]")
+    .first()
+    .setInputFiles(
+      Array.from({ length: 10 }, (_, i) => ({
+        name: "image" + i + ".jpg",
+        mimeType: "image/jpeg",
+        buffer: readFileSync("src/" + ["Lake", "Portrait"][i % 2] + ".jpg"),
+      })),
+    );
+  await page.locator("article").first().waitFor();
+  await page.locator(".progress").waitFor({ state: "hidden" });
+  // Block only the new export worker on the second pass.
+  await page.evaluate(() => {
+    window.jobs = [];
+    window.live = 0;
+    window.Worker = class extends Worker {
+      constructor(...args) {
+        if (window.block) throw new Error("Worker unavailable");
+        super(...args);
+        window.live++;
+      }
+      terminate() {
+        window.live--;
+        super.terminate();
+      }
+      postMessage(message, ...args) {
+        if (message.regions) window.jobs.push(message.regions.length);
+        return super.postMessage(message, ...args);
+      }
+    };
+  });
+  const exportFiles = async () => {
+    await page.locator("button.export").click();
+    const download = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Download ZIP" }).click();
+    const archive = unzipSync(readFileSync(await (await download).path()));
+    assert.equal(Object.keys(archive).length, 20);
+    return Object.entries(archive).map(([name, data]) => [
+      name,
+      createHash("sha256").update(data).digest("hex"),
+    ]);
+  };
+  const normal = await exportFiles();
+  const calls = await page.evaluate(() => window.jobs);
+  assert.equal(calls.length, 10);
+  assert(calls.every((n) => n === 2));
+  assert.equal(await page.evaluate(() => window.live), 0);
+  assert.deepEqual(
+    normal.map(([name]) => name),
+    Array.from({ length: 10 }, (_, i) => [
+      "portrait/image" + i + "_portrait.jpg",
+      "landscape/image" + i + "_landscape.jpg",
+    ]).flat(),
+  );
+  await page.evaluate(() => {
+    window.block = true;
+  });
+  assert.deepEqual(await exportFiles(), normal);
+  await page.locator("[title='Open preview']").first().click();
+  await page
+    .getByRole("button", { name: "Preview output", exact: true })
+    .click();
+  const preview = await page
+    .locator("dialog .finished")
+    .evaluate(async (image) => {
+      const bytes = await (await fetch(image.src)).arrayBuffer();
+      return Array.from(
+        new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)),
+        (n) => n.toString(16).padStart(2, "0"),
+      ).join("");
+    });
+  assert.equal(preview, normal[0][1]);
+  await page.keyboard.press("Escape");
+  await page.evaluate(() => {
+    window.block = false;
+    window.jobs = [];
+  });
+  assert.deepEqual(await exportFiles(), normal);
+  assert.deepEqual(errors, []);
+  console.log("Paired exports, worker fallback, preview and cache match");
+} finally {
+  await browser.close();
+}
