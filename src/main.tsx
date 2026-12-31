@@ -620,6 +620,9 @@ function App() {
     const rescan = new Set(photos.map((p) => p.id));
     function flush(force = false) {
       const now = performance.now();
+      // An out-of-order completion cannot advance the gallery. Keep the
+      // next UI update available for the first publishable photo.
+      if (!results.has(published)) return;
       if (!force && last && now - last < 175) return;
       last = now;
       const group: Photo[] = [];
