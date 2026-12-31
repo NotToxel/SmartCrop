@@ -69,14 +69,17 @@ self.onmessage = async ({ data }) => {
     const max = Math.max(bitmap.width, bitmap.height);
     const side =
       data.range === "Close-up" ? 320 : data.range === "Group" ? 960 : 576;
-    let faces = await detect(bitmap, Math.min(side, Math.max(320, max)));
+    let faces = data.scanFaces
+      ? await detect(bitmap, Math.min(side, Math.max(320, max)))
+      : [];
     // Recheck at a different scale to catch faces too large or small for the first pass.
     if (
-      data.deep ||
-      data.range === "Group" ||
-      (data.range === "Auto" &&
-        faces.some((f) => f.score >= 0.25 && f.score < 0.65) &&
-        max >= 700)
+      data.scanFaces &&
+      (data.deep ||
+        data.range === "Group" ||
+        (data.range === "Auto" &&
+          faces.some((f) => f.score >= 0.25 && f.score < 0.65) &&
+          max >= 700))
     ) {
       const extra = data.deep || data.range === "Group" ? 512 : 864;
       faces = dedupe([...faces, ...(await detect(bitmap, extra))]);

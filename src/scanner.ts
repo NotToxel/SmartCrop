@@ -1,10 +1,11 @@
+import { scanLanes } from "./scanLanes";
 import VisionWorker from "./vision.worker?worker&inline";
 import parts from "virtual:vision";
 import { convert } from "./convert";
 import type { Config, Face, Photo } from "./crop";
 
 type Result = { thumb: Blob; faces: Face[] };
-import { scanLanes } from "./scanLanes";
+
 export function concurrency(photos: Photo[]) {
   const memory = (navigator as Navigator & { deviceMemory?: number })
     .deviceMemory;
@@ -15,7 +16,7 @@ export function concurrency(photos: Photo[]) {
     matchMedia("(pointer: coarse)").matches,
   );
 }
-const pool: { worker: Worker; ready: Promise<Result> }[] = [];
+const pool: { worker: Worker; ready?: Promise<Result> }[] = [];
 function request(
   worker: Worker,
   data: Record<string, unknown>,
@@ -38,15 +39,10 @@ function request(
     worker.postMessage(data, transfer);
   });
 }
-export async function detector(index = 0) {
-  if (!pool[index]) {
-    const worker = new VisionWorker();
-    pool[index] = {
-      worker,
-      ready: request(worker, { parts: parts.slice(0, 2) }),
-    };
-  }
-  const slot = pool[index];
+async function detector(index: number, enabled: boolean) {
+  const slot = (pool[index] ??= { worker: new VisionWorker() });
+  if (enabled)
+    slot.ready ??= request(slot.worker, { parts: parts.slice(0, 2) });
   try {
     await slot.ready;
     return slot.worker;
@@ -56,8 +52,8 @@ export async function detector(index = 0) {
     throw e;
   }
 }
-export function releaseExtraWorkers() {
-  for (const slot of pool.splice(1)) slot?.worker.terminate();
+export function releaseExtraWorkers(all = false) {
+  for (const slot of pool.splice(all ? 0 : 1)) slot?.worker.terminate();
 }
 export async function scan(
   p: Photo,
@@ -82,10 +78,16 @@ export async function scan(
       w = result.w;
       h = result.h;
     }
-    const worker = await detector(index);
+    const worker = await detector(index, c.scanFaces);
     const result = await request(
       worker,
-      { range: deep ? "Group" : c.range, deep, bitmap, compact },
+      {
+        range: deep ? "Group" : c.range,
+        deep,
+        bitmap,
+        compact,
+        scanFaces: c.scanFaces,
+      },
       [bitmap],
     );
     return {
@@ -95,6 +97,7 @@ export async function scan(
       converted,
       src: URL.createObjectURL(result.thumb),
       faces: result.faces,
+      scannedRange: c.scanFaces ? c.range : undefined,
       ignored: undefined,
       error: undefined,
       warning: undefined,

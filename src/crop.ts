@@ -5,6 +5,7 @@ export const defaults = {
   Landscape: { enabled: true, preset: "", w: 1920, h: 1080, min: 85 },
   route: "Crop both",
   range: "Auto",
+  scanFaces: true,
   autoFocus: false,
   confidence: 60,
   weight: 50,
@@ -93,6 +94,7 @@ export type Photo = {
   h: number;
   faces: Face[];
   ignored?: Face[];
+  scannedRange?: string;
   error?: string;
   warning?: string;
   manual: Partial<Record<Key, Point>>;
@@ -144,7 +146,9 @@ export function frame(photo: Photo, c: Config, key: Key) {
   const bounds = photo.edits?.[key]?.bounds;
   const w = bounds?.w ?? (Math.min(1, ratio) * 100) / zoom,
     h = bounds?.h ?? (Math.min(1, 1 / ratio) * 100) / zoom;
-  const detected = photo.faces.filter((f) => f.score * 100 >= c.confidence);
+  const detected = (c.scanFaces ? photo.faces : []).filter(
+    (f) => f.score * 100 >= c.confidence,
+  );
   const faces = detected.filter((f) => !photo.ignored?.includes(f));
   const strict = c.faceRule === "Every face";
   const weights = faces.map((f) => f.w * f.h);

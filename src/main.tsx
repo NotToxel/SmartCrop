@@ -62,7 +62,7 @@ import {
   type Photo,
   type Crop,
 } from "./crop";
-import { scan, detector, concurrency, releaseExtraWorkers } from "./scanner";
+import { scan, concurrency, releaseExtraWorkers } from "./scanner";
 import { photo, save, dropped, forgetPreviews } from "./media";
 import { isImage, accept } from "./convert";
 import { OutputPreview } from "./OutputPreview";
@@ -396,8 +396,7 @@ function App() {
     [issues, report] = useState<string[]>([]);
   const [busy, status] = useState(""),
     [paused, pause] = useState(false),
-    [message, tell] = useState(""),
-    [ready, mark] = useState("Starting face detection");
+    [message, tell] = useState("");
   const [handles, setHandles] = useState(false),
     [ratioLock, lockRatio] = useState(true);
   const [slot, choose] = useState("");
@@ -440,20 +439,31 @@ function App() {
   const cancelExport = useRef(false);
   const locked = !!exporting;
   const scanning = !!busy || locked;
-  const queue = c.autoFocus
-    ? photos.filter(
-        (p) =>
-          !p.error &&
-          !p.focus &&
-          p.src &&
-          !p.faces.some(
-            (f) => !p.ignored?.includes(f) && f.score * 100 >= c.confidence,
-          ),
-      )
-    : [];
+  const eligible = useMemo(
+    () =>
+      c.autoFocus
+        ? photos.filter(
+            (p) =>
+              !p.error &&
+              p.src &&
+              (!c.scanFaces ||
+                !p.faces.some(
+                  (f) =>
+                    !p.ignored?.includes(f) && f.score * 100 >= c.confidence,
+                )),
+          )
+        : [],
+    [photos, c.autoFocus, c.scanFaces, c.confidence],
+  );
+  const [focusPaused, setFocusPaused] = useState(false);
+  const queue = eligible.filter((p) => !p.focus);
+  const framed = eligible.length - queue.length;
   const pending = queue[0];
   useEffect(() => {
-    if (!pending) return;
+    if (!pending) setFocusPaused(false);
+  }, [pending]);
+  useEffect(() => {
+    if (!pending || focusPaused) return;
     let active = true;
     focalPoint(pending.src)
       .catch(() => ({ x: 0.5, y: 0.5, label: "Centered" }))
@@ -466,26 +476,13 @@ function App() {
     return () => {
       active = false;
     };
-  }, [pending?.src]);
+  }, [pending?.src, focusPaused]);
   const canExport = !pending && !locked && (!scanning || paused);
   const removed = useRef(new Set<string>());
   function scrollToStart() {
     grid.current?.scrollTo(0, 0);
   }
 
-  const init = async () => {
-    mark("Starting face detection");
-    try {
-      await detector();
-      mark("Face detection ready");
-    } catch (e) {
-      console.warn(e);
-      mark("Retry face detection");
-    }
-  };
-  useEffect(() => {
-    void init();
-  }, []);
   useEffect(() => {
     try {
       localStorage.setItem(
@@ -643,6 +640,11 @@ function App() {
 
   function update(changes: Partial<Config>) {
     const next = { ...c, ...changes };
+    if (task.running && next.scanFaces !== c.scanFaces) {
+      next.scanFaces = c.scanFaces;
+      changes = { ...changes, scanFaces: c.scanFaces };
+      tell("Finish importing before changing face scanning.");
+    }
     if (task.running && next.range !== c.range) {
       next.range = c.range;
       tell("Finish scanning before changing detection mode.");
@@ -652,9 +654,13 @@ function App() {
       ...changes,
       ...(changes.range ? { range: next.range } : {}),
     }));
-    if (next.range !== c.range)
+    if (next.scanFaces !== c.scanFaces) {
+      filterBy("All photos");
+      if (!next.scanFaces) releaseExtraWorkers(true);
+    }
+    if (next.scanFaces && (next.range !== c.range || !c.scanFaces))
       void run(
-        photos.filter((p) => !p.error),
+        photos.filter((p) => !p.error && p.scannedRange !== next.range),
         next,
       );
   }
@@ -663,7 +669,9 @@ function App() {
       return {
         p,
         crops: keys.flatMap((k) => frame(p, c, k) ?? []),
-        count: p.faces.filter((f) => f.score * 100 >= c.confidence).length,
+        count: c.scanFaces
+          ? p.faces.filter((f) => f.score * 100 >= c.confidence).length
+          : 0,
       };
     }
     const cache = new WeakMap<Photo, ReturnType<typeof evaluate>>();
@@ -684,6 +692,7 @@ function App() {
     c.margin,
     c.all,
     c.faceRule,
+    c.scanFaces,
     c.route,
     c.autoFocus,
   ]);
@@ -932,7 +941,8 @@ function App() {
       <>
         <div className="row info">
           <small>
-            {p.w} × {p.h} · {count} {count === 1 ? "face" : "faces"}
+            {p.w} × {p.h}
+            {c.scanFaces && " · " + count + (count === 1 ? " face" : " faces")}
             {p.converted && " · Converted"}
           </small>
           {(p.edits ||
@@ -1138,10 +1148,48 @@ function App() {
         {c.autoFocus && !!photos.length && (
           <div className="focusBanner" role="status">
             <ScanFace size={17} />
-            <strong>AI subject framing</strong>
-            <span>
-              {pending ? queue.length + " remaining" : "On · Faces first"}
-            </span>
+            <div className="meter">
+              <div className="meterLine">
+                <strong>
+                  AI subject framing{focusPaused ? " · Paused" : ""}
+                </strong>
+                <span>
+                  {pending || busy
+                    ? framed.toLocaleString() +
+                      " of " +
+                      eligible.length.toLocaleString() +
+                      (busy ? " so far" : " photos")
+                    : "On · " +
+                      framed.toLocaleString() +
+                      " processed" +
+                      (c.scanFaces ? " · Faces first" : "")}
+                </span>
+              </div>
+              {(pending || busy) && (
+                <progress
+                  aria-label="AI subject framing progress"
+                  max={eligible.length || 1}
+                  value={framed}
+                />
+              )}
+            </div>
+            {pending && (
+              <button
+                aria-label={
+                  focusPaused
+                    ? "Resume AI subject framing"
+                    : "Pause AI subject framing"
+                }
+                title={
+                  focusPaused
+                    ? "Resume AI subject framing"
+                    : "Pause AI subject framing"
+                }
+                onClick={() => setFocusPaused(!focusPaused)}
+              >
+                {focusPaused ? <Play size={16} /> : <Pause size={16} />}
+              </button>
+            )}
             <button
               disabled={locked}
               onClick={() => update({ autoFocus: false })}
@@ -1154,7 +1202,13 @@ function App() {
           <div className="progress">
             <div className="meter">
               <div className="meterLine">
-                <strong>{paused ? "Paused" : "Scanning"}</strong>
+                <strong>
+                  {paused
+                    ? "Paused"
+                    : c.scanFaces
+                      ? "Scanning"
+                      : "Loading photos"}
+                </strong>
                 {!locked && (
                   <span>
                     {progress.done.toLocaleString()} of{" "}
@@ -1166,7 +1220,11 @@ function App() {
                 )}
               </div>
               {!locked && (
-                <progress max={progress.total || 1} value={progress.done} />
+                <progress
+                  aria-label="Photo import progress"
+                  max={progress.total || 1}
+                  value={progress.done}
+                />
               )}
             </div>
             {!locked && (
@@ -1203,7 +1261,13 @@ function App() {
                 ? "Choose photos to crop"
                 : "Drop photos or folders here"}
             </h2>
-            <p>Automatically crop around faces in multiple sizes at once.</p>
+            <p>
+              {c.scanFaces
+                ? "Automatically crop around faces in multiple sizes at once."
+                : c.autoFocus
+                  ? "Frame subjects automatically without scanning faces."
+                  : "Start with centered crops and adjust them by hand."}
+            </p>
             <div className="actions">{buttons}</div>
             <small>JPG, PNG, HEIC, TIFF, WebP, AVIF and more</small>
           </div>
@@ -1228,8 +1292,7 @@ function App() {
                 value={filter}
                 options={[
                   "All photos",
-                  "Faces found",
-                  "No face",
+                  ...(c.scanFaces ? ["Faces found", "No face"] : []),
                   "Skipped",
                   "Issues",
                 ]}
@@ -1285,14 +1348,16 @@ function App() {
                 </button>
               </div>
               <div className="overlays">
-                <label>
-                  <Toggle
-                    name="Face boxes"
-                    on={boxes}
-                    change={() => box(!boxes)}
-                  />
-                  Face boxes
-                </label>
+                {c.scanFaces && (
+                  <label>
+                    <Toggle
+                      name="Face boxes"
+                      on={boxes}
+                      change={() => box(!boxes)}
+                    />
+                    Face boxes
+                  </label>
+                )}
                 <label>
                   <Toggle name="Shade" on={shade} change={() => dim(!shade)} />
                   Shade
@@ -1319,18 +1384,20 @@ function App() {
                 <Images size={15} />
                 Samples
               </button>
-              <button
-                disabled={scanning}
-                onClick={() => {
-                  const missed = rows
-                    .filter((r) => !r.count && !r.p.error)
-                    .map((r) => r.p);
-                  if (!missed.length) tell("No missed faces to rescan.");
-                  void run(missed, c, true);
-                }}
-              >
-                <RotateCcw size={14} /> Retry missed
-              </button>
+              {c.scanFaces && (
+                <button
+                  disabled={scanning}
+                  onClick={() => {
+                    const missed = rows
+                      .filter((r) => !r.count && !r.p.error)
+                      .map((r) => r.p);
+                    if (!missed.length) tell("No missed faces to rescan.");
+                    void run(missed, c, true);
+                  }}
+                >
+                  <RotateCcw size={14} /> Retry missed
+                </button>
+              )}
             </div>
             {picked.length > 0 && (
               <div
@@ -1468,16 +1535,7 @@ function App() {
             />
           </fieldset>
         )}
-        {(ready.startsWith("Retry") || issueButton) && (
-          <footer>
-            {ready.startsWith("Retry") && (
-              <button disabled={scanning} onClick={init}>
-                {ready}
-              </button>
-            )}
-            {issueButton}
-          </footer>
-        )}
+        {!!issueButton && <footer>{issueButton}</footer>}
       </main>
       <nav className="mobileNav" aria-label="Workspace">
         {(
@@ -1500,6 +1558,7 @@ function App() {
       </nav>
       <fieldset ref={settingsPane} className="sidebar" disabled={locked}>
         <Settings
+          importing={!!busy}
           dirty={
             !boxes ||
             !shade ||

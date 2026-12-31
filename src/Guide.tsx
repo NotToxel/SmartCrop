@@ -49,6 +49,8 @@ const hints: Record<string, string> = {
     "Skip a portrait crop when its face fit falls below this percentage.",
   "Landscape minimum fit":
     "Skip a landscape crop when its face fit falls below this percentage.",
+  "Face scanning":
+    "Find faces on this device. Turn off to use just centered crops or AI subject framing.",
   "Detection range":
     "Auto balances speed and detail. Group looks for smaller faces. Close-up scans faster.",
   "Minimum confidence":
@@ -155,7 +157,7 @@ const topics = [
       ],
       [
         "Find a subject",
-        "In Framing, turn on AI subject framing. When no face qualifies, SmartCrop looks for a foreground subject or strong contrast.",
+        "In Framing, turn on AI subject framing. It looks for a foreground subject or strong contrast. Turn Face scanning off to use it on every photo.",
       ],
       [
         "Check the result",

@@ -2576,8 +2576,12 @@ dialog.large:has(.samples, .reviewSheet) {
     padding: 0 10px;
     font-size: 12px;
   }
+  .focusBanner .meterLine {
+    gap: 2px;
+    flex-wrap: wrap;
+  }
   .focusBanner span {
-    display: none;
+    font-size: 11px;
   }
 }
 @media (min-width: 1050px) {
@@ -3735,4 +3739,43 @@ dialog:has(.guide) {
   right: 0;
   border-radius: 5px;
   padding: 1px 4px;
+}
+
+.focusBanner .meter {
+  padding: 5px 0;
+}
+.focusBanner button {
+  flex: none;
+}
+.app > header .export {
+  width: 190px;
+  flex: none;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+@media (max-width: 900px) {
+  .app > header .export {
+    width: 164px;
+    gap: 6px;
+    font-size: 13px;
+    padding-inline: 6px;
+  }
+}
+@media (max-width: 520px) {
+  .app > header .export {
+    width: 133px;
+    gap: 4px;
+    font-size: 12px;
+  }
+  .app > header .export svg:last-child {
+    display: none;
+  }
+}
+@media (max-width: 380px) {
+  .app > header .export {
+    width: 107px;
+  }
+  .app > header .export svg {
+    display: none;
+  }
 }

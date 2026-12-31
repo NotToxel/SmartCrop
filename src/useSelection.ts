@@ -101,7 +101,7 @@ export function useSelection(
       }
       if (
         e.defaultPrevented ||
-        document.querySelector("select:open") ||
+        document.querySelector("select:open, :popover-open") ||
         e.target instanceof HTMLOptionElement
       )
         return;

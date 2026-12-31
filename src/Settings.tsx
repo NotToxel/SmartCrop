@@ -487,10 +487,12 @@ export function Num(props: NumericProps) {
   );
 }
 export function Toggle({
+  disabled = false,
   name,
   on,
   change,
 }: {
+  disabled?: boolean;
   name: string;
   on: boolean;
   change: () => void;
@@ -499,6 +501,7 @@ export function Toggle({
     <button
       type="button"
       role="switch"
+      disabled={disabled}
       {...hint(name)}
       aria-label={name}
       aria-checked={on}
@@ -544,6 +547,7 @@ export function Slider({
   );
 }
 export function Settings({
+  importing,
   dirty,
   tasks,
   tab,
@@ -553,6 +557,7 @@ export function Settings({
   resetDrags,
   reset,
 }: {
+  importing: boolean;
   dirty: boolean;
   tasks: Job[];
   tab: string;
@@ -758,35 +763,37 @@ export function Settings({
                     : "Create every enabled size for each photo."}
               </p>
             </div>
-            <details>
-              <summary>
-                <ShieldCheck />
-                Face cut protection
-                <ChevronDown />
-              </summary>
-              <Select
-                label="Face priority"
-                value={c.faceRule}
-                initial={defaults.faceRule}
-                options={["Balanced", "Every face"]}
-                onChange={(faceRule) => update({ faceRule })}
-              />
-              {keys.map((k) => (
-                <Slider
-                  key={k}
-                  label={k + " minimum fit"}
-                  initial={defaults[k].min}
-                  value={c[k].min}
-                  change={(min) => update({ [k]: { ...c[k], min } })}
+            {c.scanFaces && (
+              <details>
+                <summary>
+                  <ShieldCheck />
+                  Face cut protection
+                  <ChevronDown />
+                </summary>
+                <Select
+                  label="Face priority"
+                  value={c.faceRule}
+                  initial={defaults.faceRule}
+                  options={["Balanced", "Every face"]}
+                  onChange={(faceRule) => update({ faceRule })}
                 />
-              ))}
-              <p>
-                {c.faceRule === "Every face"
-                  ? "Each face must meet the minimum. A missing face scores 0%."
-                  : "Fit measures the share of total face area inside the crop. Smaller faces have less influence."}{" "}
-                Manual moves and explicit keep or skip choices take priority.
-              </p>
-            </details>
+                {keys.map((k) => (
+                  <Slider
+                    key={k}
+                    label={k + " minimum fit"}
+                    initial={defaults[k].min}
+                    value={c[k].min}
+                    change={(min) => update({ [k]: { ...c[k], min } })}
+                  />
+                ))}
+                <p>
+                  {c.faceRule === "Every face"
+                    ? "Each face must meet the minimum. A missing face scores 0%."
+                    : "Fit measures the share of total face area inside the crop. Smaller faces have less influence."}{" "}
+                  Manual moves and explicit keep or skip choices take priority.
+                </p>
+              </details>
+            )}
           </>
         ) : tab === "Framing" ? (
           <>
@@ -800,59 +807,85 @@ export function Settings({
                 />
               </h3>
               <p>
-                When no face is found, look for the main subject or areas of
-                strong contrast. Manual crops take priority. Runs locally and
-                adds processing time.
+                {c.scanFaces
+                  ? "Look for a subject when no face qualifies."
+                  : "Look for a subject in every photo."}{" "}
+                Manual crops take priority. Runs locally and adds processing
+                time.
               </p>
             </section>
             <section>
-              <h3>Face detection</h3>
-              <Select
-                label="Detection range"
-                options={["Auto", "Close-up", "Group"]}
-                initial={defaults.range}
-                value={c.range}
-                onChange={(range) => update({ range })}
-              />
-              <p>
-                Auto balances speed and accuracy. Group checks two scales for
-                small or distant faces. Close-up uses a faster, smaller scan.
-              </p>
-              <Slider
-                label="Minimum confidence"
-                min={20}
-                initial={defaults.confidence}
-                value={c.confidence}
-                change={(confidence) => update({ confidence })}
-              />
+              <h3>
+                Face scanning
+                <Toggle
+                  disabled={importing}
+                  name="Face scanning"
+                  on={c.scanFaces}
+                  change={() => update({ scanFaces: !c.scanFaces })}
+                />
+              </h3>
+              {!c.scanFaces ? (
+                <p>
+                  {c.autoFocus
+                    ? "AI subject framing now applies to every photo."
+                    : "Photos start centered. Drag them to adjust."}{" "}
+                  Turn on to check existing photos for faces.
+                </p>
+              ) : (
+                <>
+                  <Select
+                    label="Detection range"
+                    options={["Auto", "Close-up", "Group"]}
+                    initial={defaults.range}
+                    value={c.range}
+                    onChange={(range) => update({ range })}
+                  />
+                  <p>
+                    Auto balances speed and accuracy. Group checks two scales
+                    for small or distant faces. Close-up uses a faster, smaller
+                    scan.
+                  </p>
+                  <Slider
+                    label="Minimum confidence"
+                    min={20}
+                    initial={defaults.confidence}
+                    value={c.confidence}
+                    change={(confidence) => update({ confidence })}
+                  />
+                </>
+              )}
             </section>
-            {block(
-              "Keep everyone in frame",
-              "all",
-              <p>Try to fit all faces before favoring larger faces.</p>,
+            {c.scanFaces && (
+              <>
+                {block(
+                  "Keep everyone in frame",
+                  "all",
+                  <p>Try to fit all faces before favoring larger faces.</p>,
+                )}
+                <section>
+                  <Slider
+                    label="Favor closer faces"
+                    initial={defaults.weight}
+                    value={c.weight}
+                    change={(weight) => update({ weight })}
+                  />
+                  <Slider
+                    label="Headroom"
+                    max={40}
+                    initial={defaults.head}
+                    value={c.head}
+                    change={(head) => update({ head })}
+                  />
+                  <Slider
+                    label="Safety margin"
+                    max={40}
+                    initial={defaults.margin}
+                    value={c.margin}
+                    change={(margin) => update({ margin })}
+                  />
+                </section>
+              </>
             )}
-            <section>
-              <Slider
-                label="Favor closer faces"
-                initial={defaults.weight}
-                value={c.weight}
-                change={(weight) => update({ weight })}
-              />
-              <Slider
-                label="Headroom"
-                max={40}
-                initial={defaults.head}
-                value={c.head}
-                change={(head) => update({ head })}
-              />
-              <Slider
-                label="Safety margin"
-                max={40}
-                initial={defaults.margin}
-                value={c.margin}
-                change={(margin) => update({ margin })}
-              />
-            </section>
             <button className="outline" onClick={resetDrags}>
               Reset manual crops
             </button>
