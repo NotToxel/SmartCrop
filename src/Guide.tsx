@@ -1,3 +1,17 @@
+import { useState } from "react";
+import {
+  ArrowRight,
+  Check,
+  ChevronDown,
+  Crop,
+  Download,
+  ImagePlus,
+  ListChecks,
+  PanelsTopLeft,
+  ScanFace,
+  WandSparkles,
+} from "lucide-react";
+import bird from "./samples/Kingfisher.jpg";
 import { device } from "./device";
 const hints: Record<string, string> = {
   "Preview output":
@@ -60,8 +74,8 @@ const hints: Record<string, string> = {
     "Keep the main subject and remove its surroundings. Check fine edges in Preview output.",
   "Sharpen small inputs":
     "Sharpen the mask input if the crop is under 160 px on its long side. Turn this off if the subject loses detail.",
-  Watermark: "Add text, an uploaded logo to each exported crop.",
-  "Watermark type": "Choose plain text, a local image.",
+  Watermark: "Add text or an uploaded logo to each exported crop.",
+  "Watermark type": "Choose plain text or a local image.",
   "Watermark image":
     "Use a PNG, JPEG or WebP logo. Reloading clears the uploaded image.",
   "Logo width": "Set the logo width as a percentage of the output width.",
@@ -106,72 +120,330 @@ export const hint = (name: string) => ({
   "aria-description": hints[name],
 });
 const topics = [
-  [
-    "Choose sizes",
-    "Add photos or drop a folder. Start with Custom dimensions or choose a preset in each slot. Disable either slot for a single output. Type values beside sliders and press Enter to apply or Escape to undo.",
-  ],
-  [
-    "Sort photos",
-    "Use Sort by under Filters & view to order photos. The arrow reverses the order. Date added follows import order. Resolution compares total pixels. Preview, range selection and export numbering follow this order.",
-  ],
-  [
-    "Review crops",
-    "Drag a crop or focus it and use the arrow keys. A manual move keeps the crop even below the minimum fit. Click Kept or Skipped to override. If a size is off, choose Edit sizes and enable it or change orientation routing. No face detected? Try Group or adjust the centered crop yourself.",
-  ],
-  [
-    "Design and name files",
-    "In Output, turn on Watermark or Border for a live design preview. Cycle through kept crops with the arrows. Check Preview output for the final resize and background. For custom filenames, turn on Rename files, select text in the pattern, then insert a field. Save a template to reuse it in this browser.",
-  ],
-  [
-    "Quick Edit and previews",
-    "Use the expand icon on a photo. Enable Custom crop to drag the eight handles. Turn off Lock ratio for free cropping. Select a size to change its dimensions or zoom. Resize only and Background only isolate a step. Preview output includes all effects. Export → Preview all shows kept crops in pages of 30. Select a thumbnail to edit it. In Framing, AI subject framing looks for foreground subjects and high contrast when no face qualifies.",
-  ],
-  [
-    "Select a range",
-    device.touch
-      ? "Tap the top-left corner of a photo to select it. Tap more corners to change several photos together. Tap Deselect all to finish."
-      : "Hover over the top-left icon and check a photo. " +
-        device.modifier +
-        "-click toggles individual photos. Check or uncheck a box, then hold Shift and hover to preview a range. Shift-click to apply. " +
-        device.modifier +
-        "+A selects visible photos. Esc clears selection.",
-  ],
-  [
-    "Apply effects to selected photos",
-    "Open a preview to change one photo, or select photos and use the bottom toolbar. On phones, tap Effects. Photo settings override Output for both sizes. Choose “Reset effects” to clear overrides. Use Export selected for just those photos, including any hidden by filters. The main Export button starts with all photos.",
-  ],
-  [
-    "Restore defaults",
-    "Use the reset arrow beside a changed value. Reset all restores settings and removes photo effects. Choose “Reset manual crops” separately to undo framing edits.",
-  ],
-  [
-    "Resize and remove backgrounds",
-    "Browser uses Canvas. Pica sharpens edges. Find AI upscale in Output or Quick Edit. Choose 2× or 3× the cropped source pixels, or fit the chosen resolution. A 3× model handles enlargements and Browser handles reductions. It can invent texture. For cutouts choose PNG or WebP and check hair, narrow gaps and similar colors in Preview output.",
-  ],
-  [
-    "Export and privacy",
-    "Open a photo and choose Preview output to check the encoded result. Export includes every kept crop across filters unless you choose Selected. Photos stay on this device. Keep photo metadata copies supported capture times, camera and author details without GPS. Settings persist after refresh, but photos, edits and logos do not. HEIC and TIFF are converted locally when supported. Animated and multi-page files export as stills.",
-  ],
-];
-export function Guide() {
+  {
+    name: "Get started",
+    icon: ImagePlus,
+    title: "From photo to finished crop",
+    steps: [
+      ["Add photos", "Choose files, drop a folder or try the sample library."],
+      [
+        "Choose sizes",
+        "Pick a preset for each shape. Turn off a size to make a single crop.",
+      ],
+      [
+        "Review and export",
+        "Drag to adjust the frame. Export all kept crops or use the bottom bar to save only selected photos.",
+      ],
+    ],
+    questions: [
+      [
+        "Where are the other presets?",
+        "Open More options beside either preset. For exact dimensions, type the width and height in pixels.",
+      ],
+    ],
+  },
+  {
+    name: "Crop & frame",
+    icon: Crop,
+    title: "Keep the right part of a photo",
+    steps: [
+      [
+        "Set the frame",
+        "Open a photo with the expand icon. Enable Custom crop and drag a corner or edge. Turn off Lock ratio to change the shape.",
+      ],
+      [
+        "Find a subject",
+        "In Framing, turn on AI subject framing. When no face qualifies, SmartCrop looks for a foreground subject or strong contrast.",
+      ],
+      [
+        "Check the result",
+        "The shaded area gets cut away. Drag the frame or focus it and use the arrow keys to move it.",
+      ],
+    ],
+    questions: [
+      [
+        "Why was a crop skipped?",
+        "Fit shows how much of the least visible detected face stays inside the crop. Below the minimum fit, SmartCrop skips that size. Choose Skipped to keep it, or drag to reframe it.",
+      ],
+      [
+        "Why is a size missing?",
+        "Check both size switches and Orientation routing in Sizes. Crop both applies every enabled size to each photo.",
+      ],
+      [
+        "What if a face is missing?",
+        "Try Group under Detection range for small faces. Lower Minimum confidence to include less certain matches.",
+      ],
+    ],
+  },
+  {
+    name: "Select & sort",
+    icon: ListChecks,
+    title: "Work on several photos at once",
+    steps: [
+      [
+        "Select photos",
+        device.touch
+          ? "Tap the checkbox in the top-left corner of each photo. Tap again to deselect."
+          : "Hover over the top-left icon on a photo and check the box. Hold Shift and hover over another photo to preview the range.",
+      ],
+      [
+        "Change their order",
+        "Choose Sort by in the gallery. On a phone, open Filters & view first. The arrow reverses the order, including export numbering.",
+      ],
+      [
+        "Edit together",
+        "Use the bottom bar to resize or remove backgrounds. On smaller screens, open Effects. Reset effects restores the Output settings.",
+      ],
+    ],
+    questions: [
+      [
+        "Do filters change my selection?",
+        "Filtering keeps hidden photos selected. The bottom bar counts them. Select visible changes only the current view. The × on the selection bar clears everything.",
+      ],
+    ],
+  },
+  {
+    name: "Photo effects",
+    icon: WandSparkles,
+    title: "Resize or remove a background",
+    steps: [
+      [
+        "Browser or Pica",
+        "Browser works well for everyday resizing. Try Pica for sharper edges and fine detail.",
+      ],
+      [
+        "AI upscale",
+        "Chosen resolution uses the dimensions in Sizes. For a cropped area of 600 × 400 px, 2× produces 1200 × 800 px and 3× produces 1800 × 1200 px.",
+      ],
+      [
+        "Remove background",
+        "Try People for portraits or General for objects and animals. Choose PNG or WebP for transparency. JPEG fills cutouts with white.",
+      ],
+    ],
+    questions: [
+      [
+        "How can I compare the effects?",
+        "Expand a photo. Resize only and Background only show one change at a time. Preview output shows the combined result. Check hair, fine edges and any detail AI may have invented.",
+      ],
+      [
+        "Why does AI upscale show Browser?",
+        "AI runs only when the crop needs enlarging. SmartCrop uses the browser for reductions.",
+      ],
+    ],
+  },
+  {
+    name: "Design & names",
+    icon: PanelsTopLeft,
+    title: "Add a watermark and name your files",
+    steps: [
+      [
+        "Watermark",
+        "In Output, switch on Watermark. Enter text or upload a logo. Use the preview to check placement on both shapes.",
+      ],
+      [
+        "Border",
+        "Turn on Border, then pick a color and thickness. Cycle through the previews to check light and dark backgrounds.",
+      ],
+      [
+        "Rename files",
+        "Highlight part of the pattern and insert a field there. Save the pattern as a template to reuse it.",
+      ],
+    ],
+    questions: [
+      [
+        "How do I undo changes?",
+        "Use the reset arrow next to a setting. Reset all also clears photo effects. Reset manual crops in Framing clears your framing edits separately.",
+      ],
+    ],
+  },
+  {
+    name: "Export & privacy",
+    icon: Download,
+    title: "Choose which photos to save",
+    steps: [
+      [
+        "All photos",
+        "Preview all shows kept crops in groups of 30. Open a thumbnail to make adjustments. The main Export button includes kept crops across filters.",
+      ],
+      [
+        "Selected photos",
+        "Choose Export selected in the bottom bar. Check the number of crops and any hidden selections before saving.",
+      ],
+      [
+        "Save files",
+        device.folder
+          ? "Download ZIP groups files by size. For large collections, use Save to folder to write directly to disk."
+          : "Download ZIP groups files by size. If the archive would exceed 4 GB, export smaller selections.",
+      ],
+    ],
+    questions: [
+      [
+        "Does SmartCrop upload my photos?",
+        "Processing stays on this device. The browser remembers settings after a refresh. Photos, crop edits and uploaded logos disappear when you reload.",
+      ],
+      [
+        "Can I keep the original capture date?",
+        "Enable Keep photo metadata in Output to copy supported capture dates, camera and author details without GPS. The new file creation date can still change.",
+      ],
+      [
+        "Can I export animations?",
+        "Animated and multi-page files export as still images. HEIC and TIFF are converted locally when supported.",
+      ],
+    ],
+  },
+] as const;
+const shapes = [
+  ["Portrait", "4:5", 4 / 5],
+  ["Square", "1:1", 1],
+  ["Landscape", "16:9", 16 / 9],
+] as const;
+function CropDemo() {
+  const [shape, pick] = useState(0);
+  const [ratio, measure] = useState(1.5);
+  const [label, aspect, r] = shapes[shape];
+  const w = Math.min(1, r / ratio),
+    h = Math.min(1, ratio / r);
+  return (
+    <div className="cropDemo">
+      <div className="demoPhoto">
+        <img
+          src={bird}
+          alt="Kingfisher perched on a branch"
+          onLoad={(e) =>
+            measure(
+              e.currentTarget.naturalWidth / e.currentTarget.naturalHeight,
+            )
+          }
+        />
+        <span
+          style={{
+            width: w * 100 + "%",
+            height: h * 100 + "%",
+            left: Math.min(1 - w, Math.max(0, 0.69 - w / 2)) * 100 + "%",
+            top: (1 - h) * 50 + "%",
+          }}
+        />
+      </div>
+      <div className="demoButtons" role="group" aria-label="Try a crop shape">
+        {shapes.map(([name, , ratio], i) => (
+          <button key={name} aria-pressed={shape === i} onClick={() => pick(i)}>
+            <span
+              style={{
+                width: Math.min(16, 16 * ratio),
+                height: Math.min(16, 16 / ratio),
+              }}
+            />
+            {name}
+          </button>
+        ))}
+      </div>
+      <small aria-live="polite">
+        {label} · {aspect} · Only the bright area is kept.
+      </small>
+    </div>
+  );
+}
+export function Guide({
+  open,
+  samples,
+}: {
+  open: (name: string) => void;
+  samples: boolean;
+}) {
+  const [index, choose] = useState(0);
+  const topic = topics[index];
+  const jump = ["Sizes", "Framing", "Photos", "Output", "Output", "Output"][
+    index
+  ];
   return (
     <div className="guide">
-      <div className="guideBody">
-        <small className="environment">
-          SmartCrop v{__VERSION__} · {device.browser} · {device.os}
-        </small>
-        {topics.map(([title, body]) => (
-          <section key={title}>
-            <h3>{title}</h3>
-            <p>{body}</p>
-          </section>
+      <div className="guideNav" role="group" aria-label="Help topics">
+        {topics.map(({ name, icon: Icon }, i) => (
+          <button
+            key={name}
+            aria-pressed={index === i}
+            onClick={() => choose(i)}
+          >
+            <Icon size={17} />
+            {name}
+          </button>
         ))}
-        <p>
-          {device.folder
-            ? "Save to folder and ZIP download are available."
-            : "Use Download ZIP to save all photos in this browser."}
-        </p>
       </div>
+      <div
+        key={index}
+        className="guideContent"
+        role="region"
+        aria-label={topic.name}
+        tabIndex={0}
+      >
+        <h3>{topic.title}</h3>
+        <div className="guideLesson">
+          <ol>
+            {topic.steps.map(([name, detail]) => (
+              <li key={name}>
+                <strong>{name}</strong>
+                <p>{detail}</p>
+              </li>
+            ))}
+          </ol>
+          {index < 2 && <CropDemo />}
+          {index === 4 && (
+            <div className="guideExample">
+              <strong>Example filename</strong>
+              <small>Original name + sequence</small>
+              <code>ORIGINAL-NAME_xxx</code>
+              <ChevronDown size={16} />
+              <code>Kingfisher_001.jpg</code>
+            </div>
+          )}
+          {index === 2 && !device.touch && (
+            <dl className="guideKeys">
+              {[
+                [device.modifier, "Click", "Toggle one"],
+                ["Shift", "Click", "Select a range"],
+                [device.modifier, "A", "Select visible"],
+                ["Esc", "", "Deselect all"],
+              ].map(([key, extra, action]) => (
+                <div key={action}>
+                  <dt>
+                    <kbd>{key}</kbd>
+                    {extra && (
+                      <>
+                        {" "}
+                        + <kbd>{extra}</kbd>
+                      </>
+                    )}
+                  </dt>
+                  <dd>{action}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+        </div>
+        {topic.questions.map(([q, a]) => (
+          <details key={q}>
+            <summary>
+              {q}
+              <ChevronDown />
+            </summary>
+            <p>{a}</p>
+          </details>
+        ))}
+        <div className="guideLinks">
+          {samples && index === 0 && (
+            <button className="primary" onClick={() => open("samples")}>
+              Try sample photos
+            </button>
+          )}
+          <button onClick={() => open(jump)}>
+            Open {jump}
+            <ArrowRight size={15} />
+          </button>
+        </div>
+      </div>
+      <small className="environment">
+        SmartCrop v{__VERSION__} · {device.browser} · {device.os}
+      </small>
     </div>
   );
 }

@@ -1549,7 +1549,14 @@ function App() {
       )}
       {modal === "help" && (
         <Dialog title="Using SmartCrop" close={close}>
-          <Guide />
+          <Guide
+            samples={!photos.length && !scanning}
+            open={(name) => {
+              close();
+              if (name === "samples") show("samples");
+              else switchPanel(name);
+            }}
+          />
         </Dialog>
       )}
       {modal === "clear" && (

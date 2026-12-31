@@ -1126,32 +1126,6 @@ button[role="switch"][aria-checked="true"]:hover:enabled {
   font-size: 13px;
   padding: 9px 12px;
 }
-dialog:has(.guide) {
-  width: min(550px, 94vw);
-}
-.guide {
-  display: grid;
-  gap: 14px;
-}
-.guideBody {
-  max-height: min(64vh, 640px);
-  overflow: auto;
-  scrollbar-gutter: stable;
-  padding-right: 8px;
-  display: grid;
-  gap: 18px;
-}
-.guide section {
-  border: none;
-  padding: 0;
-  gap: 5px;
-  box-shadow: none;
-}
-.guide p {
-  font-size: 13px;
-  line-height: 1.6;
-}
-
 @media (max-width: 600px) {
   .help span {
     display: none;
@@ -2561,29 +2535,6 @@ dialog.large:has(.samples, .reviewSheet) {
     display: none;
   }
 }
-@media (min-width: 901px) {
-  dialog:has(.guide) {
-    width: min(1170px, 94vw);
-  }
-  .guideBody {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    max-height: 76dvh;
-    gap: 16px 32px;
-  }
-  .guideBody > .environment,
-  .guideBody > p {
-    grid-column: 1/-1;
-  }
-  .guideBody section {
-    border-top: 1px solid var(--line);
-    padding: 12px 0 0;
-    border-radius: 0;
-  }
-  .guideBody p {
-    font-size: 14px;
-  }
-}
-
 @media (min-width: 1050px) {
   .samples.reviewGrid {
     grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -3359,4 +3310,310 @@ dialog.large:has(.quickLayout) {
 .orderControls button:hover {
   background: #edf3ff;
   color: var(--blue);
+}
+
+dialog:has(.guide) {
+  width: min(1040px, 95vw);
+  overflow: hidden;
+}
+.dialogBody:has(.guide) {
+  padding: 0;
+  gap: 0;
+}
+.dialogBody:has(.guide) > .row {
+  padding: 14px 22px;
+  border-bottom: 1px solid var(--line);
+}
+.guide {
+  display: grid;
+  grid-template-columns: 215px minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  height: min(556px, calc(90dvh - 70px));
+}
+.guideNav {
+  background: #f6f8fc;
+  border-right: 1px solid var(--line);
+  padding: 18px 12px;
+  overflow: auto;
+}
+.guideNav button {
+  width: 100%;
+  justify-content: start;
+  text-align: left;
+  padding: 13px;
+  gap: 10px;
+  font-size: 13px;
+  margin-bottom: 3px;
+}
+.guideNav button[aria-pressed="true"] {
+  color: #174ed6;
+  background: #e5edff;
+  font-weight: 680;
+}
+.guideContent {
+  padding: 26px 30px 20px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  outline-offset: -3px;
+  scrollbar-gutter: stable;
+}
+.guideContent h3 {
+  font-size: 21px;
+  letter-spacing: -0.6px;
+  margin-bottom: 22px;
+  font-weight: 680;
+}
+.guideLesson {
+  display: flex;
+  align-items: flex-start;
+  gap: 26px;
+  margin-bottom: 18px;
+}
+.guide ol {
+  list-style: none;
+  counter-reset: step;
+  flex: 1;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 17px;
+}
+.guide li {
+  counter-increment: step;
+  position: relative;
+  padding-left: 36px;
+}
+.guide li::before {
+  content: counter(step);
+  position: absolute;
+  left: 0;
+  top: -2px;
+  background: #edf3ff;
+  color: #2051cd;
+  border-radius: 50%;
+  width: 25px;
+  height: 25px;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  font-weight: 660;
+}
+.guide p {
+  margin-top: 4px;
+  color: #53627b;
+  line-height: 1.55;
+  font-size: 13px;
+  max-width: 76ch;
+}
+.guide strong {
+  font-weight: 650;
+}
+.guide .environment {
+  grid-column: 1/-1;
+  border-top: 1px solid var(--line);
+  padding: 11px 24px;
+}
+.guide details {
+  padding: 0;
+}
+.guide summary {
+  padding: 13px 0;
+  gap: 12px;
+  font-size: 13px;
+}
+.guide summary:hover {
+  color: var(--blue);
+}
+.guide details p {
+  margin: 0 0 16px;
+}
+.guideLinks {
+  margin-top: 10px;
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.guideLinks button:not(.primary) {
+  gap: 6px;
+  color: #1c54da;
+  padding: 10px;
+}
+.cropDemo,
+.guideExample,
+.guideKeys {
+  flex: 0 0 44%;
+  min-width: 0;
+}
+.demoPhoto {
+  position: relative;
+  overflow: hidden;
+  border-radius: 10px;
+}
+.demoPhoto img {
+  display: block;
+  width: 100%;
+}
+.demoPhoto span {
+  position: absolute;
+  box-shadow: 0 0 0 500px #08102db0;
+  outline: 2px solid white;
+  outline-offset: -2px;
+}
+.demoButtons {
+  display: flex;
+  gap: 3px;
+  background: #eef2f8;
+  padding: 4px;
+  border-radius: 9px;
+  margin: 10px 0 6px;
+}
+.demoButtons button {
+  flex: 1;
+  font-size: 12px;
+  gap: 6px;
+  padding: 8px 3px;
+}
+.demoButtons button span {
+  border-radius: 2px;
+  border: 1.5px solid currentColor;
+}
+.demoButtons button[aria-pressed="true"] {
+  background: white;
+  color: #174dcb;
+  box-shadow: 0 1px 3px #152e5324;
+}
+.cropDemo small {
+  display: block;
+  text-align: center;
+}
+.guideKeys {
+  margin: 0;
+  background: #f6f8fc;
+  padding: 10px 16px;
+  border-radius: 10px;
+}
+.guideKeys div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 12px 0;
+  font-size: 12px;
+}
+.guideKeys div + div {
+  border-top: 1px solid var(--line);
+}
+.guideKeys dd {
+  margin: 0;
+}
+.guideKeys kbd {
+  font: inherit;
+  border: 1px solid #d6dce7;
+  border-bottom-width: 2px;
+  padding: 3px 5px;
+  background: white;
+  border-radius: 5px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .demoPhoto span {
+    transition: all 0.2s ease;
+  }
+}
+@media (max-width: 950px) {
+  .guide {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    height: min(730px, calc(90dvh - 62px));
+  }
+  .guideNav {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 3px;
+    padding: 8px 12px;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .guideNav button {
+    font-size: 12px;
+    justify-content: center;
+    gap: 5px;
+    padding: 9px 4px;
+    margin: 0;
+  }
+  .guideContent {
+    padding: 20px;
+    scrollbar-gutter: auto;
+  }
+  .dialogBody:has(.guide) > .row {
+    padding: 8px 16px;
+  }
+}
+@media (max-width: 700px) {
+  .guideLesson {
+    display: grid;
+    gap: 16px;
+  }
+  .guideNav {
+    grid-template-columns: repeat(2, 1fr);
+    padding: 6px 10px;
+  }
+  .guideNav button {
+    justify-content: flex-start;
+    padding-left: 7px;
+  }
+  .guideContent {
+    padding: 16px;
+  }
+  .guideContent h3 {
+    font-size: 18px;
+    margin-bottom: 16px;
+  }
+  .guide ol {
+    gap: 12px;
+  }
+  .guide .environment {
+    padding: 9px 16px;
+    font-size: 11px;
+  }
+  .cropDemo {
+    grid-row: 1;
+    width: min(100%, 300px);
+    justify-self: center;
+  }
+  .demoButtons button {
+    font-size: 11px;
+  }
+  .guideLinks button {
+    font-size: 12px;
+  }
+}
+@media (max-height: 510px) and (max-width: 950px) {
+  .guide {
+    display: block;
+    overflow: auto;
+  }
+  .guideContent {
+    overflow: visible;
+  }
+}
+
+.guideExample {
+  display: grid;
+  gap: 10px;
+  background: #f6f8fc;
+  border-radius: 10px;
+  padding: 18px;
+}
+.guideExample code {
+  padding: 10px;
+  background: white;
+  border-radius: 6px;
+  font-size: 13px;
+}
+.guideExample code:last-child {
+  color: #174ed6;
+}
+.guideExample svg {
+  margin: auto;
+  color: var(--muted);
 }
