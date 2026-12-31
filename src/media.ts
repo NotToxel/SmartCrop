@@ -316,11 +316,13 @@ export async function save(
   c: Config,
   mode: string,
   progress: (i: number, bytes: number) => boolean,
+  signal: AbortSignal,
 ) {
   const root: FileSystemDirectoryHandle | undefined =
     mode === "Folder"
       ? await (window as any).showDirectoryPicker({ mode: "readwrite" })
       : undefined;
+  if (signal.aborted) return null;
   const used = new Set<string>();
   // Hand each encoded crop to the browser as a Blob. Avoid a second batch-sized byte array.
   const chunks: Blob[] = [];
@@ -352,6 +354,7 @@ export async function save(
     tasks.length >= 20 && mode !== "Files" && !c.watermark && !c.border
       ? exportPool(tasks, c, (t) => previewIndex(t, c) >= 0)
       : undefined;
+  if (pool) signal.addEventListener("abort", pool.close, { once: true });
   const encoder = tasks.length >= 20 ? new JpegEncoder() : undefined;
   try {
     let paired: Blob | undefined;
@@ -362,6 +365,7 @@ export async function save(
       const cfg = outputSettings(c, t.photo.effects);
       let b: Blob;
       const fast = paired ? null : await pool?.take(i);
+      if (signal.aborted) return null;
       if (fast) {
         [b, paired] = fast;
       } else if (paired) {
@@ -424,6 +428,7 @@ export async function save(
     }
     return mode === "ZIP" ? size : bytes;
   } finally {
+    if (pool) signal.removeEventListener("abort", pool.close);
     pool?.close();
     encoder?.close();
   }

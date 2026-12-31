@@ -48,7 +48,10 @@ try {
         super.terminate();
       }
       postMessage(message, ...args) {
-        if (message.regions) window.jobs.push(message.regions.length);
+        if (message.regions) {
+          window.jobs.push(message.regions.length);
+          if (window.stall) return;
+        }
         return super.postMessage(message, ...args);
       }
     };
@@ -85,7 +88,7 @@ try {
     .getByRole("button", { name: "Preview output", exact: true })
     .click();
   const preview = await page
-    .locator("dialog .finished")
+    .getByAltText("Portrait export preview")
     .evaluate(async (image) => {
       const bytes = await (await fetch(image.src)).arrayBuffer();
       return Array.from(
@@ -100,6 +103,25 @@ try {
     window.jobs = [];
   });
   assert.deepEqual(await exportFiles(), normal);
+  // Simulate a stalled worker. Cancel must not wait for the 30-second timeout.
+  await page.evaluate(() => {
+    window.stall = true;
+    window.jobs = [];
+  });
+  let downloaded = false;
+  page.once("download", () => {
+    downloaded = true;
+  });
+  await page.locator("button.export").click();
+  await page.getByRole("button", { name: "Download ZIP" }).click();
+  await page.waitForFunction(() => window.jobs.length);
+  await page.getByRole("button", { name: "Cancel export" }).click();
+  await page
+    .getByText(/Export canceled/)
+    .first()
+    .waitFor({ timeout: 2000 });
+  assert.equal(await page.evaluate(() => window.live), 0);
+  assert.equal(downloaded, false);
   assert.deepEqual(errors, []);
   console.log("Paired exports, worker fallback, preview and cache match");
 } finally {

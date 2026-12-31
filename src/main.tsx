@@ -436,7 +436,7 @@ function App() {
     bytes: number;
   } | null>(null);
   const [stopping, stop] = useState(false);
-  const cancelExport = useRef(false);
+  const cancelExport = useRef<AbortController | null>(null);
   const locked = !!exporting;
   const scanning = !!busy || locked;
   const eligible = useMemo(
@@ -866,7 +866,8 @@ function App() {
   async function output(mode: string, items = tasks) {
     if (!canExport) return;
     close();
-    cancelExport.current = false;
+    const controller = new AbortController();
+    cancelExport.current = controller;
     tell("");
     stop(false);
     let complete = 0,
@@ -874,7 +875,7 @@ function App() {
     function progress(done: number, bytes: number) {
       complete = done;
       // Always honor cancellation, even between visible progress updates.
-      if (cancelExport.current) return false;
+      if (controller.signal.aborted) return false;
       const now = performance.now();
       if (done < items.length && now - lastUpdate < 100) return true;
       lastUpdate = now;
@@ -886,11 +887,11 @@ function App() {
         total: items.length,
         file: t ? t.photo.file.name + " · " + t.key : "Finishing export…",
       });
-      return !cancelExport.current;
+      return !controller.signal.aborted;
     }
     progress(0, 0);
     try {
-      const bytes = await save(items, c, mode, progress);
+      const bytes = await save(items, c, mode, progress, controller.signal);
       const count = items.length + (items.length === 1 ? " file" : " files");
       if (bytes === null)
         tell(
@@ -922,6 +923,7 @@ function App() {
           : "Export failed. " + (e as Error).message,
       );
     } finally {
+      cancelExport.current = null;
       exportStatus(null);
     }
   }
@@ -1759,7 +1761,7 @@ function App() {
             className="outline"
             disabled={stopping}
             onClick={() => {
-              cancelExport.current = true;
+              cancelExport.current?.abort();
               stop(true);
             }}
           >

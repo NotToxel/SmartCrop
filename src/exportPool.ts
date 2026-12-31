@@ -82,6 +82,7 @@ export function exportPool(
         : 1;
   const lanes = Array.from({ length: count }, () => new Lane());
   let cursor = 0;
+  let closed = false;
   const ready = new Map<
     number,
     { lane: Lane; job: JpegJob; result: Promise<Blob[] | null> }
@@ -114,8 +115,10 @@ export function exportPool(
       const item = ready.get(i);
       if (!item) return null;
       const { job, lane, result } = item;
-      const blobs =
-        (await result) ?? (await browserJpegs(job).catch(() => null));
+      const processed = await result;
+      if (closed) return null;
+      const blobs = processed ?? (await browserJpegs(job).catch(() => null));
+      if (closed) return null;
       ready.delete(i);
       add(lane);
       if (blobs && c.metadata) {
@@ -125,6 +128,8 @@ export function exportPool(
       return blobs;
     },
     close() {
+      if (closed) return;
+      closed = true;
       lanes.forEach((lane) => lane.close());
       ready.clear();
     },
