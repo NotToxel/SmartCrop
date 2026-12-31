@@ -5,7 +5,7 @@ import { resolve, parse } from "node:path";
 import { pathToFileURL } from "node:url";
 
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 
 // Use real disk-backed JPEG files. Hash the inputs and check every downloaded crop.
 const [
@@ -84,13 +84,36 @@ try {
     if (/^https?:/.test(r.url())) errors.push(r.url());
   });
   await page.addInitScript(() => {
-    let decodes = 0;
+    let decodes = 0,
+      bitmaps = 0,
+      decodeMs = 0,
+      captureMs = 0,
+      captures = 0;
+    const bitmap = window.createImageBitmap;
+    window.createImageBitmap = async function (input, ...args) {
+      const start = performance.now();
+      const result = await bitmap.call(this, input, ...args);
+      if (input instanceof HTMLCanvasElement) {
+        captures++;
+        captureMs += performance.now() - start;
+      } else if (input instanceof File) bitmaps++;
+      return result;
+    };
     const decode = HTMLImageElement.prototype.decode;
     HTMLImageElement.prototype.decode = function () {
       decodes++;
-      return decode.call(this);
+      const start = performance.now();
+      return decode.call(this).finally(() => {
+        decodeMs += performance.now() - start;
+      });
     };
-    window.decodeCount = () => decodes;
+    window.decodeCount = () => ({
+      decodes,
+      bitmaps,
+      captures,
+      decodeMs: Math.round(decodeMs),
+      captureMs: Math.round(captureMs),
+    });
 
     const size = (w, h) => ({ enabled: true, w, h, min: 0, preset: "" });
     localStorage.setItem(
@@ -141,10 +164,58 @@ try {
   console.log("scan", await metrics(start));
   assert.equal(await page.locator("h1 span").innerText(), String(n));
   assert.equal(await page.locator(".issue").count(), 0);
+  // Sample the same Chrome processes throughout export. Summed working
+  // sets may double-count shared pages, so also report the renderer alone.
+  let monitor;
+  if (process.platform === "win32") {
+    const session = await browser.newBrowserCDPSession();
+    const { processInfo } = await session.send("SystemInfo.getProcessInfo");
+    const ids = processInfo.map((p) => Number(p.id)).join(",");
+    const renderers = processInfo
+      .filter((p) => p.type === "renderer")
+      .map((p) => Number(p.id))
+      .join(",");
+    monitor = spawn(
+      "powershell.exe",
+      [
+        "-NoProfile",
+        "-NonInteractive",
+        "-Command",
+        `
+      $renderers = @(${renderers})
+      while ($true) {
+        $ps = Get-Process -Id ${ids} -ErrorAction SilentlyContinue
+        if (!$ps) { break }
+        $r = ($ps | Where-Object {$renderers -contains $_.Id} | Measure-Object -Property WorkingSet64 -Sum).Sum
+        $all = ($ps | Measure-Object -Property WorkingSet64 -Sum).Sum
+        Write-Output "$r,$all"
+        Start-Sleep -Milliseconds 250
+      }`,
+      ],
+      { windowsHide: true, stdio: ["ignore", "pipe", "ignore"] },
+    );
+    monitor.stdout.setEncoding("utf8");
+    let data = "";
+    monitor.stdout.on("data", (s) => (data += s));
+    monitor.once("close", () => {
+      const samples = data
+        .trim()
+        .split(/\r?\n/)
+        .filter(Boolean)
+        .map((line) => line.split(",").map(Number));
+      if (samples.length)
+        console.log("Export sampled peak MB", {
+          renderer: Math.round(Math.max(...samples.map((s) => s[0])) / 1e6),
+          chrome: Math.round(Math.max(...samples.map((s) => s[1])) / 1e6),
+          samples: samples.length,
+        });
+    });
+  }
   const button = page.locator("button.export");
   assert.match(await button.innerText(), new RegExp(String(2 * n)));
   await button.click();
   const download = page.waitForEvent("download", { timeout: 1800000 });
+  await page.evaluate(() => window.stats());
   const begin = Date.now();
   await page.getByRole("button", { name: "Download ZIP" }).click();
   const reportProgress = setInterval(async () => {
@@ -156,13 +227,16 @@ try {
   }, 30000);
   const path = await download
     .then((file) => file.path())
-    .finally(() => clearInterval(reportProgress));
+    .finally(() => {
+      clearInterval(reportProgress);
+      monitor?.kill();
+    });
   console.log(
     "export",
     await metrics(begin),
     "ZIP bytes",
     statSync(path).size,
-    "image.decode calls",
+    "page decode and capture",
     await page.evaluate(() => window.decodeCount()),
   );
   // Verify CRCs, JPEG dimensions, and names without loading the entire ZIP into memory.
