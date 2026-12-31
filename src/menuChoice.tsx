@@ -38,7 +38,11 @@ export type Choice = {
 };
 type Entry = [LucideIcon, string?];
 const symbols: Record<string, Entry> = {
-  Browser: [Zap, "Fast Canvas resizing for everyday batches."],
+  "Output size": [Ratio, "Use the dimensions in Sizes."],
+  "Chosen resolution": [Ratio, "Use the dimensions in Sizes."],
+  "2× crop": [Ratio],
+  "3× crop": [Ratio],
+  Browser: [Zap, "Fast Canvas resizing for everyday use."],
   Pica: [ScanLine, "Sharpens edges and fine detail without AI."],
   "AI upscale": [
     Sparkles,
@@ -101,12 +105,10 @@ export function menuChoice(label: string, value: string): Choice | undefined {
       ),
     };
   }
-  const batch = value.startsWith("Batch · ");
-  const key = value.replace(/^(Batch|Remove) · /, "");
+  const batch = value.startsWith("Default · ");
+  const key = value.replace(/^(Default|Remove) · /, "");
   const entry = symbols[key];
   if (!entry) return;
-  const [Icon, detail] = batch
-    ? [Layers, "Follow Output automatically when batch settings change."]
-    : entry;
+  const [Icon, detail] = batch ? [Layers, "Follow changes in Output."] : entry;
   return { icon: <Icon size={17} strokeWidth={1.8} />, detail };
 }

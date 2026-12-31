@@ -8,20 +8,20 @@ const hints: Record<string, string> = {
     "Use local foreground detection and scene detail when no face is found.",
   "Custom crop": "Show eight resize handles around the active crop.",
   "Lock ratio": "Preserve the width-to-height ratio as you drag.",
-  "Photo resize": "Override the batch resize engine for these photos only.",
+  "Photo resize": "Override the resize engine for these photos only.",
   "Photo background":
     "Keep the original background or remove it with General or People.",
   "Sort by":
     "Order photos and export numbering. Date added follows import order. Resolution compares total pixels.",
-  Filter: "Show a subset of photos. Export still includes all kept crops.",
+  Filter: "Show a subset of photos. Use Export selected to limit the export.",
   Orientation: "Filter by the shape of the original photo.",
   "Preview sizes":
     "Choose which crop panels to display. Change export sizes under Sizes.",
   "Face boxes":
     "Show detected faces in the editor. These outlines stay out of exports.",
   Shade: "Show excluded areas with a solid shade or zebra stripes.",
-  Portrait: "Enable the first output size for this batch.",
-  Landscape: "Enable the second output size for this batch.",
+  Portrait: "Enable the first output size for all photos.",
+  Landscape: "Enable the second output size for all photos.",
   "Portrait preset":
     "Choose a portrait layout or set your own pixel dimensions.",
   "Landscape preset":
@@ -138,7 +138,7 @@ const topics = [
   ],
   [
     "Apply effects to selected photos",
-    "Open a preview to change one photo, or select photos and use the bottom toolbar. On phones, tap Effects. Photo settings override Output for both sizes. Choose “Use batch” to clear overrides. Selection does not limit export.",
+    "Open a preview to change one photo, or select photos and use the bottom toolbar. On phones, tap Effects. Photo settings override Output for both sizes. Choose “Reset effects” to clear overrides. Use Export selected for just those photos, including any hidden by filters. The main Export button starts with all photos.",
   ],
   [
     "Restore defaults",
@@ -150,7 +150,7 @@ const topics = [
   ],
   [
     "Export and privacy",
-    "Open a photo and choose Preview output to check the encoded result. Export includes every kept crop, even when filtered. Photos stay on this device. Keep photo metadata copies supported capture times, camera and author details without GPS. Settings persist after refresh, but photos, edits and logos do not. HEIC and TIFF are converted locally when supported. Animated and multi-page files export as stills.",
+    "Open a photo and choose Preview output to check the encoded result. Export includes every kept crop across filters unless you choose Selected. Photos stay on this device. Keep photo metadata copies supported capture times, camera and author details without GPS. Settings persist after refresh, but photos, edits and logos do not. HEIC and TIFF are converted locally when supported. Animated and multi-page files export as stills.",
   ],
 ];
 export function Guide() {
@@ -169,7 +169,7 @@ export function Guide() {
         <p>
           {device.folder
             ? "Save to folder and ZIP download are available."
-            : "Use Download ZIP to save the batch in this browser."}
+            : "Use Download ZIP to save all photos in this browser."}
         </p>
       </div>
     </div>

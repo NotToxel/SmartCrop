@@ -233,7 +233,7 @@ export const tokens = {
   "Modified time": "{time}",
   Folder: "{folder}",
   "Source extension": "{ext}",
-  "Batch count": "{total}",
+  "Export count": "{total}",
   Preset: "{preset}",
 };
 export function filename(

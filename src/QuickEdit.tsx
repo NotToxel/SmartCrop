@@ -97,7 +97,7 @@ export function QuickTools({
             aria-pressed={!active}
             onClick={() => apply({ [field]: undefined })}
           >
-            Batch · {batch}
+            Default · {batch}
           </button>
         </div>
         <div>
@@ -232,7 +232,7 @@ export function QuickTools({
           }
         >
           <RotateCcw />
-          Use batch
+          Reset effects
         </button>
       )}
     </div>

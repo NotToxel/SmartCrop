@@ -233,7 +233,7 @@ export async function save(
     if (error) throw error;
     size += data.length;
     if (size >= 0xffffffff)
-      throw Error("ZIP exceeds 4 GB. Use Save to folder for this batch.");
+      throw Error("ZIP exceeds 4 GB. Use Save to folder or select fewer photos.");
     chunks.push(new Blob([new Uint8Array(data)]));
   });
   for (const [i, t] of tasks.entries()) {

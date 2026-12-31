@@ -93,7 +93,7 @@ try {
     else assert.ok(clear > 10000 && clear < 140000);
   }
   await p.keyboard.press("Control+a");
-  await click("Use batch");
+  await click("Reset effects");
   assert.equal(await p.locator(".effectTag").count(), 0);
   await click("Reset all");
   assert.equal(await combo("File format").inputValue(), "Original");

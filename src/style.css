@@ -503,7 +503,7 @@ input[type="range"] {
   margin: 6px 0 0;
   cursor: pointer;
 }
-main fieldset {
+main > fieldset {
   display: flex;
   flex-direction: column;
   flex: 1;
@@ -1172,8 +1172,7 @@ dialog:has(.guide) {
 .sliderActions,
 .selection,
 .selection label,
-.pick,
-.effectBar {
+.pick {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -1329,7 +1328,7 @@ input[type="checkbox"]:disabled {
   gap: 4px;
 }
 .selection {
-  margin: 0 0 12px;
+  margin: 0;
   flex-wrap: wrap;
   gap: 12px;
 }
@@ -1347,38 +1346,6 @@ article.picked {
   border-color: #6087fb;
   box-shadow: inset 0 0 0 1px #6087fb;
 }
-.effectBar {
-  flex-wrap: wrap;
-  gap: 10px 16px;
-  padding: 12px 14px;
-  margin-bottom: 12px;
-  background: #f0f5ff;
-  border: 1px solid #d5e1ff;
-  border-radius: 12px;
-}
-.effectBar strong {
-  font-size: 13px;
-  color: #2047ad;
-}
-.effectBar small {
-  flex-basis: 100%;
-  line-height: 1.45;
-}
-.effectBar .select {
-  flex: 1;
-  min-width: 148px;
-}
-.effectBar select {
-  height: 33px;
-  font-size: 12px;
-}
-.effectBar .quiet {
-  padding: 6px;
-  white-space: nowrap;
-}
-.effectBar .fieldName {
-  color: #385179;
-}
 article .effectTag {
   color: #254fc7;
   background: #ebf1ff;
@@ -1387,28 +1354,7 @@ article .effectTag {
   overflow: hidden;
   max-width: 48%;
 }
-.large .effectBar {
-  margin: 0;
-}
-.large:has(.effectBar) .stage {
-  height: min(46vh, 530px);
-}
 
-@media (max-width: 900px) {
-  .large:has(.effectBar) .stage {
-    height: 28vh;
-  }
-  .effectBar {
-    gap: 8px;
-    padding: 10px;
-  }
-  .effectBar strong {
-    flex-basis: 100%;
-  }
-  .effectBar .select {
-    min-width: 132px;
-  }
-}
 @media (forced-colors: active) {
   input[type="checkbox"] {
     appearance: auto;
@@ -1447,33 +1393,6 @@ article.rangeRemove .pick input:after {
 .rangeHint {
   color: #194bbf;
   font-weight: 600;
-}
-main .effectBar {
-  display: flex;
-  flex-direction: row;
-  flex: none;
-  align-items: center;
-}
-
-.effectBar small {
-  font-size: 11px;
-}
-main .effectBar strong {
-  min-width: 94px;
-}
-@media (min-width: 901px) {
-  main .effectBar {
-    padding: 8px 12px;
-    gap: 5px 10px;
-  }
-  main .effectBar .select {
-    gap: 3px;
-  }
-  main .effectBar small {
-    white-space: nowrap;
-    text-overflow: ellipsis;
-    overflow: hidden;
-  }
 }
 
 .choiceHeading {
@@ -1642,16 +1561,7 @@ main .effectBar strong {
   font-size: 12px;
   line-height: 1.4;
 }
-.effectBar .illustrated .selectBox select {
-  padding-right: 23px;
-}
-.effectBar .selectBox > svg {
-  right: 6px;
-}
 @media (max-width: 480px) {
-  .effectBar .select {
-    flex-basis: 100%;
-  }
   .filters .illustrated .selectBox select {
     font-size: 11px;
   }
@@ -1837,29 +1747,6 @@ main .effectBar strong {
   .selection label {
     min-height: 30px;
   }
-  main .effectBar {
-    gap: 6px 8px;
-    padding: 10px;
-  }
-  main .effectBar strong {
-    flex-basis: auto;
-    min-width: 0;
-    margin-right: auto;
-  }
-  main .effectBar .select {
-    order: 2;
-    flex: 1;
-    min-width: 120px;
-  }
-  main .effectBar small {
-    display: none;
-  }
-  main .effectBar .quiet {
-    font-size: 11px;
-  }
-  .effectBar select {
-    height: 39px;
-  }
   footer {
     min-height: 40px;
     height: auto;
@@ -1961,43 +1848,6 @@ main .effectBar strong {
   background: #edf3ff;
   color: var(--blue);
 }
-.selectionPanel {
-  background: #eff4ff;
-  border: 1px solid #d5e1ff;
-  border-radius: 12px;
-  padding: 8px 12px;
-  margin-bottom: 10px;
-}
-.selectionPanel .selection {
-  margin: 0;
-  gap: 10px;
-  justify-content: space-between;
-}
-main .selectionPanel .effectBar {
-  padding: 6px 0 0;
-  margin: 0;
-  border: 0;
-  background: none;
-  align-items: end;
-  gap: 6px 10px;
-}
-main .selectionPanel .effectBar strong {
-  min-width: auto;
-  line-height: 33px;
-}
-main .selectionPanel .effectBar .select {
-  max-width: 246px;
-}
-main .selectionPanel .effectBar .quiet {
-  height: 33px;
-}
-main .selectionPanel .effectBar .quiet:first-of-type {
-  margin-left: auto;
-}
-main .selectionPanel .effectBar small {
-  flex-basis: auto;
-  line-height: 33px;
-}
 .grid article {
   padding: 9px 12px;
   border-radius: 12px;
@@ -2028,15 +1878,6 @@ main .selectionPanel .effectBar small {
   }
   .imports {
     gap: 4px;
-  }
-  .selectionPanel {
-    padding: 6px 9px;
-  }
-  .selectionPanel .selection small {
-    font-size: 11px;
-  }
-  main .selectionPanel .effectBar strong {
-    line-height: 30px;
   }
 }
 @media (max-width: 370px) {
@@ -2268,9 +2109,6 @@ main .selectionPanel .effectBar small {
   .grid .pane:only-child :is(.stage, .excluded) {
     height: 246px;
   }
-  main .selectionPanel .effectBar .select {
-    max-width: none;
-  }
   .controls :is(input, button, select) {
     scroll-margin-top: 36px;
   }
@@ -2278,14 +2116,7 @@ main .selectionPanel .effectBar small {
     scroll-margin-top: calc(20dvh + 80px);
   }
 }
-@media (max-width: 380px) {
-  .selectionPanel .selection {
-    gap: 2px;
-  }
-  .selectionPanel .selection small {
-    font-size: 10px;
-  }
-}
+
 .morePresets {
   margin-left: auto;
   color: var(--blue);
@@ -2856,25 +2687,6 @@ dialog.large:has(.samples, .reviewSheet) {
     min-height: 44px;
   }
 }
-@media (min-width: 1160px) {
-  main .selectionPanel {
-    align-self: flex-start;
-    width: fit-content;
-    max-width: 100%;
-    padding: 10px 14px;
-  }
-  main .selectionPanel .selection {
-    justify-content: flex-start;
-    gap: 24px;
-  }
-  main .selectionPanel .effectBar .select {
-    flex: 1 1 183px;
-    min-width: 174px;
-  }
-  main .selectionPanel .effectBar .quiet:first-of-type {
-    margin-left: 0;
-  }
-}
 
 main {
   padding-bottom: 12px;
@@ -2946,20 +2758,64 @@ main .selectionPanel {
     0 6px 32px #14224a29,
     0 1px 4px #14224a0d;
 }
-main .selectionPanel .selection {
-  justify-content: space-between;
-  gap: 6px;
+
+.effectBar .illustrated .selectBox select {
+  padding-right: 24px;
 }
-main .selectionPanel .effectBar .select {
-  max-width: none;
-  flex: 1;
-  min-width: 140px;
+.effectBar .selectBox > svg {
+  right: 6px;
 }
-main .selectionPanel .effectBar .quiet {
+.selection strong {
+  color: var(--blue);
+  font-size: 13px;
+  white-space: nowrap;
+}
+.selection small {
+  font-size: 11px;
+}
+.selection .exportPicked {
+  margin-left: auto;
+  gap: 4px;
+  font-size: 12px;
+  padding: 8px 12px;
+}
+.selection .clearPicked,
+.selection .expandEffects {
+  padding: 7px;
+  min-height: 32px;
+  font-size: 12px;
+}
+.selection .expandEffects {
+  display: none;
+  background: #edf3ff;
+  color: #204fc1;
+}
+.expandEffects[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+.effectBar {
+  display: flex;
+  gap: 10px;
+  border: 0;
+  padding: 8px 0 0;
+  align-items: end;
+  min-width: 0;
   margin: 0;
 }
-main .selectionPanel .effectBar strong {
-  color: var(--blue);
+.effectBar .select {
+  min-width: 176px;
+  flex: 1;
+  gap: 4px;
+}
+.effectBar select {
+  height: 34px;
+  font-size: 12px;
+}
+.effectBar .quiet {
+  padding: 6px;
+  font-size: 12px;
+  height: 34px;
+  white-space: nowrap;
 }
 main .grid {
   scrollbar-gutter: stable;
@@ -2967,53 +2823,92 @@ main .grid {
 .selectionPanel + .grid::after {
   content: "";
   display: block;
-  height: 142px;
+  height: 156px;
 }
-.expandEffects {
-  display: none;
+.exportOptions .exportScope {
+  display: flex;
+  gap: 4px;
+  background: #edf2fa;
+  border-radius: 12px;
+  padding: 4px;
+}
+.exportOptions .exportScope button {
+  flex: 1;
+  justify-content: center;
+  border: 0;
+  background: none;
+  padding: 8px;
+  min-height: 36px;
+  font-size: 13px;
+}
+.exportOptions .exportScope button[aria-pressed="true"] {
+  background: white;
+  box-shadow: 0 1px 3px #182e5720;
+  color: var(--blue);
 }
 @media (max-width: 1150px) {
   main .selectionPanel {
-    width: min(510px, calc(100% - 10px));
-    padding: 9px 12px;
+    width: min(570px, calc(100% - 12px));
+    padding: 10px;
   }
-  main .selectionPanel .effectBar strong {
-    margin-right: auto;
-  }
-  main .selectionPanel .effectBar .select {
-    order: 3;
-    flex-basis: 40%;
-  }
-  main .selectionPanel .effectBar[data-expanded="false"] .select,
-  main
-    .selectionPanel
-    .effectBar[data-expanded="false"]
-    .quiet:not(:last-child) {
-    display: none;
-  }
-  .expandEffects {
-    display: flex;
-    background: #eef3ff;
-    color: #154ac5;
-    font-size: 12px;
-  }
-  .selectionPanel:has([data-expanded="true"]) + .grid::after {
-    height: 270px;
-  }
-}
-@media (max-width: 600px) {
-  main .selectionPanel .selection small:not(.rangeHint) {
+  .selection small:not(.rangeHint) {
     position: absolute;
     clip-path: inset(50%);
     width: 1px;
     height: 1px;
     overflow: hidden;
   }
-  main .selectionPanel .effectBar {
-    gap: 5px;
+  .selection .expandEffects {
+    display: flex;
   }
-  main .selectionPanel .effectBar .select {
-    min-width: 116px;
+  .effectBar[data-expanded="false"] {
+    display: none;
+  }
+  .effectBar {
+    flex-wrap: wrap;
+  }
+  .effectBar .select {
+    flex-basis: 45%;
+    min-width: 185px;
+  }
+  .effectBar select {
+    height: 38px;
+  }
+  .selectionPanel:has([data-expanded="true"]) + .grid::after {
+    height: 285px;
+  }
+}
+@media (max-width: 560px) {
+  .selection .exportPicked span {
+    display: none;
+  }
+  .selection label {
+    order: 3;
+    flex-basis: calc(100% - 44px);
+  }
+  .selection .clearPicked {
+    order: 4;
+    margin-left: auto;
+  }
+  .selection strong {
+    white-space: normal;
+    flex: 1;
+    min-width: 65px;
+  }
+  .selection .expandEffects {
+    margin-left: auto;
+  }
+  .selection .exportPicked {
+    margin-left: 0;
+  }
+  .selection {
+    gap: 4px;
+  }
+  .selectionPanel:has([data-expanded="true"]) + .grid::after {
+    height: 380px;
+  }
+  .effectBar .select {
+    flex-basis: 100%;
   }
 }
 .cropDetails {

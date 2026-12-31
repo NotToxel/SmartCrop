@@ -611,7 +611,7 @@ function App() {
   }
   function add(files: File[]) {
     if (task.running || locked) {
-      tell("Finish the current batch first.");
+      tell("Wait for processing to finish.");
       return;
     }
     const ids = new Set(photos.map((p) => p.id)),
@@ -747,6 +747,14 @@ function App() {
   );
   const picked = photos.filter((p) => p.picked && !p.error);
   const selectable = visible.filter((r) => !r.p.error);
+  const hiddenCount =
+    picked.length - selectable.filter((r) => r.p.picked).length;
+  const selectedTasks = useMemo(
+    () => tasks.filter((t) => t.photo.picked),
+    [tasks],
+  );
+  const selectionOnly = modal === "exportSelected";
+  const exportItems = selectionOnly ? selectedTasks : tasks;
   const allPicked =
     selectable.length > 0 && selectable.every((r) => r.p.picked);
   const selection = useSelection(
@@ -1317,41 +1325,44 @@ function App() {
                 role="region"
                 aria-label="Selected photos"
               >
-                <div className="selection">
-                  <label>
-                    <input
-                      type="checkbox"
-                      checked={allPicked}
-                      disabled={!selectable.length}
-                      ref={(el) => {
-                        if (el)
-                          el.indeterminate =
-                            !allPicked && selectable.some((r) => r.p.picked);
-                      }}
-                      onChange={selection.toggleVisible}
-                    />
-                    Select visible
-                  </label>
-                  <small
-                    aria-live="polite"
-                    className={selection.hint ? "rangeHint" : ""}
-                  >
-                    {selection.hint ||
-                      (device.touch
-                        ? "Tap the corner of another photo to toggle it."
-                        : "Shift for a range · " +
-                          device.modifier +
-                          "-click to toggle · Esc to clear")}
-                  </small>
-                </div>
                 <PhotoEffects
-                  c={c}
-                  hiddenCount={
-                    picked.length - selectable.filter((r) => r.p.picked).length
+                  hiddenCount={hiddenCount}
+                  canExport={canExport}
+                  onExport={() => show("exportSelected")}
+                  clear={() => selection.bulk(false)}
+                  visibleControl={
+                    <>
+                      <label>
+                        <input
+                          type="checkbox"
+                          checked={allPicked}
+                          disabled={!selectable.length}
+                          ref={(el) => {
+                            if (el)
+                              el.indeterminate =
+                                !allPicked &&
+                                selectable.some((r) => r.p.picked);
+                          }}
+                          onChange={selection.toggleVisible}
+                        />
+                        Select visible
+                      </label>
+                      <small
+                        aria-live="polite"
+                        className={selection.hint ? "rangeHint" : ""}
+                      >
+                        {selection.hint ||
+                          (device.touch
+                            ? "Tap the corner of another photo to toggle it."
+                            : "Shift for a range · " +
+                              device.modifier +
+                              "-click to toggle · Esc to clear")}
+                      </small>
+                    </>
                   }
+                  c={c}
                   items={picked}
                   apply={(changes) => applyEffects(picked, changes)}
-                  clear={() => selection.bulk(false)}
                 />
               </div>
             )}
@@ -1538,7 +1549,7 @@ function App() {
       {modal === "clear" && (
         <Dialog title="Clear all photos?" close={close}>
           <p>
-            This removes the batch and manual adjustments. Original files stay
+            This removes all photos and manual adjustments. Original files stay
             untouched.
           </p>
           <div className="actions">
@@ -1633,36 +1644,71 @@ function App() {
           </button>
         </Dialog>
       )}
-      {modal === "export" && (
+      {(modal === "export" || selectionOnly) && (
         <Dialog
           title={
-            "Export " + tasks.length + (tasks.length === 1 ? " crop" : " crops")
+            "Export " +
+            exportItems.length +
+            (exportItems.length === 1 ? " crop" : " crops")
           }
           close={close}
         >
-          {tasks.length >= 500 && (
+          {exportItems.length >= 500 && (
             <p>
-              For large batches, save to a folder when available. ZIP files are
+              For large exports, save to a folder when available. ZIP files are
               limited to 4 GB.
             </p>
           )}
           <div className="exportOptions">
-            <p>
-              {paused ? "Includes completed photos only. " : ""}All kept crops
-              across filters · {c.format} format
+            {picked.length > 0 && (
+              <div
+                className="exportScope"
+                role="group"
+                aria-label="Photos to export"
+              >
+                <button
+                  aria-pressed={!selectionOnly}
+                  onClick={() => show("export")}
+                >
+                  All photos ({photos.length})
+                </button>
+                <button
+                  aria-pressed={selectionOnly}
+                  onClick={() => show("exportSelected")}
+                >
+                  Selected ({picked.length})
+                </button>
+              </div>
+            )}
+            <p aria-live="polite">
+              {paused ? "Includes completed photos only. " : ""}
+              {selectionOnly
+                ? "Only kept crops from selected photos."
+                : "All kept crops across filters."}
+              {selectionOnly && hiddenCount > 0
+                ? " Includes " + hiddenCount + " selected outside this view."
+                : ""}{" "}
+              {c.format} format
             </p>
-            <button className="reviewLink" onClick={() => show("review")}>
-              Preview all
-            </button>
+            {!exportItems.length && (
+              <p role="status">
+                No kept crops. Keep a crop or change the selection to export.
+              </p>
+            )}
+            {!selectionOnly && exportItems.length > 0 && (
+              <button className="reviewLink" onClick={() => show("review")}>
+                Preview all
+              </button>
+            )}
             <div className="exportSizes">
               {keys.map(
                 (k) =>
-                  tasks.some((t) => t.key === k) && (
+                  exportItems.some((t) => t.key === k) && (
                     <span key={k}>
                       {k} ·{" "}
                       {Array.from(
                         new Set(
-                          tasks
+                          exportItems
                             .filter((t) => t.key === k)
                             .map((t) => {
                               const { w, h } = dimensions(t, c);
@@ -1700,8 +1746,9 @@ function App() {
                 (mode !== "Folder" || device.folder) && (
                   <button
                     key={mode}
+                    disabled={!exportItems.length}
                     aria-label={label}
-                    onClick={() => output(mode)}
+                    onClick={() => output(mode, exportItems)}
                   >
                     <Icon />
                     <span>

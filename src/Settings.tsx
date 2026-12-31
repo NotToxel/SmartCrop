@@ -863,7 +863,7 @@ export function Settings({
               )}
               <p>
                 {c.engine === "Browser"
-                  ? "Canvas resizes photos using your browser’s high-quality smoothing. Fast for batches."
+                  ? "Canvas resizes photos using your browser’s high-quality smoothing. Fast for large collections."
                   : c.engine === "Pica"
                     ? "Magic Kernel Sharp adds edge contrast. Try it for detailed enlargements."
                     : "Chosen resolution exports the exact dimensions in Sizes. AI runs when enlargement is needed. The 2× and 3× choices multiply the cropped source pixels instead."}

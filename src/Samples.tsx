@@ -110,7 +110,7 @@ export function Samples({
             checked={ai}
             onChange={(e) => setAI(e.target.checked)}
           />
-          AI subject framing for this batch
+          AI subject framing for all photos
         </label>
         <button
           className="primary"
