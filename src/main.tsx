@@ -599,9 +599,7 @@ function App() {
     }
     try {
       await Promise.all(
-        Array.from({ length: Math.min(batch.length, concurrency) }, (_, i) =>
-          lane(i),
-        ),
+        Array.from({ length: concurrency(batch) }, (_, i) => lane(i)),
       );
     } finally {
       flush(true);

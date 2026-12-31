@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 // Run builds in alternating order against the same files, in fresh offline pages.
 import { chromium } from "playwright";
 import { readdirSync } from "node:fs";
@@ -17,6 +18,30 @@ const files = readdirSync(dir)
   .map((f) => resolve(dir, f));
 assert.equal(files.length, +n);
 const browser = await chromium.launch({ channel: "chrome", headless: true });
+const browserSession = await browser.newBrowserCDPSession();
+async function rendererPeak() {
+  if (process.platform !== "win32") return;
+  const { processInfo } = await browserSession.send(
+    "SystemInfo.getProcessInfo",
+  );
+  const ids = processInfo
+    .filter((p) => p.type === "renderer")
+    .map((p) => Number(p.id));
+  if (!ids.length) return;
+  const value = execFileSync(
+    "powershell.exe",
+    [
+      "-NoProfile",
+      "-NonInteractive",
+      "-Command",
+      "(Get-Process -Id " +
+        ids.join(",") +
+        " -ErrorAction SilentlyContinue | Measure-Object -Property PeakWorkingSet64 -Maximum).Maximum",
+    ],
+    { encoding: "utf8", windowsHide: true },
+  );
+  return Math.round(Number(value) / 1e6);
+}
 try {
   for (let i = 0; i < +repeats; i++) {
     for (const build of i % 2 ? [...builds].reverse() : builds) {
@@ -102,6 +127,7 @@ try {
           round: i + 1,
           ms,
           first,
+          rendererPeakMB: await rendererPeak(),
           ...stats,
           faceCount: faces.reduce((s, [, f]) => s + f.length, 0),
           digest: createHash("sha256")

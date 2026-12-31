@@ -4,10 +4,17 @@ import { convert } from "./convert";
 import type { Config, Face, Photo } from "./crop";
 
 type Result = { thumb: Blob; faces: Face[] };
-export const concurrency = Math.max(
-  1,
-  Math.min(4, Math.floor((navigator.hardwareConcurrency || 4) / 2)),
-);
+import { scanLanes } from "./scanLanes";
+export function concurrency(photos: Photo[]) {
+  const memory = (navigator as Navigator & { deviceMemory?: number })
+    .deviceMemory;
+  return scanLanes(
+    photos,
+    navigator.hardwareConcurrency || 4,
+    memory,
+    matchMedia("(pointer: coarse)").matches,
+  );
+}
 const pool: { worker: Worker; ready: Promise<Result> }[] = [];
 function request(
   worker: Worker,
