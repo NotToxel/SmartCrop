@@ -306,6 +306,7 @@ fieldset {
   min-height: 0;
 }
 .sidebar {
+  scrollbar-gutter: stable;
   background: white;
   border-left: 1px solid var(--line);
   overflow: auto;
@@ -960,4 +961,62 @@ article {
   .grid .panes {
     flex-direction: column;
   }
+}
+
+.version {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: #52617a;
+  background: #f0f3f8;
+  padding: 3px 6px;
+  border-radius: 6px;
+}
+@media (max-width: 900px) {
+  html {
+    scrollbar-gutter: stable;
+  }
+  .sidebar {
+    scrollbar-gutter: auto;
+  }
+}
+@media (max-width: 480px) {
+  .brand {
+    position: relative;
+    padding-bottom: 9px;
+  }
+  .version {
+    position: absolute;
+    left: 38px;
+    bottom: 0;
+    background: none;
+    padding: 0;
+    font-size: 10px;
+  }
+}
+.controls section {
+  min-width: 0;
+}
+.controls input[type="file"] {
+  max-width: 100%;
+  height: auto;
+  padding: 8px;
+}
+.controls img {
+  max-width: 100%;
+  max-height: 60px;
+  object-fit: contain;
+  background: #edf0f6;
+}
+.controls label:has(input[type="color"]) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.controls label input[type="color"] {
+  width: 56px;
+  padding: 3px;
+}
+.finished {
+  background: repeating-conic-gradient(#ddd 0 25%, white 0 50%) 0/16px 16px;
 }

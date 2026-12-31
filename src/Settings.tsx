@@ -17,11 +17,28 @@ const presets = {
     ["Galaxy S24", 1080, 2340],
     ["Galaxy S24+ / Ultra", 1440, 3120],
     ["Tall 9:16", 2052, 3648],
+    ["Stories & Reels · 9:16", 1080, 1920],
+    ["Social post · 4:5", 1080, 1350],
+    ["Square · 1:1", 1080, 1080],
+    ["Photo · 2:3", 1200, 1800],
+    ["Portrait · 3:4", 1536, 2048],
+    ["Pin · 2:3", 1000, 1500],
+    ["Phone · 9:19.5", 1170, 2535],
+    ["A4 · 300 ppi", 2480, 3508],
   ],
   Landscape: [
     ["Full HD · 1080p", 1920, 1080],
     ["QHD · 1440p", 2560, 1440],
     ["4K UHD", 3840, 2160],
+    ["HD thumbnail · 16:9", 1280, 720],
+    ["Link preview · 1.91:1", 1200, 630],
+    ["Square · 1:1", 1080, 1080],
+    ["Photo · 3:2", 1800, 1200],
+    ["Tablet · 4:3", 2048, 1536],
+    ["Laptop · 16:10", 2560, 1600],
+    ["Ultrawide", 3440, 1440],
+    ["Profile banner · 3:1", 1500, 500],
+    ["A4 · 300 ppi", 3508, 2480],
   ],
 } as const;
 export function Select({
@@ -111,17 +128,22 @@ function Slider({
   change,
   min = 0,
   max = 100,
+  unit = "%",
 }: {
   label: string;
   value: number;
   change: (n: number) => void;
   min?: number;
+  unit?: string;
   max?: number;
 }) {
   return (
     <label className="slider">
       {label}
-      <b>{value}%</b>
+      <b>
+        {value}
+        {unit}
+      </b>
       <input
         type="range"
         min={min}
@@ -144,6 +166,7 @@ export function Settings({
   reset: () => void;
 }) {
   const [tab, set] = useState("Sizes");
+  const [logoError, setLogoError] = useState("");
   function size(k: Key) {
     const s = c[k],
       opts = presets[k],
@@ -195,7 +218,7 @@ export function Settings({
   }
   function block(
     name: string,
-    k: "watermark" | "border" | "rename" | "all",
+    k: "watermark" | "border" | "rename" | "all" | "removeBackground",
     body?: ReactNode,
   ) {
     return (
@@ -347,40 +370,222 @@ export function Settings({
                 />
               )}
             </section>
+            <section>
+              <h3>Resize engine</h3>
+              <Select
+                label="Resize engine"
+                options={["Browser", "Lanczos", "AI upscale"]}
+                value={c.engine}
+                onChange={(engine) => update({ engine })}
+              />
+              <p>
+                {c.engine === "Browser"
+                  ? "Fast, high-quality browser resizing."
+                  : c.engine === "Lanczos"
+                    ? "Use ImageMagick for sharp, detailed resizing."
+                    : "Enhance enlargements locally with a 3× model. Output stays at the selected size. Smaller outputs use Lanczos. Large batches can take longer."}
+              </p>
+            </section>
+            {block(
+              "Remove background",
+              "removeBackground",
+              <p>
+                AI isolates the main subject. PNG and WebP keep transparency.
+                JPEG uses white.
+              </p>,
+            )}
             {block(
               "Watermark",
               "watermark",
               <>
-                <input
-                  aria-label="Watermark text"
-                  value={c.caption}
-                  onChange={(e) => update({ caption: e.target.value })}
-                />
                 <Select
-                  label="Position"
-                  options={[
-                    "Top left",
-                    "Top center",
-                    "Top right",
-                    "Center",
-                    "Bottom left",
-                    "Bottom center",
-                    "Bottom right",
-                  ]}
-                  value={c.position}
-                  onChange={(position) => update({ position })}
+                  label="Watermark type"
+                  options={["Text", "Profile link", "Image"]}
+                  value={c.markType}
+                  onChange={(markType) =>
+                    update(
+                      markType === "Profile link"
+                        ? {
+                            markType,
+                            position: "Bottom right",
+                            tiled: false,
+                            angle: 0,
+                          }
+                        : { markType },
+                    )
+                  }
+                />
+                {c.markType === "Image" ? (
+                  <>
+                    <input
+                      aria-label="Watermark image"
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp"
+                      onChange={async (e) => {
+                        const file = e.target.files?.[0];
+                        if (!file) return;
+                        try {
+                          if (
+                            !["image/png", "image/jpeg", "image/webp"].includes(
+                              file.type,
+                            )
+                          )
+                            throw Error();
+                          const bitmap = await createImageBitmap(file);
+                          const el = document.createElement("canvas"),
+                            scale = Math.min(
+                              1,
+                              2048 / Math.max(bitmap.width, bitmap.height),
+                            );
+                          el.width = Math.max(
+                            1,
+                            Math.round(bitmap.width * scale),
+                          );
+                          el.height = Math.max(
+                            1,
+                            Math.round(bitmap.height * scale),
+                          );
+                          el.getContext("2d")!.drawImage(
+                            bitmap,
+                            0,
+                            0,
+                            el.width,
+                            el.height,
+                          );
+                          bitmap.close();
+                          update({ logo: el.toDataURL() });
+                          setLogoError("");
+                        } catch {
+                          setLogoError(
+                            "Choose a valid PNG, JPEG or WebP image.",
+                          );
+                        }
+                      }}
+                    />
+                    {logoError && <p role="alert">{logoError}</p>}
+                    {c.logo && <img src={c.logo} alt="Watermark image" />}
+                    <p>Image watermarks last for this session.</p>
+                    <Slider
+                      label="Logo width"
+                      min={1}
+                      value={c.logoWidth}
+                      change={(logoWidth) => update({ logoWidth })}
+                    />
+                  </>
+                ) : (
+                  <>
+                    {c.markType === "Text" ? (
+                      <input
+                        placeholder="Watermark text"
+                        aria-label="Watermark text"
+                        value={c.caption}
+                        onChange={(e) => update({ caption: e.target.value })}
+                      />
+                    ) : (
+                      <>
+                        <input
+                          aria-label="BeReal username"
+                          placeholder="BeReal username"
+                          autoComplete="off"
+                          value={c.handle}
+                          onChange={(e) =>
+                            update({ handle: e.target.value.replace(/^@/, "") })
+                          }
+                        />
+                        <p>bere.al/{c.handle || "username"}</p>
+                      </>
+                    )}
+                    <Select
+                      label="Font"
+                      options={[
+                        "Sans-serif",
+                        "Serif",
+                        "Monospace",
+                        "Cursive",
+                        "Georgia",
+                        "Verdana",
+                      ]}
+                      value={c.font}
+                      onChange={(font) => update({ font })}
+                    />
+                    <label>
+                      Text color
+                      <input
+                        type="color"
+                        aria-label="Text color"
+                        value={c.ink}
+                        onChange={(e) => update({ ink: e.target.value })}
+                      />
+                    </label>
+                    <Slider
+                      label="Text size"
+                      min={8}
+                      max={500}
+                      unit=" px"
+                      value={c.size}
+                      change={(size) => update({ size })}
+                    />
+                  </>
+                )}
+                <h3>
+                  Repeat across image
+                  <Toggle
+                    name="Repeat across image"
+                    on={c.tiled}
+                    change={() => update({ tiled: !c.tiled })}
+                  />
+                </h3>
+                {c.tiled ? (
+                  <Slider
+                    label="Spacing"
+                    min={24}
+                    max={500}
+                    unit=" px"
+                    value={c.spacing}
+                    change={(spacing) => update({ spacing })}
+                  />
+                ) : (
+                  <>
+                    <Select
+                      label="Position"
+                      options={[
+                        "Top left",
+                        "Top center",
+                        "Top right",
+                        "Middle left",
+                        "Center",
+                        "Middle right",
+                        "Bottom left",
+                        "Bottom center",
+                        "Bottom right",
+                      ]}
+                      value={c.position}
+                      onChange={(position) => update({ position })}
+                    />
+                    <Slider
+                      label="Inset"
+                      max={40}
+                      value={c.inset}
+                      change={(inset) => update({ inset })}
+                    />
+                  </>
+                )}
+                <Slider
+                  label="Angle"
+                  min={-180}
+                  max={180}
+                  unit="°"
+                  value={c.angle}
+                  change={(angle) => update({ angle })}
                 />
                 <Slider
                   label="Opacity"
                   value={c.opacity}
                   change={(opacity) => update({ opacity })}
                 />
-                <Num
-                  label="Font size"
-                  value={c.size}
-                  max={500}
-                  change={(size) => update({ size })}
-                />
+                <p>
+                  Text size and spacing scale with the short edge from 1080 px.
+                </p>
               </>,
             )}
             {block(

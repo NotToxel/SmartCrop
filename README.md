@@ -25,13 +25,21 @@ To make a standalone offline build, run `npm run build` and open the generated `
 - Open common image formats through the browser and local WebAssembly decoders, including HEIC/HEIF and TIFF where supported by the bundled decoder.
 - Keep photo processing in the browser. SmartCrop has no application server and does not upload photos.
 
+## Output tools
+
+Choose **Sizes** for presets including social posts, square crops, wallpapers, and A4. Each preset sets pixel dimensions. Orientation routing still uses the portrait and landscape slots. Use **Crop both** with one slot enabled to give every photo the same square crop.
+
+Under **Output**, choose **Browser** for speed, **Lanczos** for detailed resampling, or **AI upscale** for enlargements. The AI model processes overlapping tiles at 3× and fits the result to the requested dimensions. It uses Lanczos for reductions. **Remove background** estimates a foreground mask. Choose PNG or WebP for transparency. JPEG fills the background with white. Check fine edges in **Preview output** before exporting a batch.
+
+**Watermark** supports text, a BeReal profile link, or a local PNG, JPEG, or WebP logo. Choose a position or repeat the mark across the image. Uploaded logos are reduced to a maximum edge of 2048 pixels and cleared on reload.
+
 ## Privacy and limitations
 
 Photo pixels and crop edits are processed on the device. Settings may be stored in browser local storage. The hosted page must be downloaded from GitHub Pages, and the app uses no analytics or photo upload service.
 
 Face detection can miss faces or identify unrelated objects. Review important results. Very large images and some camera RAW variants may fail or exceed browser memory limits. ZIP exports have a 4 GB format limit, and practical browser limits can be lower. Canvas based exports do not preserve original image metadata.
 
-The deployment workflow builds a static site; it does not run a load test or establish a service level for a particular visitor count. The standalone bundle is intentionally self-contained and is about 14 MB before transfer compression, so first load time depends on the user's connection and device.
+The deployment workflow builds a static site; it does not run a load test or establish a service level for a particular visitor count. The standalone bundle is intentionally self-contained and is about 20 MB before transfer compression, so first load time depends on the user's connection and device.
 
 ## Development
 
@@ -47,6 +55,7 @@ Useful commands:
 ```sh
 npm test          # crop geometry and naming tests
 npm run build     # type-check and create dist/index.html plus SmartCrop.html
+node tests/enhance.mjs # offline AI, resize, and watermark checks
 npm run smoke     # exercise the built release in Chrome with Playwright
 npm run batch     # batch queue behavior with repeated JPEG inputs
 npm run formats   # conversion and ZIP export; downloads a fixture unless HEIC_FIXTURE is set
@@ -80,5 +89,7 @@ The workflow also supports manual runs from **Actions → CI and GitHub Pages �
 ## Credits and licenses
 
 SmartCrop is distributed under the [Apache License 2.0](Apache-2.0.txt). Third party notices are embedded in the standalone HTML release. The detector uses [YuNet](https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet); image decoding uses [Magick WASM](https://github.com/dlemstra/magick-wasm); inference uses [ONNX Runtime Web](https://github.com/microsoft/onnxruntime). Sample photographs are from Unsplash and are covered by the [Unsplash License](https://unsplash.com/license).
+
+The bundled Apache 2.0 models are [U²-Net small](https://github.com/xuebinqin/U-2-Net) from [rembg](https://github.com/danielgatis/rembg/releases/download/v0.0.0/u2netp.onnx) and [super-resolution-10](https://huggingface.co/onnxmodelzoo/super-resolution-10) from ONNX Model Zoo.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for changes and [SECURITY.md](SECURITY.md) for vulnerability reports.

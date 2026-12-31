@@ -1,4 +1,6 @@
 import {
+  FilterType,
+  MagickGeometry,
   ColorSpace,
   ImageMagick,
   MagickFormat,
@@ -11,7 +13,12 @@ import { gunzipSync } from "fflate";
 self.onmessage = async ({
   data,
 }: {
-  data: { file: File; preview: boolean; wasm?: string };
+  data: {
+    file: File;
+    preview: boolean;
+    resize?: [number, number];
+    wasm?: string;
+  };
 }) => {
   try {
     if (data.wasm) {
@@ -34,8 +41,12 @@ self.onmessage = async ({
         image.colorSpace = ColorSpace.sRGB;
       const w = image.width,
         h = image.height;
-      if (data.preview) {
-        if (Math.max(w, h) > 1152) image.scale(1152, 1152);
+      if (data.preview || data.resize) {
+        if (data.resize) {
+          const geometry = new MagickGeometry(...data.resize);
+          geometry.ignoreAspectRatio = true;
+          image.resize(geometry, FilterType.Lanczos);
+        } else if (Math.max(w, h) > 1152) image.scale(1152, 1152);
         const rgba = image.getPixels((p) =>
           p.toByteArray(0, 0, image.width, image.height, "RGBA"),
         );

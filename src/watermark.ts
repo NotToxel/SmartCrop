@@ -1,0 +1,77 @@
+import type { Config } from "./crop";
+export async function watermark(ctx: CanvasRenderingContext2D, c: Config) {
+  const { width: w, height: h } = ctx.canvas,
+    short = Math.min(w, h),
+    scale = short / 1080;
+  const logo = c.markType === "Image" ? new Image() : null;
+  const text =
+    c.markType === "Profile link"
+      ? c.handle.trim()
+        ? "bere.al/" + c.handle.trim()
+        : ""
+      : c.caption;
+  if (logo) {
+    if (!c.logo) throw Error("Choose a watermark image in Output.");
+    logo.src = c.logo;
+    await logo.decode();
+  } else if (!text.trim())
+    throw Error("Enter watermark text or a username in Output.");
+  ctx.save();
+  ctx.globalAlpha = c.opacity / 100;
+  ctx.font = "600 " + c.size * scale + "px " + c.font;
+  ctx.textBaseline = "middle";
+  ctx.textAlign = "center";
+  ctx.fillStyle = c.ink;
+  if (!logo) {
+    ctx.shadowColor = "#0009";
+    ctx.shadowBlur = 5 * scale;
+  }
+  const width = logo ? (w * c.logoWidth) / 100 : ctx.measureText(text).width,
+    height = logo ? (width * logo.height) / logo.width : c.size * scale * 1.2;
+  const angle = (c.angle * Math.PI) / 180,
+    cos = Math.abs(Math.cos(angle)),
+    sin = Math.abs(Math.sin(angle));
+  const bw = width * cos + height * sin,
+    bh = height * cos + width * sin;
+  const border = c.border ? c.thickness : 0;
+  const pad = Math.min(
+    short * 0.48,
+    border + (c.tiled ? 0 : (c.inset * short) / 100),
+  );
+  const fit = Math.min(1, (w - 2 * pad) / bw, (h - 2 * pad) / bh);
+  function stamp(x: number, y: number) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+    ctx.scale(fit, fit);
+    if (logo) ctx.drawImage(logo, -width / 2, -height / 2, width, height);
+    else ctx.fillText(text, 0, 0);
+    ctx.restore();
+  }
+  if (c.tiled) {
+    const gap = Math.max(1, c.spacing * scale),
+      dx = bw * fit + gap,
+      dy = bh * fit + gap;
+    const cols = Math.ceil(w / dx / 2),
+      rows = Math.ceil(h / dy / 2);
+    for (let j = -rows; j <= rows; j++)
+      for (let i = -cols; i <= cols; i++)
+        stamp(w / 2 + (i + (j % 2) * 0.5) * dx, h / 2 + j * dy);
+  } else {
+    const x = pad + (bw * fit) / 2,
+      y = pad + (bh * fit) / 2;
+    stamp(
+      c.position.includes("left")
+        ? x
+        : c.position.includes("right")
+          ? w - x
+          : w / 2,
+      c.position.startsWith("Top")
+        ? y
+        : c.position.startsWith("Bottom")
+          ? h - y
+          : h / 2,
+    );
+  }
+  ctx.restore();
+}

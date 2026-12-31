@@ -331,7 +331,15 @@ function App() {
   }, []);
   useEffect(() => {
     try {
-      localStorage.setItem(storage, JSON.stringify(c));
+      localStorage.setItem(
+        storage,
+        JSON.stringify({
+          ...c,
+          logo: "",
+          markType: c.markType === "Image" ? "Text" : c.markType,
+          watermark: c.watermark && c.markType !== "Image",
+        }),
+      );
     } catch {}
   }, [c]);
   useEffect(() => {
@@ -701,7 +709,7 @@ function App() {
             />
             <circle cx="20" cy="20" r="2.7" fill="white" />
           </svg>
-          SmartCrop
+          SmartCrop <span className="version">v{__VERSION__}</span>
         </div>
         <span className="local">
           <LockKeyhole size={15} />

@@ -5,11 +5,13 @@ import type { Config, Crop } from "./crop";
 // Use the export renderer so sizing, compositing, and encoding match the download.
 export function OutputPreview({ crop, c }: { crop: Crop; c: Config }) {
   const [src, set] = useState("");
-  const [failed, fail] = useState(false);
+  const [failed, fail] = useState("");
   const { w, h } = c[crop.key];
   useEffect(() => {
     let active = true,
       url = "";
+    set("");
+    fail("");
     render(crop, c)
       .then((blob) => {
         if (active) {
@@ -17,8 +19,9 @@ export function OutputPreview({ crop, c }: { crop: Crop; c: Config }) {
           set(url);
         }
       })
-      .catch(() => {
-        if (active) fail(true);
+      .catch((error) => {
+        if (active)
+          fail(error instanceof Error ? error.message : "Preview unavailable");
       });
     return () => {
       active = false;
@@ -35,7 +38,7 @@ export function OutputPreview({ crop, c }: { crop: Crop; c: Config }) {
             alt={crop.key + " export preview"}
           />
         ) : failed ? (
-          "Preview unavailable"
+          <p role="alert">{failed}</p>
         ) : (
           "Rendering…"
         )}
