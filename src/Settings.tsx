@@ -19,6 +19,7 @@ import {
   SlidersHorizontal,
   RotateCcw,
   Crop,
+  Check,
   ChevronDown,
   FileOutput,
   ArrowLeftRight,
@@ -87,57 +88,167 @@ const common: Record<Key, string[]> = {
     "HD thumbnail · 16:9",
   ],
 };
-function MorePresets({
+function PresetPicker({
   slot,
-  value,
+  size,
   choose,
 }: {
   slot: Key;
-  value: string;
+  size: Config[Key];
   choose: (name: string) => void;
 }) {
-  const panel = usePanel();
-  return (
-    <>
+  const { button, body, close } = usePanel();
+  const [expanded, expand] = useState(false);
+  const [opened, markOpen] = useState(false);
+  const more = useRef<HTMLButtonElement>(null);
+  const presetsForSlot = presets[slot];
+  const active =
+    presetsForSlot.find(([name]) => name === size.preset)?.[0] ?? "Custom";
+  const popular = common[slot];
+  const extra = presetsForSlot.filter(([name]) => !popular.includes(name));
+  const label = slot + " preset";
+  const ratio =
+    active.match(/ · (16:10|10:16|9:19.5)$/)?.[1] ??
+    aspectRatio(size.w, size.h);
+  const isExtra = extra.some(([name]) => name === active);
+  function option(name: string) {
+    const preset = presetsForSlot.find(([n]) => n === name);
+    const w = preset?.[1] ?? size.w,
+      h = preset?.[2] ?? size.h;
+    return (
       <button
-        className="morePresets"
-        aria-label={"More " + slot + " options"}
-        {...panel.button}
+        key={name}
+        aria-pressed={name === active}
+        onClick={() => {
+          choose(name);
+          close();
+          button.ref.current?.focus({ preventScroll: true });
+        }}
       >
-        More options <ChevronDown size={13} />
+        {previewSize(w, h).icon}
+        <span>
+          {name}
+          <small>
+            {w} × {h} px
+          </small>
+        </span>
+        {name === active && <Check size={16} />}
+      </button>
+    );
+  }
+  return (
+    <div className="select">
+      <div className="fieldName choiceHeading">
+        {label}
+        <span className="ratioBadge" aria-label={"Aspect ratio " + ratio}>
+          {ratio}
+        </span>
+      </div>
+      <button
+        {...button}
+        className="presetTrigger"
+        aria-expanded={opened}
+        aria-label={label}
+        {...hint(label)}
+        aria-description={active + ", " + size.w + " × " + size.h + " px"}
+        onKeyDown={(e) => {
+          if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+            e.preventDefault();
+            body.ref.current?.showPopover();
+          }
+        }}
+      >
+        {previewSize(size.w, size.h).icon}
+        {active}
+        <ChevronDown size={15} />
       </button>
       <div
-        {...panel.body}
-        className="floatingPanel extraPresets"
+        {...body}
+        className="presetList"
         role="group"
-        aria-label={slot + " options"}
+        aria-label={slot + " sizes"}
+        onToggle={(e) => {
+          const open = e.currentTarget.matches(":popover-open");
+          markOpen(open);
+          expand(open && isExtra);
+          if (open)
+            requestAnimationFrame(() => {
+              const el = body.ref.current;
+              if (!el?.matches(":popover-open")) return;
+              const selected = el.querySelector<HTMLButtonElement>(
+                "[aria-pressed=true]",
+              );
+              el.scrollTop = 0;
+              selected?.focus({ preventScroll: true });
+              selected?.scrollIntoView({ block: "nearest" });
+            });
+        }}
+        onBlur={(e) => {
+          if (
+            e.relatedTarget &&
+            !e.currentTarget.contains(e.relatedTarget) &&
+            e.relatedTarget !== button.ref.current
+          )
+            close();
+        }}
+        onKeyDown={(e) => {
+          const buttons = Array.from(
+            e.currentTarget.querySelectorAll("button"),
+          );
+          const i = buttons.indexOf(e.target as HTMLButtonElement);
+          const next =
+            e.key === "Home"
+              ? 0
+              : e.key === "End"
+                ? buttons.length - 1
+                : e.key === "ArrowDown"
+                  ? (i + 1) % buttons.length
+                  : e.key === "ArrowUp"
+                    ? (i + buttons.length - 1) % buttons.length
+                    : -1;
+          if (next !== -1) {
+            e.preventDefault();
+            buttons[next].focus();
+          } else if (
+            e.key.length === 1 &&
+            /^[a-z0-9]$/i.test(e.key) &&
+            !e.ctrlKey &&
+            !e.metaKey
+          ) {
+            const ordered = buttons
+              .slice(i + 1)
+              .concat(buttons.slice(0, i + 1));
+            ordered
+              .find((b) =>
+                b.textContent?.toLowerCase().startsWith(e.key.toLowerCase()),
+              )
+              ?.focus();
+          }
+        }}
       >
-        <div className="row">
-          <strong>More {slot.toLowerCase()} sizes</strong>
-          <button onClick={panel.close}>Close</button>
-        </div>
-        {presets[slot]
-          .filter(([name]) => !common[slot].includes(name))
-          .map(([name, w, h]) => (
-            <button
-              key={name}
-              aria-pressed={value === name}
-              onClick={() => {
-                choose(name);
-                panel.close();
-              }}
-            >
-              {previewSize(w, h).icon}
-              <span>
-                {name}
-                <small>
-                  {w} × {h} px
-                </small>
-              </span>
-            </button>
-          ))}
+        {popular.map(option)}
+        {option("Custom")}
+        <button
+          className="morePresets"
+          ref={more}
+          aria-expanded={expanded}
+          onClick={() => {
+            expand(!expanded);
+            requestAnimationFrame(() => {
+              const panel = body.ref.current;
+              if (panel)
+                panel.scrollTop = expanded
+                  ? 0
+                  : (more.current?.offsetTop ?? 0) - 6;
+            });
+          }}
+        >
+          {expanded ? "Fewer options" : "More options"}
+          <ChevronDown size={15} />
+        </button>
+        {expanded && extra.map(([name]) => option(name))}
       </div>
-    </>
+    </div>
   );
 }
 function Restore({
@@ -215,37 +326,20 @@ function previewSize(w: number, h: number): Choice {
     ),
   };
 }
-function placeMenu(e: React.SyntheticEvent<HTMLSelectElement>) {
-  const el = e.currentTarget;
-  if (!el.classList.contains("presetMenu")) return;
-  const rect = el.getBoundingClientRect(),
-    above = rect.top,
-    below = innerHeight - rect.bottom;
-  el.dataset.above = String(above > below);
-  el.style.setProperty(
-    "--space",
-    Math.max(100, Math.max(above, below) - 18) + "px",
-  );
-}
 export function Select({
   label,
   value,
   options,
   initial,
-  describe,
-  extra,
   onChange,
 }: {
   label: string;
   value: string;
   initial?: string;
   options: string[];
-  extra?: ReactNode;
-  describe?: (option: string) => Choice;
   onChange: (s: string) => void;
 }) {
-  const appearance =
-    describe ?? ((option: string) => menuChoice(label, option));
+  const appearance = (option: string) => menuChoice(label, option);
   const current = appearance(value);
   return (
     <div className={current ? "select illustrated" : "select"}>
@@ -258,18 +352,7 @@ export function Select({
         "File format",
         "Resize engine",
       ].includes(label) && (
-        <div className="fieldName choiceHeading">
-          {label}
-          {current?.badge && (
-            <span
-              className="ratioBadge"
-              aria-label={"Aspect ratio " + current.badge}
-            >
-              {current.badge}
-            </span>
-          )}
-          {extra}
-        </div>
+        <div className="fieldName choiceHeading">{label}</div>
       )}
       <div className="selectLine">
         <div className="selectBox">
@@ -279,10 +362,7 @@ export function Select({
             </span>
           )}
           <select
-            className={current?.badge ? "presetMenu" : undefined}
             style={label === "Font" ? { fontFamily: value } : undefined}
-            onPointerDown={placeMenu}
-            onKeyDown={placeMenu}
             {...hint(label)}
             title={current?.detail ?? hint(label).title}
             aria-label={label}
@@ -524,36 +604,7 @@ export function Settings({
         </h3>
         {s.enabled && (
           <>
-            <Select
-              label={k + " preset"}
-              options={[
-                ...common[k],
-                ...names.filter(
-                  (n) => n === s.preset && !common[k].includes(n),
-                ),
-                "Custom",
-              ]}
-              extra={
-                <MorePresets slot={k} value={s.preset} choose={choosePreset} />
-              }
-              describe={(v) => {
-                const o = opts[names.indexOf(v)];
-                return o
-                  ? {
-                      ...previewSize(o[1], o[2]),
-                      title: v,
-                      ...(/ · (16:10|10:16|9:19.5)$/.test(v)
-                        ? {
-                            badge: v.split(" · ")[1],
-                            detail: o[1] + " × " + o[2] + " px",
-                          }
-                        : {}),
-                    }
-                  : previewSize(s.w, s.h);
-              }}
-              value={names.includes(s.preset) ? s.preset : "Custom"}
-              onChange={choosePreset}
-            />
+            <PresetPicker slot={k} size={s} choose={choosePreset} />
             <div className="dims">
               <Num
                 label="Width"
@@ -1227,6 +1278,22 @@ function usePanel() {
     function position() {
       if (!el.matches(":popover-open") || !trigger.current) return;
       const box = trigger.current.getBoundingClientRect();
+      if (el.classList.contains("presetList")) {
+        const above = box.top > innerHeight - box.bottom;
+        el.style.setProperty("--left", box.left + "px");
+        el.style.setProperty("--width", box.width + "px");
+        el.style.setProperty("--top", above ? "auto" : box.bottom + 5 + "px");
+        el.style.setProperty(
+          "--bottom",
+          above ? innerHeight - box.top + 5 + "px" : "auto",
+        );
+        el.style.setProperty(
+          "--space",
+          Math.max(100, (above ? box.top : innerHeight - box.bottom) - 14) +
+            "px",
+        );
+        return;
+      }
       const left = box.left - el.offsetWidth - 16;
       el.style.setProperty(
         "--panel-x",

@@ -43,20 +43,15 @@ try {
     }
   };
   for (const name of ["Portrait", "Landscape"])
-    assert.equal(
-      await role("combobox", name + " preset").inputValue(),
-      "Custom",
-    );
-  await role("combobox", "Portrait preset").selectOption("Galaxy S24");
+    assert.equal(await role("button", name + " preset").innerText(), "Custom");
+  await click("Portrait preset");
+  await page.getByRole("button", { name: /^Galaxy S24/ }).click();
   const width = role("spinbutton", "Width").first();
   for (const v of ["999", "1080"]) {
     await width.fill(v);
     await width.press("Enter");
   }
-  assert.equal(
-    await role("combobox", "Portrait preset").inputValue(),
-    "Custom",
-  );
+  assert.equal(await role("button", "Portrait preset").innerText(), "Custom");
   await page.locator("summary").first().click();
   await check();
   await click("Framing");

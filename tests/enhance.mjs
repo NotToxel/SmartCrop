@@ -26,7 +26,8 @@ try {
   assert.deepEqual(await nav(), rect);
   await click("Sizes");
   await toggle("Landscape");
-  await select("Portrait preset", "Square · 1:1");
+  await click("Portrait preset");
+  await page.getByRole("button", { name: /^Square ·/ }).click();
   const bytes = await page.evaluate(
     async (data) => {
       const im = new Image();

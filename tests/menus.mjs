@@ -9,37 +9,84 @@ try {
   p.setDefaultTimeout(5000);
   await p.goto(new URL("../SmartCrop.html", import.meta.url).href);
   const menu = (label) => p.getByRole("combobox", { name: label, exact: true });
-  const portrait = menu("Portrait preset");
-  await portrait.click();
-  await p.screenshot({ path: "dist/presets.png" });
-  await p.keyboard.press("Escape");
-  for (const label of ["Portrait preset", "Landscape preset"]) {
-    const preset = menu(label);
-    await preset.click();
-    const box = await preset.locator("option").last().boundingBox();
-    assert.ok(box.y + box.height < 880);
-    const trigger = await preset.boundingBox(),
-      first = await preset.locator("option").first().boundingBox();
-    assert.ok(
-      Math.min(
-        Math.abs(first.y - trigger.y - trigger.height),
-        Math.abs(box.y + box.height - trigger.y),
-      ) < 22,
-    );
-    await p.keyboard.press("Escape");
+  const trigger = (name) =>
+    p.getByRole("button", { name: name + " preset", exact: true });
+  const portrait = trigger("Portrait"),
+    landscape = trigger("Landscape");
+  const panel = p.locator(".presetList:popover-open");
+  for (const width of [1360, 390]) {
+    await p.setViewportSize({ width, height: 880 });
+    if (width === 390)
+      await p
+        .getByRole("button", { name: "Sizes", exact: true })
+        .filter({ visible: true })
+        .first()
+        .click();
+    for (const preset of [portrait, landscape]) {
+      await preset.click();
+      const more = panel.getByRole("button", { name: "More options" });
+      await more.waitFor();
+      const box = await panel.boundingBox(),
+        target = await preset.boundingBox();
+      if (width > 900) {
+        assert(
+          Math.abs(box.x - target.x) < 2 &&
+            Math.abs(box.width - target.width) < 2,
+        );
+        assert(
+          Math.min(
+            Math.abs(box.y - target.y - target.height),
+            Math.abs(box.y + box.height - target.y),
+          ) < 9,
+        );
+      }
+      assert.equal(await panel.locator("button[aria-pressed]").count(), 7);
+      await p.screenshot({
+        path:
+          "dist/presets-" +
+          width +
+          "-" +
+          (preset === portrait ? "p" : "l") +
+          ".png",
+      });
+      await more.click();
+      await panel.getByText("Fewer options").waitFor();
+      await p.waitForTimeout(100);
+      assert.equal(await panel.locator("button[aria-pressed]").count(), 16);
+      assert(
+        await panel.evaluate(
+          (el) =>
+            el.scrollWidth <= el.clientWidth &&
+            [...el.children].every(
+              (b, i) =>
+                !i ||
+                b.offsetTop >=
+                  el.children[i - 1].offsetTop +
+                    el.children[i - 1].offsetHeight,
+            ),
+        ),
+      );
+      await p.screenshot({ path: "dist/more-" + width + ".png" });
+      await panel.getByText("Fewer options").click();
+      await more.waitFor();
+      await p.keyboard.press("Escape");
+    }
   }
-  const landscape = menu("Landscape preset");
-  for (const preset of [portrait, landscape])
-    assert.equal(await preset.locator("option").count(), 7);
-  await p.getByRole("button", { name: "More Landscape options" }).click();
-  await p.getByRole("button", { name: /WUXGA/ }).click();
-  assert.equal(await landscape.inputValue(), "WUXGA · 16:10");
+  await p.setViewportSize({ width: 1360, height: 880 });
+  await landscape.click();
+  await panel.getByText("More options").click();
+  await panel.getByRole("button", { name: /WUXGA/ }).click();
+  assert.equal(await landscape.innerText(), "WUXGA · 16:10");
   assert.equal(await p.locator(".ratioBadge").last().innerText(), "16:10");
-  await portrait.selectOption("Social post · 4:5");
+  await landscape.press("ArrowDown");
+  await panel.getByRole("button", { name: /WUXGA/ }).waitFor();
+  await p.keyboard.press("Escape");
+  await portrait.click();
+  await panel.getByRole("button", { name: /Social post/ }).click();
   assert.equal(await p.locator(".ratioBadge").first().innerText(), "4:5");
   await p.getByTitle("Swap Portrait dimensions").click();
   assert.equal(await p.locator(".ratioBadge").first().innerText(), "5:4");
-  assert.equal(await portrait.inputValue(), "Custom");
+  assert.equal(await portrait.innerText(), "Custom");
   await p.getByLabel("Width", { exact: true }).first().fill("1080");
   await p.keyboard.press("Enter");
   assert.equal(await p.locator(".ratioBadge").first().innerText(), "1:1");

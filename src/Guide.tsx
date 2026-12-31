@@ -137,7 +137,7 @@ const topics = [
     questions: [
       [
         "Where are the other presets?",
-        "Open More options beside either preset. For exact dimensions, type the width and height in pixels.",
+        "Choose More options at the bottom of either preset menu. For exact dimensions, type the width and height in pixels.",
       ],
     ],
   },

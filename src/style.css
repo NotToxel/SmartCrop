@@ -1544,31 +1544,6 @@ article.rangeRemove .pick input:after {
 .mobileFilter {
   display: none;
 }
-@supports (appearance: base-select) {
-  @media (min-width: 901px) {
-    .illustrated select.presetMenu::picker(select) {
-      position-area: bottom span-left;
-      justify-self: end;
-      position-try-fallbacks: flip-block;
-      margin-block: 5px;
-      width: min(548px, calc(100vw - 80px));
-      max-height: var(--space, 46dvh);
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      padding: 10px;
-      gap: 4px;
-    }
-    .illustrated select.presetMenu[data-above="true"]::picker(select) {
-      position-area: top span-left;
-    }
-    .illustrated select.presetMenu:open::picker(select) {
-      display: grid;
-    }
-    .illustrated select.presetMenu option {
-      padding: 5px 9px;
-      min-height: 44px;
-    }
-  }
-}
 @media (max-width: 900px) {
   html {
     scrollbar-gutter: auto;
@@ -2091,32 +2066,102 @@ article.rangeRemove .pick input:after {
   }
 }
 
-.morePresets {
-  margin-left: auto;
-  color: var(--blue);
-  font-size: 12px;
-  padding: 3px 0;
-  gap: 3px;
-}
-.extraPresets > button {
+.presetTrigger,
+.presetList button {
   width: 100%;
-  text-align: left;
   justify-content: flex-start;
-  padding: 7px;
-  gap: 12px;
+  text-align: left;
+  gap: 10px;
+  padding: 5px 9px;
   font-size: 13px;
+  font-weight: 510;
+  color: #253147;
 }
-.extraPresets > button svg {
-  color: var(--blue);
+.presetTrigger {
+  border: 1px solid #d5ddea;
+  height: 38px;
 }
-.extraPresets > button small {
+.presetTrigger[aria-expanded="true"] {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 3px #e5ecff;
+}
+.presetTrigger svg:last-child,
+.presetList button svg:last-child {
+  margin-left: auto;
+  color: #516889;
+}
+.presetTrigger .ratioFrame,
+.presetList .ratioFrame {
+  color: #456ac0;
+  width: 25px;
+  height: 25px;
+}
+.presetList {
+  position: fixed;
+  margin: 0;
+  inset: var(--top) auto var(--bottom) var(--left);
+  width: var(--width);
+  max-height: var(--space);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 6px;
+  background: white;
+  border: 1px solid #ced8e7;
+  box-shadow: 0 10px 30px #14213e25;
+  border-radius: 12px;
+}
+.presetList button {
+  min-height: 44px;
+  scroll-margin-block: 5px;
+}
+.presetList button small {
   display: block;
-  margin-top: 3px;
   font-size: 11px;
+  line-height: 1.4;
+  margin-top: 1px;
 }
-.extraPresets > button:is(:hover, [aria-pressed="true"]) {
-  background: #eef3ff;
-  color: #164cc2;
+.presetList button[aria-pressed="true"] {
+  background: #edf3ff;
+  color: #174dc9;
+}
+.presetList .morePresets {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  background: white;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  color: #1e52cc;
+  padding-inline: 12px;
+  min-height: 40px;
+  margin-block: 4px 0;
+  font-weight: 620;
+}
+.presetList .morePresets[aria-expanded="true"] {
+  position: static;
+}
+.morePresets[aria-expanded="true"] svg,
+.presetTrigger[aria-expanded="true"] svg:last-child {
+  transform: rotate(180deg);
+}
+@media (max-width: 900px) {
+  .presetList {
+    inset: auto 0 0;
+    margin-inline: auto;
+    width: min(100%, 520px);
+    max-height: 78dvh;
+    border-radius: 18px 18px 0 0;
+    padding: 10px 12px calc(12px + env(safe-area-inset-bottom));
+  }
+  .presetList::backdrop {
+    background: #121d3944;
+  }
+  .presetList button {
+    min-height: 50px;
+  }
+  .presetTrigger {
+    height: 42px;
+  }
 }
 .wheel {
   height: 148px;
