@@ -1582,3 +1582,66 @@ main .effectBar strong {
     display: none;
   }
 }
+
+.illustrated .menuSymbol:has(svg:not(.ratioFrame)) {
+  background: #f0f4fe;
+  border-radius: 8px;
+  height: 30px;
+}
+.illustrated option:checked .menuSymbol:has(svg:not(.ratioFrame)) {
+  background: white;
+  color: #295ef5;
+}
+.illustrated .activeSymbol:not(:has(.ratioFrame)) {
+  width: 20px;
+  left: 10px;
+}
+.illustrated .selectBox:not(:has(.ratioFrame)) select {
+  padding-left: 35px;
+}
+.filters .illustrated .selectBox select {
+  padding-left: 30px;
+  padding-right: 26px;
+}
+.filters .illustrated .activeSymbol {
+  left: 6px;
+}
+.filters .illustrated .activeSymbol svg {
+  width: 15px;
+}
+.filters .illustrated select::picker(select) {
+  min-width: max(172px, anchor-size(width));
+}
+.illustrated option:has(.optionText[data-detail]) {
+  min-height: 49px;
+  white-space: normal;
+}
+.illustrated .optionText[data-detail] {
+  flex: 1;
+}
+.illustrated
+  select:has(.optionText[data-detail]):not(:has(.ratioFrame))::picker(select) {
+  width: min(315px, calc(100vw - 20px));
+  min-width: 0;
+}
+.illustrated option:not(:checked):has(.optionText[data-detail]) {
+  padding-right: 28px;
+}
+.illustrated .optionText[data-detail]::after {
+  font-size: 12px;
+  line-height: 1.4;
+}
+.effectBar .illustrated .selectBox select {
+  padding-right: 23px;
+}
+.effectBar .selectBox > svg {
+  right: 6px;
+}
+@media (max-width: 480px) {
+  .effectBar .select {
+    flex-basis: 100%;
+  }
+  .filters .illustrated .selectBox select {
+    font-size: 11px;
+  }
+}

@@ -72,8 +72,8 @@ export function PhotoEffects({
         {single
           ? "Applies to both sizes."
           : "Changes apply to all selected photos, including hidden ones."}{" "}
-        Choose General for objects or People for portraits. PNG and WebP
-        preserve transparency.
+        Batch follows Output. Other choices override it. Use PNG or WebP for
+        transparency.
       </small>
     </fieldset>
   );

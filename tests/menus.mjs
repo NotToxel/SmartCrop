@@ -21,6 +21,23 @@ try {
   await p.getByLabel("Width", { exact: true }).first().fill("1080");
   await p.keyboard.press("Enter");
   assert.equal(await p.locator(".ratioBadge").first().innerText(), "1:1");
+  await p.getByRole("button", { name: "Output", exact: true }).click();
+  const resize = menu("Resize engine");
+  await resize.click();
+  await p.locator("aside").screenshot({ path: "dist/engines.png" });
+  assert.equal(await resize.locator("option .menuSymbol svg").count(), 3);
+  await p.keyboard.press("Escape");
+  await p.getByRole("switch", { name: "Remove background" }).click();
+  assert.match(
+    await menu("Subject").getAttribute("aria-description"),
+    /main subject/,
+  );
+  await menu("Subject").selectOption("People");
+  assert.match(
+    await menu("Subject").getAttribute("aria-description"),
+    /portrait/,
+  );
+  console.log("Menus passed");
 } finally {
   await browser.close();
 }

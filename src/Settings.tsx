@@ -1,3 +1,5 @@
+import { menuChoice, type Choice } from "./menuChoice";
+import { device } from "./device";
 import { aspectRatio } from "./crop";
 import { hint } from "./Guide";
 import { useState, type ReactNode } from "react";
@@ -64,12 +66,6 @@ function Restore({
     </button>
   );
 }
-type Choice = {
-  icon: ReactNode;
-  detail?: string;
-  badge?: string;
-  title?: string;
-};
 function previewSize(w: number, h: number): Choice {
   const max = Math.max(w, h);
   const width = Math.max(2, (w / max) * 26),
@@ -139,7 +135,9 @@ export function Select({
   describe?: (option: string) => Choice;
   onChange: (s: string) => void;
 }) {
-  const current = describe?.(value);
+  const appearance =
+    describe ?? ((option: string) => menuChoice(label, option));
+  const current = appearance(value);
   return (
     <div className={current ? "select illustrated" : "select"}>
       {![
@@ -171,6 +169,7 @@ export function Select({
           )}
           <select
             {...hint(label)}
+            title={current?.detail ?? hint(label).title}
             aria-label={label}
             aria-description={
               current?.detail ?? hint(label)["aria-description"]
@@ -180,7 +179,13 @@ export function Select({
           >
             {value === "Mixed" && <option disabled>Mixed</option>}
             {options.map((s) => {
-              const choice = describe?.(s);
+              const choice = appearance(s);
+              if (!device.richMenus)
+                return (
+                  <option key={s} value={s}>
+                    {s}
+                  </option>
+                );
               return (
                 <option
                   key={s}

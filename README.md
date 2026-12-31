@@ -29,7 +29,7 @@ To make a standalone offline build, run `npm run build` and open the generated `
 
 Press **F1** or choose **Help** for a short guide. Hover over a control for a short explanation. Type exact values beside any slider and press Enter or Tab to apply. Escape restores the previous value. Both slots start on **Custom**. Editing or swapping dimensions clears the preset name even if the new dimensions match a preset.
 
-Choose **Sizes** for presets including social posts, square crops, wallpapers, and A4. Each preset sets pixel dimensions. Orientation routing still uses the portrait and landscape slots. Use **Crop both** with one slot enabled to give every photo the same square crop.
+Choose **Sizes** for presets including social posts, square crops, wallpapers, and A4. Each preset sets pixel dimensions. The frame icon and ratio badge update when you edit a size. Browsers with customizable select support show proportions, dimensions and effect descriptions directly in the menus. Other browsers use standard menu text. Orientation routing still uses the portrait and landscape slots. Use **Crop both** with one slot enabled to give every photo the same square crop.
 
 Use the reset arrow beside a changed setting to restore its default. **Reset all** clears photo effects and restores batch defaults. Manual crop edits have a separate reset in Framing.
 
@@ -71,6 +71,8 @@ node tests/enhance.mjs # offline AI, resize, and watermark checks
 node tests/controls.mjs # offline checks for manual values, presets and help
 node tests/effects.mjs # selection, overrides and ZIP pixel checks
 node tests/selection.mjs # keyboard and pointer selection
+node tests/menus.mjs # aspect ratio previews and menu guidance
+node tests/platform.mjs # simulated Mac and touch controls
 npm run smoke     # exercise the built release in Chrome with Playwright
 npm run batch     # batch queue behavior with repeated JPEG inputs
 npm run formats   # conversion and ZIP export; downloads a fixture unless HEIC_FIXTURE is set
