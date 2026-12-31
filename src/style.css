@@ -1645,3 +1645,391 @@ main .effectBar strong {
     font-size: 11px;
   }
 }
+.mobileNav,
+.mobileFilter {
+  display: none;
+}
+@supports (appearance: base-select) {
+  @media (min-width: 901px) {
+    .illustrated select.presetMenu::picker(select) {
+      position: fixed;
+      position-area: none;
+      position-try-fallbacks: none;
+      inset: 0 clamp(20px, 3vw, 64px) 0 auto;
+      margin-block: auto;
+      width: min(630px, calc(100vw - 72px));
+      max-height: calc(100dvh - 48px);
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      padding: 10px;
+      gap: 4px;
+    }
+    .illustrated select.presetMenu:open::picker(select) {
+      display: grid;
+    }
+    .illustrated select.presetMenu option {
+      min-height: 58px;
+    }
+  }
+}
+@media (max-width: 900px) {
+  html {
+    scrollbar-gutter: auto;
+  }
+  .app {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    height: 100dvh;
+    overflow: hidden;
+  }
+  .app > header {
+    grid-row: 1;
+    min-height: 58px;
+    height: auto;
+    padding: calc(8px + env(safe-area-inset-top)) 14px 8px;
+  }
+  .app > main,
+  .app > .sidebar {
+    grid-area: 2/1;
+    overflow: auto;
+    overscroll-behavior: contain;
+    scrollbar-gutter: auto;
+  }
+  .app[data-panel="Photos"] > .sidebar,
+  .app:not([data-panel="Photos"]) > main,
+  aside > nav {
+    display: none;
+  }
+  .mobileNav {
+    grid-row: 3;
+    display: flex;
+    gap: 4px;
+    border-top: 1px solid var(--line);
+    background: white;
+    border-radius: 0;
+    padding: 6px 10px calc(6px + env(safe-area-inset-bottom));
+  }
+  .mobileNav button {
+    font-size: 11px;
+    flex-direction: column;
+    gap: 4px;
+    height: 50px;
+    min-width: 0;
+    padding: 5px;
+  }
+  .mobileNav button[aria-pressed="true"] {
+    background: #edf3ff;
+    color: var(--blue);
+  }
+  .mobileNav button svg {
+    width: 20px !important;
+    height: 20px !important;
+  }
+  .sidebar {
+    background: #f6f8fc;
+    border: none;
+  }
+  .settings-title {
+    height: 56px;
+  }
+  .settings-title h2 {
+    font-size: 19px;
+  }
+  .controls {
+    margin-top: 0;
+    gap: 14px;
+  }
+  .controls section,
+  .stack,
+  aside details {
+    background: white;
+    padding: 15px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    gap: 14px;
+  }
+  .controls input:not([type="range"], [type="checkbox"]),
+  .controls select,
+  .num {
+    min-height: 44px;
+    font-size: 16px;
+  }
+  .slider .num,
+  .slider .num input[type="number"] {
+    min-height: 36px;
+  }
+  .controls .slider input[type="range"] {
+    height: 28px;
+    margin: 3px 0;
+  }
+  .controls .restore {
+    width: 32px;
+    height: 32px;
+  }
+  .controls button[role="switch"] {
+    width: 42px;
+    height: 26px;
+  }
+  .controls button[role="switch"]::after {
+    width: 22px;
+    height: 22px;
+  }
+  .controls button[role="switch"][aria-checked="true"]::after {
+    left: 18px;
+  }
+  .controls label,
+  .sliderTop,
+  .fieldName,
+  .numeric,
+  .controls p {
+    font-size: 13px;
+  }
+  .mobileFilter {
+    display: flex;
+    gap: 7px;
+    font-size: 13px;
+    padding: 10px 0;
+    flex: none;
+  }
+  .mobileFilter span {
+    margin-left: auto;
+    color: var(--muted);
+    font-size: 11px;
+  }
+  .mobileFilter[aria-expanded="true"] svg:last-child {
+    transform: rotate(180deg);
+  }
+  .filters[data-open="false"] {
+    display: none;
+  }
+  .filters {
+    margin: 4px 0 10px;
+  }
+  main > fieldset {
+    min-height: min(430px, 60dvh);
+  }
+  main .grid {
+    max-height: none;
+    flex: 1;
+    min-height: 200px;
+  }
+  .grid .view[data-axis="x"] {
+    touch-action: pan-y;
+  }
+  .selection {
+    margin-top: 5px;
+    gap: 6px;
+  }
+  .selection label {
+    min-height: 30px;
+  }
+  main .effectBar {
+    gap: 6px 8px;
+    padding: 10px;
+  }
+  main .effectBar strong {
+    flex-basis: auto;
+    min-width: 0;
+    margin-right: auto;
+  }
+  main .effectBar .select {
+    order: 2;
+    flex: 1;
+    min-width: 120px;
+  }
+  main .effectBar small {
+    display: none;
+  }
+  main .effectBar .quiet {
+    font-size: 11px;
+  }
+  .effectBar select {
+    height: 39px;
+  }
+  footer {
+    min-height: 40px;
+    height: auto;
+  }
+  .toolbar {
+    min-height: 58px;
+  }
+  .toolbar button {
+    min-height: 38px;
+  }
+  .toast {
+    bottom: calc(75px + env(safe-area-inset-bottom));
+  }
+  .dialogBody > .row:first-child {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    background: white;
+    padding: 8px 0;
+  }
+  .dialogBody > .row:first-child button {
+    width: 36px;
+    height: 36px;
+  }
+  dialog {
+    max-height: 90dvh;
+  }
+  .dialogBody {
+    padding: 4px 16px 18px;
+  }
+  .primary,
+  .outline {
+    min-height: 40px;
+  }
+  .brand .version {
+    line-height: 1;
+  }
+}
+@media (max-width: 360px) {
+  .app > header {
+    gap: 4px;
+    padding-inline: 9px;
+  }
+  .export {
+    gap: 5px;
+    font-size: 12px;
+    padding-inline: 8px;
+  }
+  main {
+    padding-inline: 10px;
+  }
+  .actions button {
+    padding-inline: 9px;
+    font-size: 12px;
+  }
+  .toolbar button {
+    font-size: 11px;
+  }
+}
+.imports,
+.overlays {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.imports button[title] {
+  border: 1px solid var(--line);
+  background: white;
+  border-radius: 8px;
+  width: 38px;
+  height: 38px;
+}
+.imports button[title]:hover {
+  color: #b43a3a;
+  background: #fff4f4;
+}
+.toolbar {
+  min-height: 66px;
+}
+.filters {
+  gap: 7px;
+  margin-bottom: 10px;
+}
+.overlays {
+  padding: 0 9px;
+  border-left: 1px solid var(--line);
+  gap: 12px;
+}
+.filters > button {
+  border: 1px solid var(--line);
+  background: white;
+  border-radius: 8px;
+  padding: 0 10px;
+  height: 32px;
+  gap: 6px;
+}
+.filters > button:hover,
+.skipReason button:hover {
+  background: #edf3ff;
+  color: var(--blue);
+}
+.selectionPanel {
+  background: #eff4ff;
+  border: 1px solid #d5e1ff;
+  border-radius: 12px;
+  padding: 8px 12px;
+  margin-bottom: 10px;
+}
+.selectionPanel .selection {
+  margin: 0;
+  gap: 10px;
+  justify-content: space-between;
+}
+main .selectionPanel .effectBar {
+  padding: 6px 0 0;
+  margin: 0;
+  border: 0;
+  background: none;
+  align-items: end;
+  gap: 6px 10px;
+}
+main .selectionPanel .effectBar strong {
+  min-width: auto;
+  line-height: 33px;
+}
+main .selectionPanel .effectBar .select {
+  max-width: 246px;
+}
+main .selectionPanel .effectBar .quiet {
+  height: 33px;
+}
+main .selectionPanel .effectBar .quiet:last-of-type {
+  margin-left: auto;
+}
+main .selectionPanel .effectBar small {
+  flex-basis: auto;
+  line-height: 33px;
+}
+.grid article {
+  padding: 9px 12px;
+  border-radius: 12px;
+}
+.grid .info {
+  height: 23px;
+  margin-bottom: 5px;
+}
+.excluded img {
+  height: 100%;
+  width: 100%;
+}
+.skipReason {
+  font-size: 12px;
+  color: var(--muted);
+}
+.skipReason button {
+  color: var(--blue);
+  white-space: nowrap;
+}
+@media (max-width: 900px) {
+  .toolbar {
+    min-height: 58px;
+  }
+  .overlays {
+    border: 0;
+    padding: 0;
+  }
+  .imports {
+    gap: 4px;
+  }
+  .selectionPanel {
+    padding: 6px 9px;
+  }
+  .selectionPanel .selection small {
+    font-size: 11px;
+  }
+  main .selectionPanel .effectBar strong {
+    line-height: 30px;
+  }
+}
+@media (max-width: 370px) {
+  .imports button {
+    padding-inline: 6px;
+  }
+  .imports button[title] {
+    width: 30px;
+  }
+}

@@ -11,8 +11,15 @@ try {
   const menu = (label) => p.getByRole("combobox", { name: label, exact: true });
   const portrait = menu("Portrait preset");
   await portrait.click();
-  await p.locator("aside").screenshot({ path: "dist/presets.png" });
+  await p.screenshot({ path: "dist/presets.png" });
   await p.keyboard.press("Escape");
+  for (const label of ["Portrait preset", "Landscape preset"]) {
+    const preset = menu(label);
+    await preset.click();
+    const box = await preset.locator("option").last().boundingBox();
+    assert.ok(box.y + box.height < 880);
+    await p.keyboard.press("Escape");
+  }
   await portrait.selectOption("Social post · 4:5");
   assert.equal(await p.locator(".ratioBadge").first().innerText(), "4:5");
   await p.getByTitle("Swap Portrait dimensions").click();

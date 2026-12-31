@@ -19,6 +19,10 @@ import {
   FolderPlus,
   ImagePlus,
   Images,
+  Crop as CropIcon,
+  ScanFace,
+  FileOutput,
+  SlidersHorizontal,
   Image as PhotoIcon,
   ChevronDown,
   X,
@@ -105,6 +109,7 @@ function View({
       <div className="stage">
         <div
           className="view"
+          data-axis={t.w < 1 ? "x" : "y"}
           role="group"
           tabIndex={0}
           aria-label={k + " crop, drag or use arrow keys"}
@@ -262,9 +267,9 @@ function Gallery<T>({
     observer.observe(el);
     return () => observer.disconnect();
   }, [grid]);
-  const gap = 16;
+  const gap = 12;
   const columns = Math.max(1, Math.floor((bounds.width + gap) / (340 + gap)));
-  const rowHeight = stacked && bounds.width <= 450 ? 706 : 404;
+  const rowHeight = stacked && bounds.width <= 450 ? 678 : 373;
   const stride = rowHeight + gap;
   const count = Math.ceil(items.length / columns);
   // Keep two rows on either side of the viewport for smooth scrolling.
@@ -297,6 +302,17 @@ function Gallery<T>({
   );
 }
 function App() {
+  const [panel, setPanel] = useState("Photos"),
+    [tab, setTab] = useState("Sizes"),
+    [filtersOpen, openFilters] = useState(false);
+  const settingsPane = useRef<HTMLFieldSetElement>(null);
+  function switchPanel(name: string) {
+    setPanel(name);
+    if (name !== "Photos") {
+      setTab(name);
+      settingsPane.current?.scrollTo(0, 0);
+    }
+  }
   const [c, config] = useState(load),
     [photos, set] = useState<Photo[]>([]),
     [issues, report] = useState<string[]>([]);
@@ -721,9 +737,37 @@ function App() {
             ),
           )}
           {!shown.length && (
-            <div className="excluded">
-              <img src={p.src} alt="" />
-              {crops.length ? "Hidden by size filter" : "No matching size"}
+            <div className="pane">
+              <div className="excluded">
+                <img src={p.src} alt="" />
+              </div>
+              <div className="row skipReason">
+                <span>
+                  {crops.length
+                    ? crops[0].key + " hidden by filter"
+                    : !keys.some((k) => c[k].enabled)
+                      ? "Both sizes off"
+                      : shape(p) === "Square"
+                        ? "Strict matching skips squares"
+                        : shape(p) + " size off"}
+                </span>
+                <button
+                  onClick={() => {
+                    if (crops.length) changeView("Both sizes");
+                    else {
+                      close();
+                      switchPanel("Sizes");
+                      requestAnimationFrame(() =>
+                        document
+                          .querySelector<HTMLElement>("aside .controls")
+                          ?.scrollTo(0, 0),
+                      );
+                    }
+                  }}
+                >
+                  {crops.length ? "Show both" : "Edit sizes"}
+                </button>
+              </div>
             </div>
           )}
         </div>
@@ -733,6 +777,7 @@ function App() {
   return (
     <div
       className="app"
+      data-panel={panel}
       onDragOver={(e) => {
         e.preventDefault();
         if (!scanning) hover(true);
@@ -817,7 +862,7 @@ function App() {
             Photos <span>{photos.length}</span>
           </h1>
           {photos.length ? (
-            <>
+            <div className="imports">
               {buttons}
               <button
                 title="Clear all"
@@ -826,7 +871,7 @@ function App() {
               >
                 <Trash2 />
               </button>
-            </>
+            </div>
           ) : (
             <button className="sample" disabled={scanning} onClick={demo}>
               <Images />
@@ -883,14 +928,30 @@ function App() {
               <img src={lake} />
               <img src={peaks} />
             </div>
-            <h2>Drop photos or folders here</h2>
+            <h2>
+              {device.touch
+                ? "Choose photos to crop"
+                : "Drop photos or folders here"}
+            </h2>
             <p>Automatically crop around faces in multiple sizes at once.</p>
             <div className="actions">{buttons}</div>
             <small>JPG, PNG, HEIC, TIFF, WebP, AVIF and more</small>
           </div>
         ) : (
           <fieldset disabled={locked}>
-            <div className="filters">
+            <button
+              className="mobileFilter"
+              aria-expanded={filtersOpen}
+              onClick={() => openFilters(!filtersOpen)}
+            >
+              <SlidersHorizontal size={15} />
+              Filters & view
+              <span>
+                {filter} · {view}
+              </span>
+              <ChevronDown size={15} />
+            </button>
+            <div className="filters" data-open={filtersOpen}>
               <Select
                 label="Filter"
                 initial="All photos"
@@ -924,24 +985,26 @@ function App() {
                 options={["Both sizes", ...keys]}
                 onChange={changeView}
               />
-              <label>
-                <input
-                  type="checkbox"
-                  {...hint("Face boxes")}
-                  checked={boxes}
-                  onChange={() => box(!boxes)}
-                />
-                Face boxes
-              </label>
-              <label>
-                <input
-                  type="checkbox"
-                  {...hint("Shade")}
-                  checked={shade}
-                  onChange={() => dim(!shade)}
-                />
-                Shade
-              </label>
+              <div className="overlays">
+                <label>
+                  <input
+                    type="checkbox"
+                    {...hint("Face boxes")}
+                    checked={boxes}
+                    onChange={() => box(!boxes)}
+                  />
+                  Face boxes
+                </label>
+                <label>
+                  <input
+                    type="checkbox"
+                    {...hint("Shade")}
+                    checked={shade}
+                    onChange={() => dim(!shade)}
+                  />
+                  Shade
+                </label>
+              </div>
               <button
                 disabled={scanning}
                 onClick={() => {
@@ -952,11 +1015,11 @@ function App() {
                   void run(missed, c, true);
                 }}
               >
-                Retry missed
+                <RotateCcw size={14} /> Retry missed
               </button>
             </div>
             {picked.length > 0 && (
-              <>
+              <div className="selectionPanel">
                 <div className="selection">
                   <label>
                     <input
@@ -990,7 +1053,7 @@ function App() {
                   apply={(changes) => applyEffects(picked, changes)}
                   clear={() => selection.bulk(false)}
                 />
-              </>
+              </div>
             )}
             <Gallery
               grid={grid}
@@ -1087,8 +1150,29 @@ function App() {
           </span>
         </footer>
       </main>
-      <fieldset className="sidebar" disabled={locked}>
+      <nav className="mobileNav" aria-label="Workspace">
+        {(
+          [
+            ["Photos", Images],
+            ["Sizes", CropIcon],
+            ["Framing", ScanFace],
+            ["Output", FileOutput],
+          ] as const
+        ).map(([name, Icon]) => (
+          <button
+            key={name}
+            aria-pressed={panel === name}
+            onClick={() => switchPanel(name)}
+          >
+            <Icon size={19} />
+            {name}
+          </button>
+        ))}
+      </nav>
+      <fieldset ref={settingsPane} className="sidebar" disabled={locked}>
         <Settings
+          tab={tab}
+          set={setTab}
           c={c}
           update={update}
           reset={() => {

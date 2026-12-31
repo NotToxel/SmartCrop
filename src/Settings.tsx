@@ -168,6 +168,7 @@ export function Select({
             </span>
           )}
           <select
+            className={current?.badge ? "presetMenu" : undefined}
             {...hint(label)}
             title={current?.detail ?? hint(label).title}
             aria-label={label}
@@ -345,17 +346,20 @@ function Slider({
   );
 }
 export function Settings({
+  tab,
+  set,
   c,
   update,
   resetDrags,
   reset,
 }: {
+  tab: string;
+  set: (value: string) => void;
   c: Config;
   update: (p: Partial<Config>) => void;
   resetDrags: () => void;
   reset: () => void;
 }) {
-  const [tab, set] = useState("Sizes");
   const [logoError, setLogoError] = useState("");
   function size(k: Key) {
     const s = c[k],

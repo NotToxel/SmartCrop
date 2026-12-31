@@ -69,11 +69,8 @@ export function PhotoEffects({
         </button>
       )}
       <small>
-        {single
-          ? "Applies to both sizes."
-          : "Changes apply to all selected photos, including hidden ones."}{" "}
-        Batch follows Output. Other choices override it. Use PNG or WebP for
-        transparency.
+        {single ? "Applies to both sizes." : "Edits include hidden selections."}{" "}
+        Batch uses Output settings.
       </small>
     </fieldset>
   );
