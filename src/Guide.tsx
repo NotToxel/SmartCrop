@@ -1,3 +1,4 @@
+import { device } from "./device";
 const hints: Record<string, string> = {
   "Preview output":
     "Open a photo to see the actual engine, encoded file size and elapsed render time. This includes queue time and encoding. Unchanged previews reuse the original result.",
@@ -94,7 +95,13 @@ const topics = [
   ],
   [
     "Select a range",
-    "Click a photo to select just that one. Ctrl-click or Command-click to toggle individual photos. Check or uncheck a box, then hold Shift and hover to preview a range. Shift-click to apply. Ctrl+A or Command+A selects visible photos. Esc clears selection.",
+    device.touch
+      ? "Tap the top-left corner of a photo to select it. Tap more corners to change several photos together. Tap Deselect all to finish."
+      : "Hover over the top-left icon and check a photo. " +
+        device.modifier +
+        "-click toggles individual photos. Check or uncheck a box, then hold Shift and hover to preview a range. Shift-click to apply. " +
+        device.modifier +
+        "+A selects visible photos. Esc clears selection.",
   ],
   [
     "Apply effects to selected photos",
@@ -117,12 +124,20 @@ export function Guide() {
   return (
     <div className="guide">
       <div className="guideBody">
+        <small className="environment">
+          SmartCrop v{__VERSION__} · {device.browser} · {device.os}
+        </small>
         {topics.map(([title, body]) => (
           <section key={title}>
             <h3>{title}</h3>
             <p>{body}</p>
           </section>
         ))}
+        <p>
+          {device.folder
+            ? "Save to folder and ZIP download are available."
+            : "Use Download ZIP to save the batch in this browser."}
+        </p>
       </div>
     </div>
   );

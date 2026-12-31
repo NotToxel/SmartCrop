@@ -64,7 +64,7 @@ try {
   await p.locator(".stats").filter({ hasText: "Pica" }).waitFor();
   await p.screenshot({ path: "dist/single.png" });
   await p.keyboard.press("Escape");
-  await role("checkbox", "Select visible").check();
+  await p.keyboard.press("Control+a");
   assert.equal(await combo("Photo resize").inputValue(), "Mixed");
   await click("Deselect all");
   await p.locator("button.export").click();
@@ -89,7 +89,7 @@ try {
     if (name.includes("/C_")) assert.equal(clear, 0);
     else assert.ok(clear > 10000 && clear < 140000);
   }
-  await role("checkbox", "Select visible").check();
+  await p.keyboard.press("Control+a");
   await click("Use batch");
   assert.equal(await p.locator(".effectTag").count(), 0);
   await click("Reset all");

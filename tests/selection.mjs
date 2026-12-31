@@ -19,7 +19,24 @@ try {
         .evaluateAll((nodes) => nodes.map((el) => +el.dataset.pick)),
       indices,
     );
+  const opacity = (i) => box(i).evaluate((el) => getComputedStyle(el).opacity);
+  await title(0).hover();
+  assert.equal(await p.locator(".selection,.effectBar").count(), 0);
+  assert.equal(await opacity(0), "0");
+  await box(0).hover();
+  assert.equal(await opacity(0), "1");
+  assert.equal(await opacity(1), "0");
+  await box(0).focus();
+  await title(1).hover();
+  await p.keyboard.press("Tab");
+  await p.keyboard.press("Shift+Tab");
+  assert.equal(await opacity(0), "1");
   await title(0).click();
+  assert.equal(await p.locator(".effectBar").count(), 1);
+  assert.match(
+    await p.locator(".selection").innerText(),
+    process.platform === "darwin" ? /⌘-click/ : /Ctrl-click/,
+  );
   await p.keyboard.down("Shift");
   await title(3).hover();
   await checked(0);

@@ -1443,20 +1443,7 @@ main .effectBar {
   flex: none;
   align-items: center;
 }
-.effectBar:disabled {
-  background: white;
-  border-color: var(--line);
-}
-.effectBar:disabled strong {
-  color: #52617a;
-}
-.effectBar:disabled select {
-  cursor: default;
-  opacity: 0.65;
-}
-.effectBar:disabled button {
-  visibility: hidden;
-}
+
 .effectBar small {
   font-size: 11px;
 }
@@ -1477,11 +1464,7 @@ main .effectBar strong {
     overflow: hidden;
   }
 }
-@media (max-width: 900px) {
-  main .effectBar:disabled {
-    display: none;
-  }
-}
+
 .choiceHeading {
   display: flex;
   justify-content: space-between;
@@ -1550,5 +1533,52 @@ main .effectBar strong {
   }
   .illustrated option:checked .optionText::after {
     color: #36549b;
+  }
+}
+
+.pickCorner {
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  margin: -8px -5px -8px -12px;
+  cursor: pointer;
+  flex: none;
+}
+.pickCorner > * {
+  grid-area: 1/1;
+}
+.pickCorner svg {
+  color: #8091ac;
+  pointer-events: none;
+}
+.pick {
+  overflow: visible;
+  min-width: 0;
+}
+.pickCorner input {
+  opacity: 0;
+}
+.pickCorner:hover input,
+.pickCorner input:focus-visible,
+.pickCorner input:checked,
+.rangeAdd .pickCorner input {
+  opacity: 1;
+}
+.pickCorner:hover svg,
+.pickCorner input:is(:focus-visible, :checked) + svg,
+.rangeAdd .pickCorner svg {
+  opacity: 0;
+}
+.environment {
+  color: #506483;
+  font-size: 12px;
+}
+@media (hover: none) and (pointer: coarse) {
+  .pickCorner input {
+    opacity: 1;
+  }
+  .pickCorner svg {
+    display: none;
   }
 }

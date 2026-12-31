@@ -45,14 +45,8 @@ export function PhotoEffects({
     );
   }
   return (
-    <fieldset className="effectBar" disabled={!items.length}>
-      <strong>
-        {single
-          ? "This photo"
-          : items.length
-            ? items.length + " selected"
-            : "Photo effects"}
-      </strong>
+    <fieldset className="effectBar">
+      <strong>{single ? "This photo" : items.length + " selected"}</strong>
       {field("engine", "Photo resize", engines, c.engine)}
       {field(
         "background",
@@ -75,11 +69,9 @@ export function PhotoEffects({
         </button>
       )}
       <small>
-        {!items.length
-          ? "Select photos to apply effects."
-          : single
-            ? "Applies to both sizes."
-            : "Changes apply to all selected photos, including hidden ones."}{" "}
+        {single
+          ? "Applies to both sizes."
+          : "Changes apply to all selected photos, including hidden ones."}{" "}
         Choose General for objects or People for portraits. PNG and WebP
         preserve transparency.
       </small>

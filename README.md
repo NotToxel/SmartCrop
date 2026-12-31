@@ -33,7 +33,7 @@ Choose **Sizes** for presets including social posts, square crops, wallpapers, a
 
 Use the reset arrow beside a changed setting to restore its default. **Reset all** clears photo effects and restores batch defaults. Manual crop edits have a separate reset in Framing.
 
-Click a photo for a single selection. Ctrl-click or Command-click toggles individual photos. Check or uncheck a box, hold Shift and hover over another photo to preview the range, then click to apply it. Blue dashed outlines add photos and orange outlines remove them. Ctrl+A or Command+A adds visible photos. Escape clears the selection. On a focused checkbox, use Space to toggle or Shift and the arrow keys to extend a range.
+Hover over a photo’s top-left icon or tab to it to reveal its checkbox. On touchscreens use the visible checkboxes. Selecting the first photo reveals the group effects toolbar. Click a photo for a single selection. Ctrl-click or Command-click toggles individual photos. Check or uncheck a box, hold Shift and hover over another photo to preview the range, then click to apply it. Blue dashed outlines add photos and orange outlines remove them. Ctrl+A or Command+A adds visible photos. Escape clears the selection. On a focused checkbox, use Space to toggle or Shift and the arrow keys to extend a range.
 
 Open one photo or check several photos in the grid. Use **Photo resize** and **Photo background** to override the batch settings for both output sizes. **Use batch** clears those choices. Selection includes hidden checked photos and does not change the export list.
 

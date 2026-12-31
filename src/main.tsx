@@ -1,3 +1,4 @@
+import { device } from "./device";
 import { useSelection } from "./useSelection";
 import { PhotoEffects } from "./PhotoEffects";
 import { Guide, hint } from "./Guide";
@@ -18,6 +19,7 @@ import {
   FolderPlus,
   ImagePlus,
   Images,
+  Image as PhotoIcon,
   ChevronDown,
   X,
   Check,
@@ -769,7 +771,7 @@ function App() {
         </span>
         <button
           className="help"
-          title="Using SmartCrop (F1)"
+          title={device.touch ? "Using SmartCrop" : "Using SmartCrop (F1)"}
           aria-label="Help"
           aria-haspopup="dialog"
           onClick={() => show("help")}
@@ -953,35 +955,43 @@ function App() {
                 Retry missed
               </button>
             </div>
-            <div className="selection">
-              <label>
-                <input
-                  type="checkbox"
-                  checked={allPicked}
-                  disabled={!selectable.length}
-                  ref={(el) => {
-                    if (el)
-                      el.indeterminate =
-                        !allPicked && selectable.some((r) => r.p.picked);
-                  }}
-                  onChange={selection.toggleVisible}
+            {picked.length > 0 && (
+              <>
+                <div className="selection">
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={allPicked}
+                      disabled={!selectable.length}
+                      ref={(el) => {
+                        if (el)
+                          el.indeterminate =
+                            !allPicked && selectable.some((r) => r.p.picked);
+                      }}
+                      onChange={selection.toggleVisible}
+                    />
+                    Select visible
+                  </label>
+                  <small
+                    aria-live="polite"
+                    className={selection.hint ? "rangeHint" : ""}
+                  >
+                    {selection.hint ||
+                      (device.touch
+                        ? "Tap the corner of another photo to toggle it."
+                        : "Shift for a range · " +
+                          device.modifier +
+                          "-click to toggle · Esc to clear")}
+                  </small>
+                </div>
+                <PhotoEffects
+                  c={c}
+                  items={picked}
+                  apply={(changes) => applyEffects(picked, changes)}
+                  clear={() => selection.bulk(false)}
                 />
-                Select visible
-              </label>
-              <small
-                aria-live="polite"
-                className={selection.hint ? "rangeHint" : ""}
-              >
-                {selection.hint ||
-                  "Shift for a range · Ctrl or ⌘ to toggle · Esc to clear"}
-              </small>
-            </div>
-            <PhotoEffects
-              c={c}
-              items={picked}
-              apply={(changes) => applyEffects(picked, changes)}
-              clear={() => selection.bulk(false)}
-            />
+              </>
+            )}
             <Gallery
               grid={grid}
               items={visible}
@@ -998,20 +1008,26 @@ function App() {
                   <div className="row">
                     <div className="pick">
                       {!r.p.error && (
-                        <input
-                          type="checkbox"
-                          aria-label={"Select " + r.p.file.name}
-                          checked={!!r.p.picked}
-                          data-pick={selection.indexes.get(r.p.id)}
-                          onKeyDown={(e) => selection.keyboard(r.p, e)}
-                          onChange={(e) =>
-                            selection.choose(
-                              r.p,
-                              e.nativeEvent as MouseEvent,
-                              true,
-                            )
-                          }
-                        />
+                        <label
+                          className="pickCorner"
+                          title={r.p.picked ? "Deselect photo" : "Select photo"}
+                        >
+                          <input
+                            type="checkbox"
+                            aria-label={"Select " + r.p.file.name}
+                            checked={!!r.p.picked}
+                            data-pick={selection.indexes.get(r.p.id)}
+                            onKeyDown={(e) => selection.keyboard(r.p, e)}
+                            onChange={(e) =>
+                              selection.choose(
+                                r.p,
+                                e.nativeEvent as MouseEvent,
+                                true,
+                              )
+                            }
+                          />
+                          <PhotoIcon size={16} aria-hidden="true" />
+                        </label>
                       )}
                       <strong title={r.p.file.name}>{r.p.file.name}</strong>
                     </div>
@@ -1178,7 +1194,7 @@ function App() {
             <FileArchive />
             Download ZIP
           </button>
-          {"showDirectoryPicker" in window && (
+          {device.folder && (
             <button className="outline" onClick={() => output("Folder")}>
               <FolderDown />
               Save to folder
