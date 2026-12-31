@@ -1,3 +1,4 @@
+import JpegWorker from "./jpeg.worker?worker&inline";
 import { retain } from "./metadata";
 import pica from "pica";
 import { dimensions, outputSettings } from "./crop";
@@ -76,7 +77,12 @@ export function forgetPreviews(file?: File) {
     if (!file || history[i].file === file) history.splice(i, 1);
   if (!file || last?.file === file) last = undefined;
 }
-export function render(t: Crop, c: Config, preview = false) {
+export function render(
+  t: Crop,
+  c: Config,
+  preview = false,
+  encoder?: JpegEncoder,
+) {
   const { file, effects } = t.photo;
   const { w, h } = dimensions(t, c);
   const geometry = [t.x, t.y, t.w, t.h, w, h].join("/");
@@ -93,7 +99,7 @@ export function render(t: Crop, c: Config, preview = false) {
     history.push(hit);
     return hit.result;
   }
-  const result = encode(t, outputSettings(c, effects));
+  const result = encode(t, outputSettings(c, effects), encoder);
   if (preview) {
     const entry = { file, key: t.key, c, effects, geometry, result, size: 0 };
     history.push(entry);
@@ -133,7 +139,60 @@ export const measurements = new WeakMap<
   Blob,
   { engine: string; ms: number; metadata: boolean }
 >();
-async function encode(t: Crop, c: Config) {
+// Keep drawing identical to Preview output. Transfer only the completed
+// canvas to the encoder, with a fresh reply port for each concurrent crop.
+class JpegEncoder {
+  private worker?: Worker;
+  private disabled =
+    typeof OffscreenCanvas === "undefined" ||
+    typeof createImageBitmap === "undefined";
+  close() {
+    this.disabled = true;
+    this.worker?.terminate();
+  }
+  async run(canvas: HTMLCanvasElement, quality: number) {
+    if (this.disabled || canvas.width * canvas.height > 5_000_000) return;
+    let image: ImageBitmap | undefined;
+    const { port1, port2 } = new MessageChannel();
+    try {
+      const worker = (this.worker ??= new JpegWorker());
+      image = await createImageBitmap(canvas);
+      if (this.disabled) return;
+      const result = await new Promise<Blob | null>((resolve, reject) => {
+        const fail = () => {
+          done();
+          reject(Error("JPEG worker unavailable"));
+        };
+        const timer = setTimeout(fail, 30000);
+        worker.addEventListener("error", fail);
+        const done = () => {
+          clearTimeout(timer);
+          worker.removeEventListener("error", fail);
+        };
+        port1.onmessage = (e) => {
+          done();
+          resolve(e.data);
+        };
+        try {
+          worker.postMessage({ image, quality }, [image!, port2]);
+        } catch (e) {
+          done();
+          reject(e);
+        }
+        port1.onmessageerror = fail;
+      });
+      if (result?.type === "image/jpeg") return result;
+    } catch {
+      // Older browsers can expose OffscreenCanvas without bitmaprenderer.
+    } finally {
+      image?.close();
+      port1.close();
+      port2.close();
+    }
+    this.disabled = true;
+  }
+}
+async function encode(t: Crop, c: Config, encoder?: JpegEncoder) {
   const start = performance.now();
   const img = await decode(t.photo);
   const { w, h } = dimensions(t, c);
@@ -191,11 +250,11 @@ async function encode(t: Crop, c: Config) {
     bitmap.close();
   }
   await decorate(ctx, c);
-  const encoded = await blob(
-    ctx.canvas,
-    "image/" + format.toLowerCase(),
-    c.quality / 100,
-  );
+  const encoded =
+    (format === "JPEG"
+      ? await encoder?.run(ctx.canvas, c.quality / 100)
+      : undefined) ??
+    (await blob(ctx.canvas, "image/" + format.toLowerCase(), c.quality / 100));
   const result = c.metadata
     ? await retain(t.photo.file, encoded, w, h)
     : encoded;
@@ -251,69 +310,77 @@ export async function save(
     const { w, h } = dimensions(t, c);
     return w * h;
   };
-  let paired: Blob | undefined;
-  for (const [i, t] of tasks.entries()) {
-    if (!progress(i, bytes)) return null;
-    const next = tasks[i + 1],
-      folder = t.key.toLowerCase();
-    const cfg = outputSettings(c, t.photo.effects);
-    let b: Blob;
-    if (paired) {
-      b = paired;
-      paired = undefined;
-    } else if (
-      next?.photo === t.photo &&
-      cfg.engine === "Browser" &&
-      !cfg.removeBackground &&
-      pixels(t) + pixels(next) <= 8_000_000 &&
-      navigator.hardwareConcurrency >= 4
-    ) {
-      [b, paired] = await Promise.all([render(t, c), render(next, c)]);
-    } else b = await render(t, c);
-    if (!progress(i, bytes)) return null;
-    const base = filename(
-      c,
-      t,
-      i,
-      b.type.slice(6).replace("jpeg", "jpg"),
-      tasks.length,
-    );
-    const dir = await root?.getDirectoryHandle(folder, { create: true });
-    let name = uniqueName(base, used);
-    while (dir) {
-      try {
-        await dir.getFileHandle(name);
-      } catch (e) {
-        if ((e as Error).name === "NotFoundError") break;
-        throw e;
+  const encoder = tasks.length >= 20 ? new JpegEncoder() : undefined;
+  try {
+    let paired: Blob | undefined;
+    for (const [i, t] of tasks.entries()) {
+      if (!progress(i, bytes)) return null;
+      const next = tasks[i + 1],
+        folder = t.key.toLowerCase();
+      const cfg = outputSettings(c, t.photo.effects);
+      let b: Blob;
+      if (paired) {
+        b = paired;
+        paired = undefined;
+      } else if (
+        next?.photo === t.photo &&
+        cfg.engine === "Browser" &&
+        !cfg.removeBackground &&
+        pixels(t) + pixels(next) <= 8_000_000 &&
+        navigator.hardwareConcurrency >= 4
+      ) {
+        [b, paired] = await Promise.all([
+          render(t, c, false, encoder),
+          render(next, c, false, encoder),
+        ]);
+      } else b = await render(t, c, false, encoder);
+      if (!progress(i, bytes)) return null;
+      const base = filename(
+        c,
+        t,
+        i,
+        b.type.slice(6).replace("jpeg", "jpg"),
+        tasks.length,
+      );
+      const dir = await root?.getDirectoryHandle(folder, { create: true });
+      let name = uniqueName(base, used);
+      while (dir) {
+        try {
+          await dir.getFileHandle(name);
+        } catch (e) {
+          if ((e as Error).name === "NotFoundError") break;
+          throw e;
+        }
+        name = uniqueName(base, used);
       }
-      name = uniqueName(base, used);
+      if (!progress(i, bytes)) return null;
+      if (dir) {
+        const stream = await (
+          await dir.getFileHandle(name, { create: true })
+        ).createWritable();
+        await stream.write(b);
+        await stream.close();
+      } else if (mode === "ZIP") {
+        const entry = new ZipPassThrough(folder + "/" + name);
+        archive.add(entry);
+        entry.push(new Uint8Array(await b.arrayBuffer()), true);
+      } else {
+        download(b, name);
+      }
+      bytes += b.size;
+      const more = i + 1 < tasks.length;
+      if (!progress(i + 1, bytes) && (more || mode === "ZIP")) return null;
+      if (more)
+        await new Promise((r) => setTimeout(r, mode === "Files" ? 220 : 0));
     }
-    if (!progress(i, bytes)) return null;
-    if (dir) {
-      const stream = await (
-        await dir.getFileHandle(name, { create: true })
-      ).createWritable();
-      await stream.write(b);
-      await stream.close();
-    } else if (mode === "ZIP") {
-      const entry = new ZipPassThrough(folder + "/" + name);
-      archive.add(entry);
-      entry.push(new Uint8Array(await b.arrayBuffer()), true);
-    } else {
-      download(b, name);
+    if (mode === "ZIP") {
+      archive.end();
+      download(new Blob(chunks, { type: "application/zip" }), "SmartCrop.zip");
     }
-    bytes += b.size;
-    const more = i + 1 < tasks.length;
-    if (!progress(i + 1, bytes) && (more || mode === "ZIP")) return null;
-    if (more)
-      await new Promise((r) => setTimeout(r, mode === "Files" ? 220 : 0));
+    return mode === "ZIP" ? size : bytes;
+  } finally {
+    encoder?.close();
   }
-  if (mode === "ZIP") {
-    archive.end();
-    download(new Blob(chunks, { type: "application/zip" }), "SmartCrop.zip");
-  }
-  return mode === "ZIP" ? size : bytes;
 }
 export async function dropped(dt: DataTransfer) {
   const entries = Array.from(dt.items, (i) => i.webkitGetAsEntry?.()).filter(
