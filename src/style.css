@@ -1974,6 +1974,15 @@ article.rangeRemove .pick input:after {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.saving .meterLine {
+  justify-content: space-between;
+  font-variant-numeric: tabular-nums;
+}
+.saving .exportTiming {
+  color: #506384;
+  font-variant-numeric: tabular-nums;
+  margin-top: 0;
+}
 .saving {
   grid-template-columns: minmax(0, 1fr);
 }

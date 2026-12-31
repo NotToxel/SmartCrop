@@ -11,6 +11,7 @@ import { PhotoEffects } from "./PhotoEffects";
 import { Guide, hint } from "./Guide";
 import {
   useLayoutEffect,
+  useSyncExternalStore,
   useMemo,
   useState,
   useEffect,
@@ -257,6 +258,79 @@ function fileSize(bytes: number) {
     ? (bytes / 1048576).toFixed(1) + " MB"
     : Math.ceil(bytes / 1024) + " KB";
 }
+// Only the meter subscribes to per-crop changes. Keep the gallery, selection
+// and settings out of the render loop while a large export is in progress.
+function startExport(mode: string, total: number) {
+  const controller = new AbortController();
+  let current = {
+    done: 0,
+    bytes: 0,
+    file: "Preparing photos…",
+    timing: "Estimating time…",
+  };
+  const subscribers = new Set<() => void>();
+  let start = 0;
+  let lastUpdate = -Infinity;
+  return {
+    mode,
+    total,
+    controller,
+    read: () => current,
+    subscribe(fn: () => void) {
+      subscribers.add(fn);
+      return () => {
+        subscribers.delete(fn);
+      };
+    },
+    report(done: number, bytes: number, t?: Crop) {
+      const now = performance.now();
+      // Exclude time spent choosing the destination folder.
+      if (!start) start = now;
+      if (done < total && now - lastUpdate < 100) return;
+      lastUpdate = now;
+      const elapsed = (now - start) / 1000;
+      let timing = current.timing;
+      if (done >= total) timing = "Finishing export…";
+      else if (elapsed >= 2 && done >= 4) {
+        const rate = done / elapsed;
+        const remaining = Math.ceil((total - done) / rate);
+        const mins = Math.floor(remaining / 60);
+        timing =
+          rate.toFixed(1) +
+          " crops/s · About " +
+          (mins ? mins + "m " : "") +
+          (remaining % 60) +
+          "s left";
+      }
+      current = {
+        done,
+        bytes,
+        timing,
+        file: t ? t.photo.file.name + " · " + t.key : "Writing files…",
+      };
+      subscribers.forEach((fn) => fn());
+    },
+  };
+}
+function ExportMeter({ session }: { session: ReturnType<typeof startExport> }) {
+  const { done, bytes, file, timing } = useSyncExternalStore(
+    session.subscribe,
+    session.read,
+  );
+  return (
+    <div className="saving meter">
+      <div className="meterLine">
+        <strong>
+          {done} of {session.total} crops
+        </strong>
+        <span>{fileSize(bytes)}</span>
+      </div>
+      <progress aria-label="Export progress" value={done} max={session.total} />
+      <small title={file}>{file}</small>
+      {session.total >= 20 && <small className="exportTiming">{timing}</small>}
+    </div>
+  );
+}
 function Dialog({
   pending = false,
   title,
@@ -428,15 +502,10 @@ function App() {
 
   const grid = useRef<HTMLDivElement>(null);
   const [progress, progressTo] = useState({ done: 0, total: 0, rate: 0 });
-  const [exporting, exportStatus] = useState<{
-    mode: string;
-    done: number;
-    total: number;
-    file: string;
-    bytes: number;
-  } | null>(null);
+  const [exporting, exportStatus] = useState<ReturnType<
+    typeof startExport
+  > | null>(null);
   const [stopping, stop] = useState(false);
-  const cancelExport = useRef<AbortController | null>(null);
   const locked = !!exporting;
   const scanning = !!busy || locked;
   const eligible = useMemo(
@@ -866,30 +935,18 @@ function App() {
   async function output(mode: string, items = tasks) {
     if (!canExport) return;
     close();
-    const controller = new AbortController();
-    cancelExport.current = controller;
+    const session = startExport(mode, items.length);
+    const { controller } = session;
     tell("");
     stop(false);
-    let complete = 0,
-      lastUpdate = -Infinity;
+    let complete = 0;
     function progress(done: number, bytes: number) {
       complete = done;
-      // Always honor cancellation, even between visible progress updates.
       if (controller.signal.aborted) return false;
-      const now = performance.now();
-      if (done < items.length && now - lastUpdate < 100) return true;
-      lastUpdate = now;
-      const t = items[done];
-      exportStatus({
-        mode,
-        done,
-        bytes,
-        total: items.length,
-        file: t ? t.photo.file.name + " · " + t.key : "Finishing export…",
-      });
-      return !controller.signal.aborted;
+      session.report(done, bytes, items[done]);
+      return true;
     }
-    progress(0, 0);
+    exportStatus(session);
     try {
       const bytes = await save(items, c, mode, progress, controller.signal);
       const count = items.length + (items.length === 1 ? " file" : " files");
@@ -923,7 +980,6 @@ function App() {
           : "Export failed. " + (e as Error).message,
       );
     } finally {
-      cancelExport.current = null;
       exportStatus(null);
     }
   }
@@ -1743,25 +1799,12 @@ function App() {
           }
           close={close}
         >
-          <div className="saving meter">
-            <div className="meterLine" aria-live="polite">
-              <strong>
-                {exporting.done} of {exporting.total} crops
-              </strong>
-              <span>{fileSize(exporting.bytes)}</span>
-            </div>
-            <progress
-              aria-label="Export progress"
-              value={exporting.done}
-              max={exporting.total}
-            />
-            <small>{exporting.file}</small>
-          </div>
+          <ExportMeter session={exporting} />
           <button
             className="outline"
             disabled={stopping}
             onClick={() => {
-              cancelExport.current?.abort();
+              exporting.controller.abort();
               stop(true);
             }}
           >
