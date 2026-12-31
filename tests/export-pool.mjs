@@ -51,6 +51,10 @@ try {
         if (message.regions) {
           window.jobs.push(message.regions.length);
           if (window.stall) return;
+          if (window.delay) {
+            setTimeout(() => super.postMessage(message, ...args), window.delay);
+            return;
+          }
         }
         return super.postMessage(message, ...args);
       }
@@ -103,6 +107,25 @@ try {
     window.jobs = [];
   });
   assert.deepEqual(await exportFiles(), normal);
+  // Give the meter enough completions to estimate throughput on a narrow display.
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.evaluate(() => {
+    window.delay = 1150;
+  });
+  const saving = exportFiles();
+  const timing = page.locator(".exportTiming");
+  await timing.filter({ hasText: /crops\/s/ }).waitFor({ timeout: 15000 });
+  assert(await timing.evaluate((node) => node.scrollWidth <= node.clientWidth));
+  assert(
+    await page
+      .locator("dialog")
+      .evaluate((node) => node.scrollWidth <= node.clientWidth),
+  );
+  await page.locator("dialog").screenshot({ path: "dist/worker-progress.png" });
+  assert.deepEqual(await saving, normal);
+  await page.evaluate(() => {
+    window.delay = 0;
+  });
   // Simulate a stalled worker. Cancel must not wait for the 30-second timeout.
   await page.evaluate(() => {
     window.stall = true;
