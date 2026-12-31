@@ -1,14 +1,12 @@
 import { useState } from "react";
 import {
   ArrowRight,
-  Check,
   ChevronDown,
   Crop,
   Download,
   ImagePlus,
   ListChecks,
   PanelsTopLeft,
-  ScanFace,
   WandSparkles,
 } from "lucide-react";
 import bird from "./samples/Kingfisher.jpg";
@@ -122,6 +120,7 @@ export const hint = (name: string) => ({
 const topics = [
   {
     name: "Get started",
+    jump: "Sizes",
     icon: ImagePlus,
     title: "From photo to finished crop",
     steps: [
@@ -144,6 +143,7 @@ const topics = [
   },
   {
     name: "Crop & frame",
+    jump: "Framing",
     icon: Crop,
     title: "Keep the right part of a photo",
     steps: [
@@ -177,6 +177,7 @@ const topics = [
   },
   {
     name: "Select & sort",
+    jump: "Photos",
     icon: ListChecks,
     title: "Work on several photos at once",
     steps: [
@@ -204,6 +205,7 @@ const topics = [
   },
   {
     name: "Photo effects",
+    jump: "Output",
     icon: WandSparkles,
     title: "Resize or remove a background",
     steps: [
@@ -233,6 +235,7 @@ const topics = [
   },
   {
     name: "Design & names",
+    jump: "Output",
     icon: PanelsTopLeft,
     title: "Add a watermark and name your files",
     steps: [
@@ -258,6 +261,7 @@ const topics = [
   },
   {
     name: "Export & privacy",
+    jump: "Output",
     icon: Download,
     title: "Choose which photos to save",
     steps: [
@@ -347,14 +351,11 @@ export function Guide({
   open,
   samples,
 }: {
-  open: (name: string) => void;
+  open: (name: (typeof topics)[number]["jump"] | "samples") => void;
   samples: boolean;
 }) {
   const [index, choose] = useState(0);
   const topic = topics[index];
-  const jump = ["Sizes", "Framing", "Photos", "Output", "Output", "Output"][
-    index
-  ];
   return (
     <div className="guide">
       <div className="guideNav" role="group" aria-label="Help topics">
@@ -435,8 +436,8 @@ export function Guide({
               Try sample photos
             </button>
           )}
-          <button onClick={() => open(jump)}>
-            Open {jump}
+          <button onClick={() => open(topic.jump)}>
+            Open {topic.jump}
             <ArrowRight size={15} />
           </button>
         </div>
