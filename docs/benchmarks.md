@@ -276,3 +276,20 @@ node tests/hires.mjs C:/path/to/photos SmartCrop.html 1000 12 24
 Each run completed 1,000 worker jobs with 2,000 JPEG results, four style transfers and no page fallback. The main JavaScript heap after garbage collection was 33 MB in both cases. Renderer peaks are sampled working sets, excluding other Chrome processes. These two full runs measure the development build only.
 
 Across both archives, all 4,000 entries passed CRC, filename, JPEG format and dimension checks. The test also sampled the border at the midpoint of each side and counted watermark-colored pixels in the expected region of each crop. These checks confirm placement and presence at sample points. They do not measure perceptual quality.
+
+## Comparing decorated export destinations
+
+Build the standalone file and run the following in PowerShell on Windows with Chrome, Python and Pillow installed. The source directory should contain at least 1,000 distinct 12–24 MP JPEGs. This test makes 16,000 crops, including 4,000 individual browser downloads. Playwright removes its scratch files when each browser closes.
+
+```powershell
+$env:METHODS = 'zip,disk,folder,files'
+$env:DECORATION = 'text,logo'
+$env:CHECK_POOL = '1'
+node tests/hires.mjs C:/path/to/photos SmartCrop.html 1000 12 24
+```
+
+Each method gets a fresh offline Chrome session for text and another for a transparent PNG. The same 32 px border and two output sizes apply throughout. The harness serves the standalone file from an intercepted loopback URL so Chrome provides an isolated origin. The save pickers return handles in Chrome’s origin-private file system (OPFS). The application writes and closes real streams. Folder writes include recovery checksums. OPFS performance and quotas may differ from those of a user-selected drive. Regular ZIP and individual files go through Chrome’s download manager. The test browser permits multiple downloads automatically.
+
+The export clock starts at the destination button and ends after the app reports success and all applicable Playwright download paths resolve. Import, face detection, manual picker time and verification are excluded. The direct ZIP is copied out of OPFS only after measurement. Both ZIPs undergo CRC, dimension, filename and decoration checks. All four methods must produce identical sorted lists of output names, byte sizes and SHA-256 digests for each decoration.
+
+The Windows sampler takes a baseline before the click, then samples roughly every 250 ms. Working set is resident memory. Summed working sets can count shared pages more than once. Private bytes measure committed private memory and can include nonresident pages. Both Chrome totals cover processes identified immediately before export. Short peaks or later processes may be missed. All MB values use 1,000,000 bytes. The timer p95 is the 95th percentile interval of a 50 ms page timer. Higher values suggest longer gaps in main-thread responsiveness.

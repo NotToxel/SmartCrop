@@ -96,12 +96,16 @@ console.log({
   meanPixels: Math.round(pixels.reduce((a, b) => a + b) / n),
 });
 // Reuse the validated source list, but run each scenario in a fresh browser.
-for (const mode of modes) {
-  let reference;
-  for (const method of methods) {
+const references = new Map();
+for (const method of methods) {
+  for (const mode of modes) {
     const digest = await benchmark(mode, method);
-    reference ??= digest;
-    assert.equal(digest, reference, "The methods produced different JPEGs");
+    if (!references.has(mode)) references.set(mode, digest);
+    assert.equal(
+      digest,
+      references.get(mode),
+      "The methods produced different JPEGs",
+    );
   }
 }
 async function benchmark(decoration, method) {
