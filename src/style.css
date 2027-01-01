@@ -3788,3 +3788,14 @@ dialog:has(.guide) {
     display: none;
   }
 }
+
+.toast[role="alert"] {
+  background: #862331;
+  overflow-wrap: anywhere;
+  max-height: 60dvh;
+  overflow: auto;
+  pointer-events: auto;
+}
+.toast[role="alert"] > svg {
+  color: white;
+}

@@ -590,7 +590,7 @@ function App() {
     } catch {}
   }, [c]);
   useEffect(() => {
-    if (message) {
+    if (message && !message.startsWith("Export failed")) {
       const timer = setTimeout(() => tell(""), 3800);
       return () => clearTimeout(timer);
     }
@@ -981,7 +981,18 @@ function App() {
       tell(
         (e as Error).name === "AbortError"
           ? "Export canceled"
-          : "Export failed. " + (e as Error).message,
+          : "Export failed. " +
+              (mode === "Folder"
+                ? complete + " of " + items.length + " files saved. "
+                : mode === "ZIP"
+                  ? "No ZIP downloaded. "
+                  : complete + " downloads requested. ") +
+              (items[complete] ? items[complete].photo.file.name + " · " : "") +
+              ((e as Error).name === "QuotaExceededError"
+                ? "Free up storage or choose another destination."
+                : (e as Error).name === "NotAllowedError"
+                  ? "Check folder permissions or try a ZIP download."
+                  : (e as Error).message || "Try exporting fewer photos."),
       );
     } finally {
       exportStatus(null);
@@ -2037,7 +2048,11 @@ function App() {
         </Dialog>
       )}
       {message && (
-        <div role="status" className="toast">
+        <div
+          role={message.startsWith("Export failed") ? "alert" : "status"}
+          className="toast"
+        >
+          {message.startsWith("Export failed") && <TriangleAlert />}
           {/^(Saved to folder|.*download requested|Downloads? requested)/.test(
             message,
           ) && <Check />}

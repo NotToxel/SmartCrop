@@ -317,11 +317,16 @@ export function filename(
   if (/^(con|prn|aux|nul|com\d|lpt\d)(\.|$)/i.test(base)) base = "_" + base;
   return base + "." + ext;
 }
-export function uniqueName(base: string, used: Set<string>) {
-  let name = base;
-  for (let i = 2; used.has(name.toLowerCase()); i++)
-    name = base.replace(/(\.[^.]+)$/, " (" + i + ")$1");
-  used.add(name.toLowerCase());
+// Remember the next suffix for each stem. A custom template may produce
+// the same filename for thousands of crops, including literal "(2)" names.
+export function uniqueName(base: string, used: Map<string, number>) {
+  const key = base.toLowerCase();
+  let name = base,
+    next = used.get(key) ?? 2;
+  while (used.has(name.toLowerCase()))
+    name = base.replace(/(\.[^.]+)?$/, " (" + next++ + ")$1");
+  used.set(key, next);
+  if (name !== base) used.set(name.toLowerCase(), 2);
   return name;
 }
 

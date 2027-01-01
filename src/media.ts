@@ -326,7 +326,12 @@ export async function save(
       ? await (window as any).showDirectoryPicker({ mode: "readwrite" })
       : undefined;
   if (signal.aborted) return null;
-  const used = new Set<string>();
+  const used = new Map<string, number>();
+  const folders = new Map<string, FileSystemDirectoryHandle>();
+  if (mode === "ZIP" && tasks.length >= 65535)
+    throw Error(
+      "A ZIP supports up to 65,534 crops. Select fewer photos or use Save to folder.",
+    );
   // Hand each encoded crop to the browser as a Blob. Avoid a second batch-sized byte array.
   const chunks: Blob[] = [];
   let size = 0,
@@ -360,6 +365,7 @@ export async function save(
   if (pool) signal.addEventListener("abort", pool.close, { once: true });
   const encoder = tasks.length >= 20 ? new JpegEncoder() : undefined;
   try {
+    let lastYield = performance.now();
     let paired: Blob | undefined;
     for (const [i, t] of tasks.entries()) {
       if (!progress(i, bytes)) return null;
@@ -394,9 +400,14 @@ export async function save(
         b.type.slice(6).replace("jpeg", "jpg"),
         tasks.length,
       );
-      const dir = await root?.getDirectoryHandle(folder, { create: true });
+      let dir = folders.get(folder);
+      if (root && !dir) {
+        dir = await root.getDirectoryHandle(folder, { create: true });
+        folders.set(folder, dir);
+      }
       let name = uniqueName(base, used);
       while (dir) {
+        if (signal.aborted) return null;
         try {
           await dir.getFileHandle(name);
         } catch (e) {
@@ -410,8 +421,17 @@ export async function save(
         const stream = await (
           await dir.getFileHandle(name, { create: true })
         ).createWritable();
-        await stream.write(b);
-        await stream.close();
+        try {
+          if (signal.aborted) {
+            await stream.abort();
+            return null;
+          }
+          await stream.write(b);
+          await stream.close();
+        } catch (error) {
+          await stream.abort().catch(() => {});
+          throw error;
+        }
       } else if (mode === "ZIP") {
         const entry = new ZipPassThrough(folder + "/" + name);
         archive.add(entry);
@@ -422,8 +442,12 @@ export async function save(
       bytes += b.size;
       const more = i + 1 < tasks.length;
       if (!progress(i + 1, bytes) && (more || mode === "ZIP")) return null;
-      if (more)
+      // Worker replies and file writes already yield to the event loop.
+      // Keep fast cached runs responsive without a timer for every crop.
+      if (more && (mode === "Files" || performance.now() - lastYield >= 32)) {
         await new Promise((r) => setTimeout(r, mode === "Files" ? 220 : 0));
+        lastYield = performance.now();
+      }
     }
     if (mode === "ZIP") {
       archive.end();

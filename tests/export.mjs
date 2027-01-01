@@ -9,24 +9,33 @@ try {
   p.setDefaultTimeout(7000);
   await p.addInitScript(() => {
     window.writes = [];
+    window.folders = [];
     window.showDirectoryPicker = async () => ({
-      getDirectoryHandle: async (folder) => ({
-        getFileHandle: async (name, opts) => {
-          if (!opts?.create && name !== "Lake_landscape.jpg")
-            throw new DOMException("missing", "NotFoundError");
-          return {
-            createWritable: async () => ({
-              write: async (blob) => {
-                if (!blob.size) throw Error("empty");
-              },
-              close: async () => {
-                await new Promise((r) => setTimeout(r, 90));
-                window.writes.push(folder + "/" + name);
-              },
-            }),
-          };
-        },
-      }),
+      getDirectoryHandle: async (folder) => {
+        window.folders.push(folder);
+        return {
+          getFileHandle: async (name, opts) => {
+            if (!opts?.create && name !== "Lake_landscape.jpg")
+              throw new DOMException("missing", "NotFoundError");
+            return {
+              createWritable: async () => ({
+                abort: async () => {
+                  window.aborted = true;
+                },
+                write: async (blob) => {
+                  if (window.failAt === window.writes.length)
+                    throw new DOMException("disk full", "QuotaExceededError");
+                  if (!blob.size) throw Error("empty");
+                },
+                close: async () => {
+                  await new Promise((r) => setTimeout(r, 90));
+                  window.writes.push(folder + "/" + name);
+                },
+              }),
+            };
+          },
+        };
+      },
     });
   });
   await p.goto(new URL("../SmartCrop.html", import.meta.url).href);
@@ -56,6 +65,21 @@ try {
   const writes = await p.evaluate(() => window.writes);
   assert.equal(writes.length, 9);
   assert.ok(writes.includes("landscape/Lake_landscape (2).jpg"));
+  assert.deepEqual(await p.evaluate(() => window.folders.sort()), [
+    "landscape",
+    "portrait",
+  ]);
+  await p.evaluate(() => {
+    window.failAt = window.writes.length + 1;
+  });
+  await click(/^Export/);
+  await click("Save to folder");
+  const failure = p
+    .getByRole("alert")
+    .filter({ hasText: /1 of 9 files saved.*Free up storage/ });
+  await failure.waitFor();
+  assert.equal(await p.evaluate(() => window.aborted), true);
+  await failure.getByLabel("Dismiss notification").click();
   await p.setViewportSize({ width: 375, height: 780 });
   await click(/^Export/);
   await p.waitForTimeout(250);

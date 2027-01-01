@@ -1546,7 +1546,7 @@ function Naming({
       warn("Template storage unavailable in this browser.");
     }
   }
-  const used = new Set<string>();
+  const used = new Map<string, number>();
   const samples = tasks.length
     ? tasks.slice(0, 3)
     : [

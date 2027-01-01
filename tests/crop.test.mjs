@@ -5,6 +5,7 @@ import {
   frame,
   defaults,
   filename,
+  uniqueName,
   dedupe,
   shape,
 } from "../src/crop.ts";
@@ -160,4 +161,13 @@ test("equal subjects have equal weight and explicit decisions take precedence", 
       .kept,
     false,
   );
+});
+
+test("repeated custom output names skip literal suffixes and ignore case", () => {
+  const used = new Map();
+  assert.equal(uniqueName("Studio.jpg", used), "Studio.jpg");
+  assert.equal(uniqueName("Studio (2).jpg", used), "Studio (2).jpg");
+  for (let i = 3; i <= 10000; i++)
+    assert.equal(uniqueName("studio.JPG", used), "studio (" + i + ").JPG");
+  assert.equal(uniqueName("Studio (2).jpg", used), "Studio (2) (2).jpg");
 });

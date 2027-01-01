@@ -53,7 +53,7 @@ export function PreviewAll({
     [large, zoom] = useState(false);
   const [items, setItems] = useState<Record<number, string>>({});
   const names = useMemo(() => {
-    const used = new Set<string>();
+    const used = new Map<string, number>();
     return batch.map((t, i) =>
       uniqueName(
         filename(
