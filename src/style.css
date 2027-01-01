@@ -3799,3 +3799,26 @@ dialog:has(.guide) {
 .toast[role="alert"] > svg {
   color: white;
 }
+
+.exportOptions > button[data-recommended] {
+  border-color: var(--blue);
+  background: #f1f5ff;
+}
+.exportOptions .recommend {
+  display: inline-block;
+  vertical-align: middle;
+  margin-inline-start: 6px;
+  padding: 2px 6px;
+  color: #1745bd;
+  background: #dfe9ff;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 650;
+}
+@media (max-width: 520px) {
+  .exportOptions .recommend {
+    display: block;
+    width: fit-content;
+    margin: 4px 0;
+  }
+}

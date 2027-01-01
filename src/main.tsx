@@ -911,6 +911,15 @@ function App() {
   );
   const selectionOnly = modal === "exportSelected";
   const exportItems = selectionOnly ? selectedTasks : tasks;
+  const largeExport = exportItems.length >= (device.limited ? 100 : 500);
+  const canSaveZip = typeof (window as any).showSaveFilePicker === "function";
+  const recommended = !largeExport
+    ? ""
+    : canSaveZip
+      ? "Disk"
+      : device.folder
+        ? "Folder"
+        : "";
   const recoverable = modal === "export" || selectionOnly ? savedCount() : 0;
   const problem = useMemo(
     () =>
@@ -1908,11 +1917,10 @@ function App() {
           }
           close={close}
         >
-          {exportItems.length >= 500 && (
+          {largeExport && !recommended && (
             <p>
-              Download ZIP keeps the archive in memory up to 4 GB. For larger
-              exports, save directly to disk where available or export smaller
-              selections.
+              For a large collection, export smaller selections if memory is
+              limited. Each ZIP must be under 4 GB.
             </p>
           )}
           <div className="exportOptions">
@@ -2018,36 +2026,50 @@ function App() {
                   Files,
                 ],
               ] as const
-            ).map(
-              ([mode, label, detail, Icon]) =>
-                (mode !== "Resume" ||
-                  (device.folder && !!crypto.subtle && recoverable > 0)) &&
-                (mode !== "Disk" ||
-                  typeof (window as any).showSaveFilePicker === "function") &&
-                (mode !== "Folder" || device.folder) && (
-                  <button
-                    key={mode}
-                    disabled={
-                      !!problem ||
-                      !exportItems.length ||
-                      (mode === "ZIP" && exportItems.length >= 65535)
-                    }
-                    aria-label={label}
-                    onClick={() => output(mode, exportItems)}
-                  >
-                    <Icon />
-                    <span>
-                      {label}
-                      <small>
-                        {mode === "ZIP" && exportItems.length >= 65535
-                          ? "Select at most 65,534 crops for one ZIP."
-                          : detail}
-                      </small>
-                    </span>
-                    <ChevronRight />
-                  </button>
-                ),
-            )}
+            )
+              .slice()
+              .sort(
+                ([a], [b]) =>
+                  Number(b === recommended) - Number(a === recommended),
+              )
+              .map(
+                ([mode, label, detail, Icon]) =>
+                  (mode !== "Resume" ||
+                    (device.folder && !!crypto.subtle && recoverable > 0)) &&
+                  (mode !== "Disk" || canSaveZip) &&
+                  (mode !== "Folder" || device.folder) && (
+                    <button
+                      key={mode}
+                      data-recommended={mode === recommended || undefined}
+                      aria-description={
+                        mode === recommended
+                          ? "Recommended for large exports. Writes directly to disk."
+                          : detail
+                      }
+                      disabled={
+                        !!problem ||
+                        !exportItems.length ||
+                        (mode === "ZIP" && exportItems.length >= 65535)
+                      }
+                      aria-label={label}
+                      onClick={() => output(mode, exportItems)}
+                    >
+                      <Icon />
+                      <span>
+                        {label}
+                        {mode === recommended && (
+                          <span className="recommend">Recommended</span>
+                        )}
+                        <small>
+                          {mode === "ZIP" && exportItems.length >= 65535
+                            ? "Select at most 65,534 crops for one ZIP."
+                            : detail}
+                        </small>
+                      </span>
+                      <ChevronRight />
+                    </button>
+                  ),
+              )}
           </div>
         </Dialog>
       )}
