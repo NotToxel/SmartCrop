@@ -1,0 +1,90 @@
+{
+  "browser": "Chrome 159.0.8154.113",
+  "sourceDigest": "8239c41a0f3d2d444630cb5848732eb8d68b11a23e5c6c7a4999ae2cdb1007d6",
+  "inputs": 1000,
+  "sourceBytes": 3125631437,
+  "outputsPerRun": 2000,
+  "build": "2e9074f",
+  "buildSHA256": "299372ffc9d863693d61e8acac57eef18df3d611f694d69ad7ec4c5757f60f15",
+  "diskProfile": true,
+  "results": [
+    {
+      "method": "folder",
+      "watermark": "text",
+      "scanMs": 62594,
+      "export": {
+        "elapsedMs": 142322,
+        "timerP95": 58,
+        "timerMax": 184,
+        "heapMB": 33
+      },
+      "memoryMB": {
+        "rendererWorkingSet": {
+          "baseline": 990,
+          "mean": 1408,
+          "peak": 1728,
+          "last": 1078,
+          "samples": 346
+        },
+        "chromeWorkingSet": {
+          "baseline": 1396,
+          "mean": 1857,
+          "peak": 2180,
+          "last": 1519,
+          "samples": 346
+        },
+        "chromePrivateBytes": {
+          "baseline": 687,
+          "mean": 1121,
+          "peak": 1460,
+          "last": 727,
+          "samples": 346
+        }
+      },
+      "completedWorkerCrops": 2000,
+      "workerStyles": 6,
+      "jpegBytes": 880282006,
+      "manifestSHA256": "4e0ef0e3077ced3b24a4f32b8d4301699c8dbe460185b08209ebfaf84268c876",
+      "opfsBytesOnDisk": 881822860
+    },
+    {
+      "method": "folder",
+      "watermark": "logo",
+      "scanMs": 64934,
+      "export": {
+        "elapsedMs": 115073,
+        "timerP95": 58,
+        "timerMax": 589,
+        "heapMB": 33
+      },
+      "memoryMB": {
+        "rendererWorkingSet": {
+          "baseline": 980,
+          "mean": 1439,
+          "peak": 1715,
+          "last": 822,
+          "samples": 293
+        },
+        "chromeWorkingSet": {
+          "baseline": 1377,
+          "mean": 1894,
+          "peak": 2208,
+          "last": 1269,
+          "samples": 293
+        },
+        "chromePrivateBytes": {
+          "baseline": 647,
+          "mean": 1155,
+          "peak": 1480,
+          "last": 957,
+          "samples": 293
+        }
+      },
+      "completedWorkerCrops": 2000,
+      "workerStyles": 6,
+      "jpegBytes": 868749702,
+      "manifestSHA256": "46b6917d47d826355585bd3c4e27cb0274369b97d3ee0d5bee235f05e40986fe",
+      "opfsBytesOnDisk": 870290556
+    }
+  ]
+}
