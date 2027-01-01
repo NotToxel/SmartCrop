@@ -1,3 +1,4 @@
+import modelFiles from "./model-files.json" with { type: "json" };
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { viteSingleFile } from "vite-plugin-singlefile";
@@ -35,14 +36,7 @@ export default defineConfig({
         return (
           "export default " +
           JSON.stringify(
-            [
-              "node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.wasm",
-              "src/yunet.onnx",
-              "node_modules/@imagemagick/magick-wasm/dist/x86/magick.wasm",
-              "src/u2netp.onnx",
-              "src/super.onnx",
-              "src/selfie.onnx",
-            ].map((f) => gzipSync(readFileSync(f)).toString("base64")),
+            modelFiles.map((f) => gzipSync(readFileSync(f)).toString("base64")),
           )
         );
       },

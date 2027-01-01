@@ -4,7 +4,7 @@ import { clamp, dedupe, type Face } from "./crop";
 
 let model: ort.InferenceSession;
 
-async function init(parts: string[]) {
+async function init(parts: (string | Uint8Array)[]) {
   ort.env.wasm.numThreads = 1;
   ort.env.wasm.proxy = false;
   ort.env.wasm.wasmBinary = await inflateModel(parts[0]);

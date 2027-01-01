@@ -1,5 +1,5 @@
 import Converter from "./convert.worker?worker&inline";
-import parts from "virtual:vision";
+import { model } from "./models";
 const extensions =
   "jpg jpeg jpe jfif png apng gif bmp ico cur webp avif heic heif hif heics heifs avifs tif tiff ptif jxl jp2 j2k jpc jpf jng mpo psd psb tga pcx dds exr hdr qoi xcf svg svgz xbm xpm pbm pgm ppm pnm pam pfm fits fit miff dng cr2 cr3 arw nef nrw raf orf rw2 pef srw 3fr erf raw".split(
     " ",
@@ -32,10 +32,10 @@ function dispose() {
   worker = undefined;
   window.clearTimeout(idle);
 }
-function decode(file: File, preview: boolean): Promise<Converted> {
+async function decode(file: File, preview: boolean): Promise<Converted> {
+  window.clearTimeout(idle);
+  const wasm = worker ? undefined : await model(2);
   return new Promise((resolve, reject) => {
-    window.clearTimeout(idle);
-    const wasm = worker ? undefined : parts[2];
     const active = (worker ??= new Converter());
     function fail(reason: string) {
       window.clearTimeout(timer);

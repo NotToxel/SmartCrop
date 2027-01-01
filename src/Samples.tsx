@@ -19,7 +19,7 @@ async function sampleFiles(indices: number[]) {
   return Promise.all(
     indices.map(async (i) => {
       const [name, data] = library[i];
-      const response = await fetch(data);
+      const response = await fetch(data, { cache: "force-cache" });
       if (!response.ok) throw Error(name);
       const blob = await response.blob();
       return new File([blob], name, { type: blob.type, lastModified: 1 });
@@ -97,7 +97,7 @@ export function Samples({
               )
             }
           >
-            <img src={url} alt="" />
+            <img loading="lazy" src={url} alt="" />
             <span>
               {!available.includes(i)
                 ? "Added · "

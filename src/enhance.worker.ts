@@ -4,7 +4,7 @@ import { unpack } from "./unpack";
 const models = new Map<string, ort.InferenceSession>();
 async function infer(
   key: string,
-  bytes: string,
+  bytes: string | Uint8Array,
   input: Float32Array,
   channels: number,
   side: number,
@@ -39,7 +39,7 @@ function surface(w: number, h: number) {
 }
 async function mask(
   source: ImageBitmap,
-  bytes: string,
+  bytes: string | Uint8Array,
   boost: boolean,
   people: boolean,
 ) {
@@ -98,7 +98,7 @@ const luma = (data: Uint8ClampedArray, i: number) =>
   0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
 async function upscale(
   source: ImageBitmap,
-  bytes: string,
+  bytes: string | Uint8Array,
   out: OffscreenCanvasRenderingContext2D,
 ) {
   // The network predicts 3x luminance. Keep interpolated chroma and alpha.
@@ -156,12 +156,12 @@ async function upscale(
       out.restore();
     }
 }
-let weights: string[];
+const weights: (string | Uint8Array)[] = [];
 self.onmessage = async ({ data }) => {
   const { source, w, h, wasm, cut, up } = data;
   try {
+    Object.assign(weights, data.weights);
     if (wasm) {
-      weights = data.weights;
       ort.env.wasm.numThreads = 1;
       ort.env.wasm.wasmBinary = unpack(wasm);
     }

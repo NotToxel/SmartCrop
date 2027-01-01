@@ -1,3 +1,4 @@
+import { modelStatus } from "./models";
 import { savedCount } from "./recovery";
 import { exportIssue } from "./crop";
 import { PreviewAll } from "./Review";
@@ -332,6 +333,14 @@ function startExport(mode: string, total: number) {
     },
   };
 }
+function ToolStatus() {
+  const loading = useSyncExternalStore(modelStatus.subscribe, modelStatus.read);
+  return loading ? (
+    <small role="status">
+      Downloading processing tools… Photos stay on this device.
+    </small>
+  ) : null;
+}
 function ExportMeter({ session }: { session: ReturnType<typeof startExport> }) {
   const { done, bytes, file, timing } = useSyncExternalStore(
     session.subscribe,
@@ -345,6 +354,7 @@ function ExportMeter({ session }: { session: ReturnType<typeof startExport> }) {
         </strong>
         <span>{fileSize(bytes)}</span>
       </div>
+      <ToolStatus />
       <progress aria-label="Export progress" value={done} max={session.total} />
       <small title={file}>{file}</small>
       {session.total >= 20 && <small className="exportTiming">{timing}</small>}
@@ -1304,6 +1314,7 @@ function App() {
           <div className="focusBanner" role="status">
             <ScanFace size={17} />
             <div className="meter">
+              {!busy && <ToolStatus />}
               <div className="meterLine">
                 <strong>
                   AI subject framing{focusPaused ? " · Paused" : ""}
@@ -1359,6 +1370,7 @@ function App() {
         {scanning && !locked && (
           <div className="progress">
             <div className="meter">
+              <ToolStatus />
               <div className="meterLine">
                 <strong>
                   {paused

@@ -1,6 +1,6 @@
 import { scanLanes, scanQueue } from "./scanLanes";
 import VisionWorker from "./vision.worker?worker&inline";
-import parts from "virtual:vision";
+import { model, ComponentError } from "./models";
 import { convert } from "./convert";
 import type { Config, Face, Photo } from "./crop";
 
@@ -68,18 +68,31 @@ function request(
 async function detector(index: number, enabled: boolean) {
   const slot = (pool[index] ??= { worker: new VisionWorker() });
   if (enabled)
-    slot.ready ??= request(slot.worker, { parts: parts.slice(0, 2) });
+    slot.ready ??= new Promise<Result>((resolve, reject) => {
+      interrupts.set(slot.worker, () => reject(Error("Scan canceled")));
+      Promise.all([model(0), model(1)])
+        .then((parts) => {
+          if (pool[index] !== slot) throw Error("Scan canceled");
+          return request(slot.worker, { parts });
+        })
+        .then(resolve, reject);
+    });
   try {
     await slot.ready;
     return slot.worker;
   } catch (e) {
+    interrupts.delete(slot.worker);
     slot.worker.terminate();
     if (pool[index] === slot) delete pool[index];
     throw e;
   }
 }
 export function releaseExtraWorkers(all = false) {
-  for (const slot of pool.splice(all ? 0 : 1)) slot?.worker.terminate();
+  for (const slot of pool.splice(all ? 0 : 1))
+    if (slot) {
+      interrupts.get(slot.worker)?.();
+      slot.worker.terminate();
+    }
 }
 // When workers are blocked, avoid retaining a full-resolution image in
 // every thumbnail slot. The source File stays untouched for export.
@@ -164,6 +177,7 @@ export async function scan(
     if (schedule.stopped) return p;
     if (schedule.failures < 2) console.warn(e);
     if (w && h && index !== undefined) {
+      if (e instanceof ComponentError) schedule.failures = 2;
       if (initializing || (e as Error).message === "Face detector timed out")
         schedule.failures++;
       pool[index]?.worker.terminate();
@@ -182,17 +196,22 @@ export async function scan(
         ),
         error: undefined,
         scannedRange: undefined,
-        warning: c.scanFaces
-          ? "Face detection failed. Review manually or retry."
-          : thumb
-            ? undefined
-            : "Thumbnail unavailable. Using the original image for preview.",
+        warning:
+          e instanceof ComponentError
+            ? e.message
+            : c.scanFaces
+              ? "Face detection failed. Review manually or retry."
+              : thumb
+                ? undefined
+                : "Thumbnail unavailable. Using the original image for preview.",
       };
     }
     return {
       ...p,
       error:
-        "Couldn’t open or convert this image. It may be damaged, too large, or use an unsupported codec.",
+        e instanceof ComponentError
+          ? e.message
+          : "Couldn’t open or convert this image. It may be damaged, too large, or use an unsupported codec.",
     };
   } finally {
     bitmap?.close();

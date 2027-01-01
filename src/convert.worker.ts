@@ -14,7 +14,7 @@ self.onmessage = async ({
   data: {
     file: File;
     preview: boolean;
-    wasm?: string;
+    wasm?: string | Uint8Array;
   };
 }) => {
   try {
