@@ -441,17 +441,15 @@ async function benchmark(decoration, method) {
       "page decode and capture",
       await page.evaluate(() => window.decodeCount()),
     );
-    if (method === "files")
-      assert.equal(
-        (await page.evaluate(() => window.decodeCount())).workerFiles,
-        0,
-      );
-    if (process.env.CHECK_POOL === "1" && method !== "files") {
+    if (process.env.CHECK_POOL === "1") {
       const counters = await page.evaluate(() => window.decodeCount());
       assert.equal(counters.workerFiles, n);
       assert.equal(counters.completedCrops, n * 2);
       if (decoration !== "none")
-        assert(counters.styles >= 1 && counters.styles <= 6);
+        assert(
+          counters.styles >= 1 &&
+            counters.styles <= (method === "files" ? 2 : 6),
+        );
     }
     if (storagePath) {
       const paths = readdirSync(storagePath, { recursive: true });

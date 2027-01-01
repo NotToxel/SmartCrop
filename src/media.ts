@@ -417,8 +417,13 @@ export async function save(
   }
   if (signal.aborted) return null;
   const pool =
-    tasks.length - start >= 20 && mode !== "Files"
-      ? exportPool(tasks.slice(start), c, (t) => previewIndex(t, c) >= 0)
+    tasks.length - start >= 20
+      ? exportPool(
+          tasks.slice(start),
+          c,
+          (t) => previewIndex(t, c) >= 0,
+          mode === "Files" ? 2 : undefined,
+        )
       : undefined;
   if (pool) signal.addEventListener("abort", pool.close, { once: true });
   const encoder = tasks.length >= 20 ? new JpegEncoder() : undefined;
@@ -439,7 +444,8 @@ export async function save(
           { zip64: true, level: 0, useWebWorkers: false, bufferedWrite: false },
         )
       : undefined;
-    let lastYield = performance.now();
+    let lastYield = performance.now(),
+      nextDownload = 0;
     let paired: Blob | undefined;
     for (let i = start; i < tasks.length; i++) {
       const t = tasks[i];
@@ -525,7 +531,14 @@ export async function save(
         archive.add(entry);
         entry.push(new Uint8Array(await b.arrayBuffer()), true);
       } else {
+        // Prepare the next JPEGs while downloads are being dispatched. Space
+        // browser requests even when results are cached or finish together.
+        const remaining = nextDownload - performance.now();
+        if (remaining > 0)
+          await new Promise((r) => setTimeout(r, Math.ceil(remaining)));
+        if (signal.aborted) return null;
         download(b, name);
+        nextDownload = performance.now() + 125;
       }
       bytes += b.size;
       const more = i + 1 < tasks.length;
@@ -533,8 +546,8 @@ export async function save(
         return null;
       // Worker replies and file writes already yield to the event loop.
       // Keep fast cached runs responsive without a timer for every crop.
-      if (more && (mode === "Files" || performance.now() - lastYield >= 32)) {
-        await new Promise((r) => setTimeout(r, mode === "Files" ? 220 : 0));
+      if (more && mode !== "Files" && performance.now() - lastYield >= 32) {
+        await new Promise((r) => setTimeout(r, 0));
         lastYield = performance.now();
       }
     }
