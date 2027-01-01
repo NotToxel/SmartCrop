@@ -6,6 +6,8 @@ export function scanLanes(
   memory: number | undefined,
   touch: boolean,
 ) {
+  if (memory !== undefined && memory <= 2) return Math.min(photos.length, 1);
+  const limited = (memory !== undefined && memory <= 4) || (touch && !memory);
   const extra =
     photos.length >= 64 &&
     !touch &&
@@ -16,7 +18,7 @@ export function scanLanes(
     );
   return Math.min(
     photos.length,
-    extra ? 8 : 4,
+    extra ? 8 : limited ? 2 : 4,
     Math.max(1, Math.floor(cores / 2)),
   );
 }

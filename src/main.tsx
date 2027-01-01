@@ -63,7 +63,7 @@ import {
   type Photo,
   type Crop,
 } from "./crop";
-import { scan, scanSchedule, releaseExtraWorkers } from "./scanner";
+import { cancelScan, scan, scanSchedule, releaseExtraWorkers } from "./scanner";
 import { photo, save, dropped, forgetPreviews } from "./media";
 import { isImage, accept } from "./convert";
 import { OutputPreview } from "./OutputPreview";
@@ -515,7 +515,12 @@ function App() {
     [drag, hover] = useState(false);
   const inputs = useRef<HTMLInputElement>(null),
     folders = useRef<HTMLInputElement>(null),
-    job = useRef({ stop: false, paused: false, running: false });
+    job = useRef({
+      schedule: undefined as ReturnType<typeof scanSchedule> | undefined,
+      stop: false,
+      paused: false,
+      running: false,
+    });
   const task = job.current;
 
   const grid = useRef<HTMLDivElement>(null);
@@ -619,6 +624,7 @@ function App() {
     );
   }
   function finish() {
+    task.schedule = undefined;
     task.stop = task.paused = task.running = false;
     pause(false);
     status("");
@@ -688,6 +694,7 @@ function App() {
     }
     const batchIndex = new Map(batch.map((p, i) => [p.id, i]));
     const schedule = scanSchedule(batch, cfg.scanFaces);
+    task.schedule = schedule;
     async function lane(index: number) {
       while (cursor < batch.length && !task.stop) {
         if (task.paused) {
@@ -706,6 +713,10 @@ function App() {
         } catch {
           next = { ...p, error: "Could not process this file." };
         }
+        if (task.stop) {
+          if (next.src && next.src !== p.src) URL.revokeObjectURL(next.src);
+          return;
+        }
         results.set(i, next);
         flush();
       }
@@ -716,6 +727,9 @@ function App() {
       );
     } finally {
       flush(true);
+      for (const [i, result] of results)
+        if (result.src && result.src !== batch[i].src)
+          URL.revokeObjectURL(result.src);
       releaseExtraWorkers();
       finish();
     }
@@ -1364,6 +1378,8 @@ function App() {
               className="cancel"
               onClick={() => {
                 task.stop = true;
+                if (task.schedule) task.schedule.stopped = true;
+                cancelScan();
               }}
             >
               Cancel

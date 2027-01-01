@@ -1,3 +1,4 @@
+import { device } from "./device";
 import { useEffect, useMemo, useState } from "react";
 import {
   dimensions,
@@ -102,6 +103,7 @@ export function PreviewAll({
     setItems({});
     void worker();
     if (
+      !device.limited &&
       innerWidth > 900 &&
       !current.some(({ t }) => {
         const s = outputSettings(c, t.photo.effects),

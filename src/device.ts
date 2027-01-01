@@ -38,7 +38,12 @@ const os = ios
           : /Linux/.test(platform)
             ? "Linux"
             : platform;
+const memory = (navigator as Navigator & { deviceMemory?: number })
+  .deviceMemory;
 export const device = {
+  limited:
+    (navigator.hardwareConcurrency || 2) <= 2 ||
+    (memory ? memory <= 4 : matchMedia("(pointer: coarse)").matches),
   browser,
   os,
   modifier: apple ? "⌘" : "Ctrl",

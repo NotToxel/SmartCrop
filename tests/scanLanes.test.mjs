@@ -5,6 +5,9 @@ test("reserve extra scan workers for sizable JPEG collections on capable desktop
   const photos = Array(100).fill({
     file: { type: "image/jpeg", size: 3000000 },
   });
+  assert.equal(scanLanes(photos, 8, 2, false), 1);
+  assert.equal(scanLanes(photos, 8, 4, true), 2);
+  assert.equal(scanLanes(photos, 8, undefined, true), 2);
   assert.equal(scanLanes(photos, 16, 32, false), 8);
   assert.equal(scanLanes(photos, 12, 16, false), 6);
   assert.equal(scanLanes(photos, 16, undefined, false), 4);

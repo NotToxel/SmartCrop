@@ -1,3 +1,4 @@
+import { device } from "./device";
 import { browserJpegs } from "./browserJpeg";
 import { exportPool, region } from "./exportPool";
 import JpegWorker from "./jpeg.worker?worker&inline";
@@ -121,12 +122,13 @@ export function render(
       size: 0,
     };
     history.push(entry);
-    if (history.length > 24) history.shift();
+    if (history.length > (device.limited ? 6 : 24)) history.shift();
     result.then(
       (blob) => {
         entry.size = blob.size;
         let bytes = history.reduce((n, v) => n + v.size, 0);
-        while (bytes > 32 * 1024 * 1024) bytes -= history.shift()!.size;
+        while (bytes > (device.limited ? 8 : 32) * 1024 * 1024)
+          bytes -= history.shift()!.size;
       },
       () => {
         const i = history.indexOf(entry);
@@ -385,6 +387,7 @@ export async function save(
         cfg.engine === "Browser" &&
         !cfg.removeBackground &&
         pixels(t) + pixels(next) <= 8_000_000 &&
+        !device.limited &&
         navigator.hardwareConcurrency >= 4
       ) {
         [b, paired] = await Promise.all([
