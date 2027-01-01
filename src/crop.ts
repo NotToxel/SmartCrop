@@ -240,6 +240,38 @@ export function dimensions(t: Crop, c: Config) {
   }
   return { w: edit?.w ?? c[t.key].w, h: edit?.h ?? c[t.key].h };
 }
+export function outputLimit(w: number, h: number) {
+  return (
+    !Number.isSafeInteger(w) ||
+    !Number.isSafeInteger(h) ||
+    w < 1 ||
+    h < 1 ||
+    w > 16384 ||
+    h > 16384 ||
+    w * h > 67108864
+  );
+}
+export function exportIssue(tasks: Crop[], c: Config) {
+  if (c.watermark && c.markType === "Image" && !c.logo)
+    return "Choose a watermark image in Output or turn off watermarking.";
+  if (c.watermark && c.markType === "Text" && !c.caption.trim())
+    return "Enter watermark text in Output or turn off watermarking.";
+  for (const t of tasks) {
+    const { w, h } = dimensions(t, c);
+    if (outputLimit(w, h))
+      return (
+        t.photo.file.name +
+        " · " +
+        t.key +
+        " (" +
+        w +
+        " × " +
+        h +
+        "). Reduce the output to at most 64 megapixels and 16,384 px per side."
+      );
+  }
+  return "";
+}
 export function formatFor(c: Config, name: string) {
   return c.format === "Original"
     ? /\.png$/i.test(name)

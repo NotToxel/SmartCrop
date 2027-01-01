@@ -1,10 +1,11 @@
+import { ZipWriter, BlobReader } from "@zip.js/zip.js/lib/zip-core-native.js";
 import { device } from "./device";
 import { browserJpegs } from "./browserJpeg";
 import { exportPool, region } from "./exportPool";
 import JpegWorker from "./jpeg.worker?worker&inline";
 import { retain } from "./metadata";
 import pica from "pica";
-import { dimensions, outputSettings } from "./crop";
+import { dimensions, outputLimit, outputSettings, exportIssue } from "./crop";
 let resizer: ReturnType<typeof pica> | undefined;
 import { enhance } from "./enhance";
 import { decorate } from "./watermark";
@@ -244,7 +245,7 @@ async function encode(
     }
   }
   const { w, h } = dimensions(t, c);
-  if (w > 16384 || h > 16384 || w * h > 67108864)
+  if (outputLimit(w, h))
     throw Error(
       "Output exceeds 64 megapixels or 16,384 px per side. Choose a smaller resolution.",
     );
@@ -351,6 +352,20 @@ export async function save(
   progress: (i: number, bytes: number) => boolean,
   signal: AbortSignal,
 ) {
+  const problem = exportIssue(tasks, c);
+  if (problem) throw Error(problem);
+  const destination: FileSystemFileHandle | undefined =
+    mode === "Disk"
+      ? await (window as any).showSaveFilePicker({
+          suggestedName: "SmartCrop.zip",
+          types: [
+            {
+              description: "ZIP archive",
+              accept: { "application/zip": [".zip"] },
+            },
+          ],
+        })
+      : undefined;
   const root: FileSystemDirectoryHandle | undefined =
     mode === "Folder"
       ? await (window as any).showDirectoryPicker({ mode: "readwrite" })
@@ -394,7 +409,23 @@ export async function save(
       : undefined;
   if (pool) signal.addEventListener("abort", pool.close, { once: true });
   const encoder = tasks.length >= 20 ? new JpegEncoder() : undefined;
+  let disk: FileSystemWritableFileStream | undefined;
   try {
+    disk = await destination?.createWritable();
+    // Keep only the central directory and the current encoded crop in memory.
+    // Own the disk stream so failures and cancellation discard pending writes.
+    const writer = disk
+      ? new ZipWriter(
+          new WritableStream<Uint8Array<ArrayBuffer>>({
+            async write(chunk) {
+              signal.throwIfAborted();
+              await disk!.write(chunk);
+              size += chunk.byteLength;
+            },
+          }),
+          { zip64: true, level: 0, useWebWorkers: false, bufferedWrite: false },
+        )
+      : undefined;
     let lastYield = performance.now();
     let paired: Blob | undefined;
     for (const [i, t] of tasks.entries()) {
@@ -467,6 +498,8 @@ export async function save(
           await stream.abort().catch(() => {});
           throw error;
         }
+      } else if (writer) {
+        await writer.add(folder + "/" + name, new BlobReader(b), { signal });
       } else if (mode === "ZIP") {
         const entry = new ZipPassThrough(folder + "/" + name);
         archive.add(entry);
@@ -476,13 +509,21 @@ export async function save(
       }
       bytes += b.size;
       const more = i + 1 < tasks.length;
-      if (!progress(i + 1, bytes) && (more || mode === "ZIP")) return null;
+      if (!progress(i + 1, bytes) && (more || mode === "ZIP" || writer))
+        return null;
       // Worker replies and file writes already yield to the event loop.
       // Keep fast cached runs responsive without a timer for every crop.
       if (more && (mode === "Files" || performance.now() - lastYield >= 32)) {
         await new Promise((r) => setTimeout(r, mode === "Files" ? 220 : 0));
         lastYield = performance.now();
       }
+    }
+    if (writer && disk) {
+      await writer.close();
+      if (signal.aborted) return null;
+      await disk.close();
+      disk = undefined;
+      return size;
     }
     if (mode === "ZIP") {
       archive.end();
@@ -496,6 +537,7 @@ export async function save(
     if (pool) signal.removeEventListener("abort", pool.close);
     pool?.close();
     encoder?.close();
+    await disk?.abort().catch(() => {});
   }
 }
 export async function dropped(dt: DataTransfer) {

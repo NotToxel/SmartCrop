@@ -6,6 +6,7 @@ import {
   defaults,
   filename,
   uniqueName,
+  exportIssue,
   dedupe,
   shape,
 } from "../src/crop.ts";
@@ -170,4 +171,28 @@ test("repeated custom output names skip literal suffixes and ignore case", () =>
   for (let i = 3; i <= 10000; i++)
     assert.equal(uniqueName("studio.JPG", used), "studio (" + i + ").JPG");
   assert.equal(uniqueName("Studio (2).jpg", used), "Studio (2) (2).jpg");
+});
+
+test("preflight checks per-photo upscales and missing watermark content", () => {
+  const t = {
+    key: "Portrait",
+    w: 1,
+    h: 1,
+    photo: {
+      ...image,
+      w: 6000,
+      h: 4000,
+      effects: { engine: "AI upscale", upscale: "3× crop" },
+    },
+  };
+  assert.match(exportIssue([t], both), /18000 × 12000/);
+  assert.match(
+    exportIssue([], { ...both, watermark: true, caption: " " }),
+    /text/,
+  );
+  assert.match(
+    exportIssue([], { ...both, watermark: true, markType: "Image" }),
+    /image/,
+  );
+  assert.equal(exportIssue([], both), "");
 });

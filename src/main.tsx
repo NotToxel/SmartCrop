@@ -1,3 +1,4 @@
+import { exportIssue } from "./crop";
 import { PreviewAll } from "./Review";
 import { Handles } from "./Handles";
 import { CropDetails } from "./CropDetails";
@@ -897,6 +898,11 @@ function App() {
   );
   const selectionOnly = modal === "exportSelected";
   const exportItems = selectionOnly ? selectedTasks : tasks;
+  const problem = useMemo(
+    () =>
+      modal === "export" || selectionOnly ? exportIssue(exportItems, c) : "",
+    [modal, selectionOnly, exportItems, c],
+  );
   const allPicked =
     selectable.length > 0 && selectable.every((r) => r.p.picked);
   const selection = useSelection(
@@ -989,21 +995,25 @@ function App() {
       if (bytes === null)
         tell(
           "Export canceled" +
-            (mode === "ZIP"
-              ? " · No ZIP downloaded"
-              : mode === "Folder"
-                ? " · " + complete + " saved"
-                : " · " + complete + " downloads requested"),
+            (mode === "Disk"
+              ? " · ZIP not saved"
+              : mode === "ZIP"
+                ? " · No ZIP downloaded"
+                : mode === "Folder"
+                  ? " · " + complete + " saved"
+                  : " · " + complete + " downloads requested"),
         );
       else
         tell(
-          (mode === "Folder"
-            ? "Saved to folder"
-            : mode === "ZIP"
-              ? "ZIP download requested"
-              : items.length === 1
-                ? "Download requested"
-                : "Downloads requested") +
+          (mode === "Disk"
+            ? "Saved ZIP"
+            : mode === "Folder"
+              ? "Saved to folder"
+              : mode === "ZIP"
+                ? "ZIP download requested"
+                : items.length === 1
+                  ? "Download requested"
+                  : "Downloads requested") +
             " · " +
             count +
             " · " +
@@ -1016,9 +1026,11 @@ function App() {
           : "Export failed. " +
               (mode === "Folder"
                 ? complete + " of " + items.length + " files saved. "
-                : mode === "ZIP"
-                  ? "No ZIP downloaded. "
-                  : complete + " downloads requested. ") +
+                : mode === "Disk"
+                  ? "ZIP not saved. "
+                  : mode === "ZIP"
+                    ? "No ZIP downloaded. "
+                    : complete + " downloads requested. ") +
               (items[complete] ? items[complete].photo.file.name + " · " : "") +
               ((e as Error).name === "QuotaExceededError"
                 ? "Free up storage or choose another destination."
@@ -1842,7 +1854,7 @@ function App() {
               ? "Canceling export…"
               : exporting.mode === "Folder"
                 ? "Saving to folder"
-                : exporting.mode === "ZIP"
+                : exporting.mode === "ZIP" || exporting.mode === "Disk"
                   ? "Creating ZIP"
                   : "Preparing downloads"
           }
@@ -1872,8 +1884,9 @@ function App() {
         >
           {exportItems.length >= 500 && (
             <p>
-              For large exports, save to a folder when available. ZIP files are
-              limited to 4 GB.
+              Download ZIP keeps the archive in memory up to 4 GB. For larger
+              exports, save directly to disk where available or export smaller
+              selections.
             </p>
           )}
           <div className="exportOptions">
@@ -1917,6 +1930,11 @@ function App() {
                 Preview all
               </button>
             )}
+            {problem && (
+              <p role="alert" style={{ overflowWrap: "anywhere" }}>
+                {problem}
+              </p>
+            )}
             <div className="exportSizes">
               {keys.map((k) => {
                 const sizes = new Set<string>();
@@ -1946,6 +1964,12 @@ function App() {
                   FileArchive,
                 ],
                 [
+                  "Disk",
+                  "Save ZIP to disk",
+                  "Write as you go · Supports over 4 GB (ZIP64)",
+                  FileArchive,
+                ],
+                [
                   "Folder",
                   "Save to folder",
                   "Write directly to subfolders by size",
@@ -1960,10 +1984,13 @@ function App() {
               ] as const
             ).map(
               ([mode, label, detail, Icon]) =>
+                (mode !== "Disk" ||
+                  typeof (window as any).showSaveFilePicker === "function") &&
                 (mode !== "Folder" || device.folder) && (
                   <button
                     key={mode}
                     disabled={
+                      !!problem ||
                       !exportItems.length ||
                       (mode === "ZIP" && exportItems.length >= 65535)
                     }
@@ -2094,7 +2121,7 @@ function App() {
           className="toast"
         >
           {message.startsWith("Export failed") && <TriangleAlert />}
-          {/^(Saved to folder|.*download requested|Downloads? requested)/.test(
+          {/^(Saved ZIP|Saved to folder|.*download requested|Downloads? requested)/.test(
             message,
           ) && <Check />}
           {message}
