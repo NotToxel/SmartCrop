@@ -1,3 +1,4 @@
+import { savedCount } from "./recovery";
 import { exportIssue } from "./crop";
 import { PreviewAll } from "./Review";
 import { Handles } from "./Handles";
@@ -898,6 +899,7 @@ function App() {
   );
   const selectionOnly = modal === "exportSelected";
   const exportItems = selectionOnly ? selectedTasks : tasks;
+  const recoverable = modal === "export" || selectionOnly ? savedCount() : 0;
   const problem = useMemo(
     () =>
       modal === "export" || selectionOnly ? exportIssue(exportItems, c) : "",
@@ -976,6 +978,8 @@ function App() {
   });
   async function output(mode: string, items = tasks) {
     if (!canExport) return;
+    const resume = mode === "Resume";
+    if (resume) mode = "Folder";
     close();
     const session = startExport(mode, items.length);
     const { controller } = session;
@@ -990,7 +994,14 @@ function App() {
     }
     exportStatus(session);
     try {
-      const bytes = await save(items, c, mode, progress, controller.signal);
+      const bytes = await save(
+        items,
+        c,
+        mode,
+        progress,
+        controller.signal,
+        resume,
+      );
       const count = items.length + (items.length === 1 ? " file" : " files");
       if (bytes === null)
         tell(
@@ -1970,9 +1981,19 @@ function App() {
                   FileArchive,
                 ],
                 [
+                  "Resume",
+                  "Resume folder export",
+                  "Verify " +
+                    recoverable +
+                    " saved crops in the same folder, then continue",
+                  RotateCcw,
+                ],
+                [
                   "Folder",
                   "Save to folder",
-                  "Write directly to subfolders by size",
+                  recoverable
+                    ? "Start over with new files and replace the saved progress"
+                    : "Write directly to subfolders by size",
                   FolderDown,
                 ],
                 [
@@ -1984,6 +2005,8 @@ function App() {
               ] as const
             ).map(
               ([mode, label, detail, Icon]) =>
+                (mode !== "Resume" ||
+                  (device.folder && !!crypto.subtle && recoverable > 0)) &&
                 (mode !== "Disk" ||
                   typeof (window as any).showSaveFilePicker === "function") &&
                 (mode !== "Folder" || device.folder) && (

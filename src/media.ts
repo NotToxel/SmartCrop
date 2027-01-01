@@ -1,3 +1,4 @@
+import { recovery } from "./recovery";
 import { ZipWriter, BlobReader } from "@zip.js/zip.js/lib/zip-core-native.js";
 import { device } from "./device";
 import { browserJpegs } from "./browserJpeg";
@@ -351,6 +352,7 @@ export async function save(
   mode: string,
   progress: (i: number, bytes: number) => boolean,
   signal: AbortSignal,
+  resume = false,
 ) {
   const problem = exportIssue(tasks, c);
   if (problem) throw Error(problem);
@@ -403,9 +405,20 @@ export async function save(
     const { w, h } = dimensions(t, c);
     return w * h;
   };
+  const journal =
+    root && crypto.subtle ? await recovery(tasks, c, resume) : undefined;
+  const start = journal?.count ?? 0;
+  for (let i = 0; i < start; i++) {
+    if (!progress(i, bytes)) return null;
+    const folder = tasks[i].key.toLowerCase();
+    const dir = folders.get(folder) ?? (await root!.getDirectoryHandle(folder));
+    folders.set(folder, dir);
+    bytes += await journal!.verify(i, dir, used);
+  }
+  if (signal.aborted) return null;
   const pool =
-    tasks.length >= 20 && mode !== "Files"
-      ? exportPool(tasks, c, (t) => previewIndex(t, c) >= 0)
+    tasks.length - start >= 20 && mode !== "Files"
+      ? exportPool(tasks.slice(start), c, (t) => previewIndex(t, c) >= 0)
       : undefined;
   if (pool) signal.addEventListener("abort", pool.close, { once: true });
   const encoder = tasks.length >= 20 ? new JpegEncoder() : undefined;
@@ -428,13 +441,14 @@ export async function save(
       : undefined;
     let lastYield = performance.now();
     let paired: Blob | undefined;
-    for (const [i, t] of tasks.entries()) {
+    for (let i = start; i < tasks.length; i++) {
+      const t = tasks[i];
       if (!progress(i, bytes)) return null;
       const next = tasks[i + 1],
         folder = t.key.toLowerCase();
       const cfg = outputSettings(c, t.photo.effects);
       let b: Blob;
-      const fast = paired ? null : await pool?.take(i);
+      const fast = paired ? null : await pool?.take(i - start);
       if (signal.aborted) return null;
       if (fast) {
         [b, paired] = fast;
@@ -494,6 +508,12 @@ export async function save(
           }
           await stream.write(b);
           await stream.close();
+          await journal?.record(
+            i,
+            b.type.slice(6).replace("jpeg", "jpg"),
+            name === base ? 1 : used.get(base.toLowerCase())! - 1,
+            b,
+          );
         } catch (error) {
           await stream.abort().catch(() => {});
           throw error;
@@ -529,6 +549,7 @@ export async function save(
       archive.end();
       download(new Blob(chunks, { type: "application/zip" }), "SmartCrop.zip");
     }
+    journal?.finish();
     return mode === "ZIP" ? size : bytes;
   } catch (error) {
     if (signal.aborted && error === signal.reason) return null;
