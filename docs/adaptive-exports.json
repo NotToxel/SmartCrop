@@ -245,6 +245,82 @@
       "manifestSHA256": "46b6917d47d826355585bd3c4e27cb0274369b97d3ee0d5bee235f05e40986fe",
       "archiveBytes": 869061724,
       "opfsBytesOnDisk": 869063468
+    },
+    {
+      "method": "files",
+      "watermark": "text",
+      "scanMs": 65525,
+      "export": {
+        "elapsedMs": 262286,
+        "timerP95": 55,
+        "timerMax": 159,
+        "heapMB": 33
+      },
+      "memoryMB": {
+        "rendererWorkingSet": {
+          "baseline": 961,
+          "mean": 1115,
+          "peak": 1330,
+          "last": 1009,
+          "samples": 750
+        },
+        "chromeWorkingSet": {
+          "baseline": 1368,
+          "mean": 1723,
+          "peak": 1972,
+          "last": 1653,
+          "samples": 750
+        },
+        "chromePrivateBytes": {
+          "baseline": 659,
+          "mean": 990,
+          "peak": 1203,
+          "last": 927,
+          "samples": 750
+        }
+      },
+      "completedWorkerCrops": 2000,
+      "workerStyles": 2,
+      "jpegBytes": 880282006,
+      "manifestSHA256": "4e0ef0e3077ced3b24a4f32b8d4301699c8dbe460185b08209ebfaf84268c876"
+    },
+    {
+      "method": "files",
+      "watermark": "logo",
+      "scanMs": 51423,
+      "export": {
+        "elapsedMs": 256830,
+        "timerP95": 54,
+        "timerMax": 153,
+        "heapMB": 33
+      },
+      "memoryMB": {
+        "rendererWorkingSet": {
+          "baseline": 1020,
+          "mean": 1111,
+          "peak": 1315,
+          "last": 945,
+          "samples": 760
+        },
+        "chromeWorkingSet": {
+          "baseline": 1435,
+          "mean": 1723,
+          "peak": 1953,
+          "last": 1585,
+          "samples": 760
+        },
+        "chromePrivateBytes": {
+          "baseline": 719,
+          "mean": 995,
+          "peak": 1198,
+          "last": 924,
+          "samples": 760
+        }
+      },
+      "completedWorkerCrops": 2000,
+      "workerStyles": 2,
+      "jpegBytes": 868749702,
+      "manifestSHA256": "46b6917d47d826355585bd3c4e27cb0274369b97d3ee0d5bee235f05e40986fe"
     }
   ]
 }
