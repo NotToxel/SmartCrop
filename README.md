@@ -106,6 +106,9 @@ node tests/subjects.mjs # offline samples, framing and phone layout
 node tests/design.mjs # mobile preview, saved naming template and PNG comparison
 node tests/export.mjs # routing, cancellation and simulated folder writes
 node tests/enhance.mjs # offline AI, resize, and watermark checks
+node tests/startup.mjs # interrupted load, retry, invalid settings and offline sample import
+node tests/limited.mjs # CPU throttling, low memory hint and unavailable scan workers
+node tests/cancel-ai.mjs # cancel a stalled background removal and retry export
 node tests/decorated-export.mjs # compare watermarks and borders across ZIP, folder, fallback and preview
 node tests/jpeg-worker.mjs # compare JPEG encoding with the fallback path
 node tests/scan-order.mjs # first visible photos when decodes finish out of order

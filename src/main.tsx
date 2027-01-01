@@ -1918,24 +1918,24 @@ function App() {
               </button>
             )}
             <div className="exportSizes">
-              {keys.map(
-                (k) =>
-                  exportItems.some((t) => t.key === k) && (
+              {keys.map((k) => {
+                const sizes = new Set<string>();
+                for (const t of exportItems) {
+                  if (t.key !== k) continue;
+                  const { w, h } = dimensions(t, c);
+                  sizes.add(w + " × " + h);
+                }
+                return (
+                  sizes.size > 0 && (
                     <span key={k}>
                       {k} ·{" "}
-                      {Array.from(
-                        new Set(
-                          exportItems
-                            .filter((t) => t.key === k)
-                            .map((t) => {
-                              const { w, h } = dimensions(t, c);
-                              return w + " × " + h;
-                            }),
-                        ),
-                      ).join(", ")}
+                      {sizes.size <= 2
+                        ? [...sizes].join(", ")
+                        : sizes.size + " different resolutions"}
                     </span>
-                  ),
-              )}
+                  )
+                );
+              })}
             </div>
             {(
               [
@@ -1963,14 +1963,21 @@ function App() {
                 (mode !== "Folder" || device.folder) && (
                   <button
                     key={mode}
-                    disabled={!exportItems.length}
+                    disabled={
+                      !exportItems.length ||
+                      (mode === "ZIP" && exportItems.length >= 65535)
+                    }
                     aria-label={label}
                     onClick={() => output(mode, exportItems)}
                   >
                     <Icon />
                     <span>
                       {label}
-                      <small>{detail}</small>
+                      <small>
+                        {mode === "ZIP" && exportItems.length >= 65535
+                          ? "Select at most 65,534 crops for one ZIP."
+                          : detail}
+                      </small>
                     </span>
                     <ChevronRight />
                   </button>

@@ -102,6 +102,7 @@ export function render(
   c: Config,
   preview = false,
   encoder?: JpegEncoder,
+  signal?: AbortSignal,
 ) {
   const index = previewIndex(t, c);
   const { file, effects } = t.photo;
@@ -110,7 +111,7 @@ export function render(
     history.push(hit);
     return hit.result;
   }
-  const result = encode(t, outputSettings(c, effects), encoder);
+  const result = encode(t, outputSettings(c, effects), encoder, signal);
   if (preview) {
     const entry = {
       file,
@@ -212,7 +213,12 @@ class JpegEncoder {
     this.disabled = true;
   }
 }
-async function encode(t: Crop, c: Config, encoder?: JpegEncoder) {
+async function encode(
+  t: Crop,
+  c: Config,
+  encoder?: JpegEncoder,
+  signal?: AbortSignal,
+) {
   const start = performance.now();
   const area = region(t, c);
   if (area) {
@@ -237,77 +243,87 @@ async function encode(t: Crop, c: Config, encoder?: JpegEncoder) {
       return result;
     }
   }
-  const img = await decode(t.photo);
   const { w, h } = dimensions(t, c);
   if (w > 16384 || h > 16384 || w * h > 67108864)
     throw Error(
       "Output exceeds 64 megapixels or 16,384 px per side. Choose a smaller resolution.",
     );
+  signal?.throwIfAborted();
+  const img = await decode(t.photo);
+  signal?.throwIfAborted();
   const ctx = canvas(w, h);
-  const format = formatFor(c, t.photo.file.name);
-  if (format === "JPEG") {
-    ctx.fillStyle = "white";
-    ctx.fillRect(0, 0, w, h);
+  try {
+    const format = formatFor(c, t.photo.file.name);
+    if (format === "JPEG") {
+      ctx.fillStyle = "white";
+      ctx.fillRect(0, 0, w, h);
+    }
+    const crop: [number, number, number, number] = [
+      t.x * img.naturalWidth,
+      t.y * img.naturalHeight,
+      t.w * img.naturalWidth,
+      t.h * img.naturalHeight,
+    ];
+    const sw = Math.max(1, Math.round(crop[2])),
+      sh = Math.max(1, Math.round(crop[3]));
+    const up = c.engine === "AI upscale" && (w > sw || h > sh);
+    const usePica = c.engine === "Pica" && !up;
+    if (!usePica && !up && !c.removeBackground)
+      ctx.drawImage(img, ...crop, 0, 0, w, h);
+    else {
+      const source = canvas(sw, sh);
+      source.drawImage(img, ...crop, 0, 0, sw, sh);
+      let bitmap: ImageBitmap, maskInput: ImageBitmap | undefined;
+      if (usePica) {
+        const resized = canvas(w, h);
+        resizer ??= pica();
+        await resizer.resize(source.canvas, resized.canvas, {
+          filter: "mks2013",
+          alpha: true,
+        });
+        bitmap = await createImageBitmap(resized.canvas);
+        resized.canvas.width = 1;
+        if (c.removeBackground)
+          maskInput = await createImageBitmap(source.canvas);
+      } else bitmap = await createImageBitmap(source.canvas);
+      source.canvas.width = 1;
+      if (up || c.removeBackground)
+        bitmap = await enhance(
+          bitmap,
+          w,
+          h,
+          up,
+          c.removeBackground,
+          c.boost,
+          c.subject === "People",
+          maskInput,
+          signal,
+        );
+      ctx.drawImage(bitmap, 0, 0);
+      bitmap.close();
+    }
+    await decorate(ctx, c);
+    const encoded =
+      (format === "JPEG"
+        ? await encoder?.run(ctx.canvas, c.quality / 100)
+        : undefined) ??
+      (await blob(
+        ctx.canvas,
+        "image/" + format.toLowerCase(),
+        c.quality / 100,
+      ));
+    const result = c.metadata
+      ? await retain(t.photo.file, encoded, w, h)
+      : encoded;
+    measurements.set(result, {
+      metadata: result !== encoded,
+      engine: c.engine === "AI upscale" && !up ? "Browser" : c.engine,
+      ms: performance.now() - start,
+    });
+    return result;
+  } finally {
+    ctx.canvas.width = 1;
   }
-  const crop: [number, number, number, number] = [
-    t.x * img.naturalWidth,
-    t.y * img.naturalHeight,
-    t.w * img.naturalWidth,
-    t.h * img.naturalHeight,
-  ];
-  const sw = Math.max(1, Math.round(crop[2])),
-    sh = Math.max(1, Math.round(crop[3]));
-  const up = c.engine === "AI upscale" && (w > sw || h > sh);
-  const usePica = c.engine === "Pica" && !up;
-  if (!usePica && !up && !c.removeBackground)
-    ctx.drawImage(img, ...crop, 0, 0, w, h);
-  else {
-    const source = canvas(sw, sh);
-    source.drawImage(img, ...crop, 0, 0, sw, sh);
-    let bitmap: ImageBitmap, maskInput: ImageBitmap | undefined;
-    if (usePica) {
-      const resized = canvas(w, h);
-      resizer ??= pica();
-      await resizer.resize(source.canvas, resized.canvas, {
-        filter: "mks2013",
-        alpha: true,
-      });
-      bitmap = await createImageBitmap(resized.canvas);
-      resized.canvas.width = 1;
-      if (c.removeBackground)
-        maskInput = await createImageBitmap(source.canvas);
-    } else bitmap = await createImageBitmap(source.canvas);
-    source.canvas.width = 1;
-    if (up || c.removeBackground)
-      bitmap = await enhance(
-        bitmap,
-        w,
-        h,
-        up,
-        c.removeBackground,
-        c.boost,
-        c.subject === "People",
-        maskInput,
-      );
-    ctx.drawImage(bitmap, 0, 0);
-    bitmap.close();
-  }
-  await decorate(ctx, c);
-  const encoded =
-    (format === "JPEG"
-      ? await encoder?.run(ctx.canvas, c.quality / 100)
-      : undefined) ??
-    (await blob(ctx.canvas, "image/" + format.toLowerCase(), c.quality / 100));
-  const result = c.metadata
-    ? await retain(t.photo.file, encoded, w, h)
-    : encoded;
-  measurements.set(result, {
-    metadata: result !== encoded,
-    engine: c.engine === "AI upscale" && !up ? "Browser" : c.engine,
-    ms: performance.now() - start,
-  });
-  ctx.canvas.width = 1;
-  return result;
 }
 function download(b: Blob, name: string) {
   const a = document.createElement("a");
@@ -315,6 +331,18 @@ function download(b: Blob, name: string) {
   a.download = name;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+}
+// A preview can still own a render when the user starts an export.
+// Let cancellation leave that shared job alone and release the export UI.
+function waitForRender<T>(job: Promise<T>, signal: AbortSignal) {
+  return new Promise<T>((resolve, reject) => {
+    const abort = () => reject(signal.reason);
+    if (signal.aborted) abort();
+    else signal.addEventListener("abort", abort, { once: true });
+    job
+      .then(resolve, reject)
+      .finally(() => signal.removeEventListener("abort", abort));
+  });
 }
 export async function save(
   tasks: Crop[],
@@ -390,11 +418,15 @@ export async function save(
         !device.limited &&
         navigator.hardwareConcurrency >= 4
       ) {
-        [b, paired] = await Promise.all([
-          render(t, c, false, encoder),
-          render(next, c, false, encoder),
-        ]);
-      } else b = await render(t, c, false, encoder);
+        [b, paired] = await waitForRender(
+          Promise.all([
+            render(t, c, false, encoder, signal),
+            render(next, c, false, encoder, signal),
+          ]),
+          signal,
+        );
+      } else
+        b = await waitForRender(render(t, c, false, encoder, signal), signal);
       if (!progress(i, bytes)) return null;
       const base = filename(
         c,
@@ -457,6 +489,9 @@ export async function save(
       download(new Blob(chunks, { type: "application/zip" }), "SmartCrop.zip");
     }
     return mode === "ZIP" ? size : bytes;
+  } catch (error) {
+    if (signal.aborted && error === signal.reason) return null;
+    throw error;
   } finally {
     if (pool) signal.removeEventListener("abort", pool.close);
     pool?.close();
