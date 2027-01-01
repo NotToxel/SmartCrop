@@ -82,6 +82,82 @@
       "jpegBytes": 868749702,
       "manifestSHA256": "46b6917d47d826355585bd3c4e27cb0274369b97d3ee0d5bee235f05e40986fe",
       "archiveBytes": 869061724
+    },
+    {
+      "method": "disk",
+      "watermark": "text",
+      "scanMs": 44162,
+      "export": {
+        "elapsedMs": 110477,
+        "timerP95": 59,
+        "timerMax": 104,
+        "heapMB": 34
+      },
+      "memoryMB": {
+        "rendererWorkingSet": {
+          "baseline": 994,
+          "mean": 1375,
+          "peak": 1724,
+          "last": 1089,
+          "samples": 340
+        },
+        "chromeWorkingSet": {
+          "baseline": 1403,
+          "mean": 2279,
+          "peak": 2963,
+          "last": 2413,
+          "samples": 340
+        },
+        "chromePrivateBytes": {
+          "baseline": 699,
+          "mean": 1738,
+          "peak": 2491,
+          "last": 1882,
+          "samples": 340
+        }
+      },
+      "completedWorkerCrops": 2000,
+      "jpegBytes": 880282006,
+      "manifestSHA256": "4e0ef0e3077ced3b24a4f32b8d4301699c8dbe460185b08209ebfaf84268c876",
+      "archiveBytes": 880726104
+    },
+    {
+      "method": "disk",
+      "watermark": "logo",
+      "scanMs": 44727,
+      "export": {
+        "elapsedMs": 108268,
+        "timerP95": 60,
+        "timerMax": 150,
+        "heapMB": 34
+      },
+      "memoryMB": {
+        "rendererWorkingSet": {
+          "baseline": 977,
+          "mean": 1370,
+          "peak": 1596,
+          "last": 1122,
+          "samples": 333
+        },
+        "chromeWorkingSet": {
+          "baseline": 1387,
+          "mean": 2295,
+          "peak": 2925,
+          "last": 2560,
+          "samples": 333
+        },
+        "chromePrivateBytes": {
+          "baseline": 689,
+          "mean": 1758,
+          "peak": 2581,
+          "last": 2033,
+          "samples": 333
+        }
+      },
+      "completedWorkerCrops": 2000,
+      "jpegBytes": 868749702,
+      "manifestSHA256": "46b6917d47d826355585bd3c4e27cb0274369b97d3ee0d5bee235f05e40986fe",
+      "archiveBytes": 869193800
     }
   ]
 }
