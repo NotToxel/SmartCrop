@@ -22,7 +22,7 @@
     "fflate": "^0.8.4",
     "lucide-react": "^1.95.0",
     "onnxruntime-web": "^1.31.1",
-    "pica": "^9.0.1",
+    "pica": "^10.0.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
