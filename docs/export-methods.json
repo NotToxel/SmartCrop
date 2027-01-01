@@ -463,6 +463,83 @@
       "manifestSHA256": "46b6917d47d826355585bd3c4e27cb0274369b97d3ee0d5bee235f05e40986fe",
       "archiveBytes": 869193800,
       "opfsBytesOnDisk": 869195198
+    },
+    {
+      "method": "zip",
+      "watermark": "text",
+      "scanMs": 61759,
+      "export": {
+        "elapsedMs": 127829,
+        "timerP95": 61,
+        "timerMax": 247,
+        "heapMB": 33
+      },
+      "memoryMB": {
+        "rendererWorkingSet": {
+          "baseline": 971,
+          "mean": 1312,
+          "peak": 1594,
+          "last": 999,
+          "samples": 368
+        },
+        "chromeWorkingSet": {
+          "baseline": 1385,
+          "mean": 2270,
+          "peak": 2872,
+          "last": 2348,
+          "samples": 368
+        },
+        "chromePrivateBytes": {
+          "baseline": 663,
+          "mean": 1540,
+          "peak": 2200,
+          "last": 1634,
+          "samples": 368
+        }
+      },
+      "completedWorkerCrops": 2000,
+      "jpegBytes": 880282006,
+      "manifestSHA256": "4e0ef0e3077ced3b24a4f32b8d4301699c8dbe460185b08209ebfaf84268c876",
+      "archiveBytes": 880594028
+    },
+    {
+      "method": "zip",
+      "watermark": "logo",
+      "scanMs": 54739,
+      "export": {
+        "elapsedMs": 139548,
+        "timerP95": 61,
+        "timerMax": 308,
+        "heapMB": 33
+      },
+      "memoryMB": {
+        "rendererWorkingSet": {
+          "baseline": 1008,
+          "mean": 1291,
+          "peak": 1556,
+          "last": 1042,
+          "samples": 370
+        },
+        "chromeWorkingSet": {
+          "baseline": 1426,
+          "mean": 2235,
+          "peak": 2816,
+          "last": 2438,
+          "samples": 370
+        },
+        "chromePrivateBytes": {
+          "baseline": 696,
+          "mean": 1509,
+          "peak": 2092,
+          "last": 1714,
+          "samples": 370
+        }
+      },
+      "completedWorkerCrops": 2000,
+      "jpegBytes": 868749702,
+      "manifestSHA256": "46b6917d47d826355585bd3c4e27cb0274369b97d3ee0d5bee235f05e40986fe",
+      "archiveBytes": 869061724
     }
-  ]
+  ],
+  "buildSHA256": "28816fb50b086cdb6f1aa4ab5296d5d6e47c0b3e02489ca04446105cc289d2f3"
 }

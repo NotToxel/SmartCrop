@@ -293,3 +293,46 @@ Each method gets a fresh offline Chrome session for text and another for a trans
 The export clock starts at the destination button and ends after the app reports success and all applicable Playwright download paths resolve. Import, face detection, manual picker time and verification are excluded. The direct ZIP is copied out of OPFS only after measurement. Both ZIPs undergo CRC, dimension, filename and decoration checks. All four methods must produce identical sorted lists of output names, byte sizes and SHA-256 digests for each decoration.
 
 The Windows sampler takes a baseline before the click, then samples roughly every 250 ms. Working set is resident memory. Summed working sets can count shared pages more than once. Private bytes measure committed private memory and can include nonresident pages. Both Chrome totals cover processes identified immediately before export. Short peaks or later processes may be missed. All MB values use 1,000,000 bytes. The timer p95 is the 95th percentile interval of a 50 ms page timer. Higher values suggest longer gaps in main-thread responsiveness.
+
+### Results on 1,000 unique 12–24 MP originals
+
+The [full measurements](export-methods.json) cover v1.4.0 development build `3793c70` on Windows, Chrome 159.0.8154.113, Core i5-12600KF. Both passes used the same ordered 3,125,631,437 bytes of native Unsplash Lite JPEGs. Mean resolution was 19.00 MP and median resolution was 19.54 MP. Every input had a distinct SHA-256 and a distinct decoded 64 × 64 thumbnail. The digest differs from the earlier collection, so only compare runs within this study.
+
+Each run encoded 1,000 portraits at 1080 × 2340 and 1,000 landscapes at 1920 × 1080 using Browser resizing and JPEG quality 90. Face scanning was on with a zero fit threshold. Metadata and background removal were off. The bottom-right watermark was either text or a transparent 600 × 200 PNG logo. Every crop had a 32 px border. There was one run per combination in each profile. Import and scan times ranged from 40.6 to 61.8 seconds, indicating variation in system load. Small time differences do not establish a consistent speed ranking.
+
+#### Disk-backed verification
+
+For the second pass, set `$env:DISK_PROFILE = '1'` and `$env:METHODS = 'folder,disk,zip'` before running the same command. The test uses a fresh temporary Chrome profile for each run and checks the total size of the backing files in Chrome's storage directory for folder and ZIP64 exports. These are browser-managed files. A native folder on another drive may perform differently. The bulk methods ran in reverse order from the first pass.
+
+| Destination | Mark | Export (s) | Crops/s | Chrome peak (MB) | Renderer peak (MB) | Private peak (MB) | Timer p95 / max (ms) |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Save to folder | text | 110.99 | 18.02 | 2,070 | 1,603 | 1,308 | 57 / 117 |
+| Save to folder | logo | 128.87 | 15.52 | 2,099 | 1,569 | 1,392 | 58 / 158 |
+| Save ZIP to disk | text | 119.11 | 16.79 | 2,070 | 1,612 | 1,319 | 59 / 113 |
+| Save ZIP to disk | logo | 116.59 | 17.15 | 2,137 | 1,681 | 1,346 | 59 / 118 |
+| Download ZIP | text | 127.83 | 15.65 | 2,872 | 1,594 | 2,200 | 61 / 247 |
+| Download ZIP | logo | 139.55 | 14.33 | 2,816 | 1,556 | 2,092 | 61 / 308 |
+
+#### First pass with isolated browser storage
+
+The first pass used Playwright's default off-the-record contexts. OPFS writes in this setup had much higher browser memory usage than the disk-backed profile. For a typical folder or ZIP64 save, use the disk-backed measurements above. Individual downloads bypass OPFS and were measured in this first pass only.
+
+| Destination | Mark | Export (s) | Crops/s | Chrome peak (MB) | Renderer peak (MB) | Private peak (MB) | Timer p95 / max (ms) |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Download ZIP | text | 112.33 | 17.81 | 2,874 | 1,622 | 2,144 | 60 / 327 |
+| Download ZIP | logo | 112.50 | 17.78 | 2,878 | 1,637 | 2,154 | 60 / 274 |
+| Save ZIP to disk | text | 110.48 | 18.10 | 2,963 | 1,724 | 2,491 | 59 / 104 |
+| Save ZIP to disk | logo | 108.27 | 18.47 | 2,925 | 1,596 | 2,581 | 60 / 150 |
+| Save to folder | text | 118.57 | 16.87 | 2,924 | 1,600 | 2,576 | 59 / 129 |
+| Save to folder | logo | 101.50 | 19.70 | 2,928 | 1,657 | 2,504 | 57 / 115 |
+| Individual downloads | text | 764.56 | 2.62 | 1,671 | 1,184 | 881 | 90 / 210 |
+| Individual downloads | logo | 812.24 | 2.46 | 1,648 | 1,164 | 888 | 100 / 253 |
+
+#### Choosing a method
+
+- **Save ZIP to disk** is a good choice for a single archive. Peak summed Chrome working sets were 24–28% lower than Download ZIP for the matching disk-backed controls. ZIP64 added 132,076 bytes of archive overhead in each case.
+- **Save to folder** supports recovery. It used similar memory to ZIP64 and verified 2,000 writes per run with checkpointing enabled.
+- **Download ZIP** works when direct saving is unavailable. It retained more memory through the end of export. Its longest observed timer gaps were 247–327 ms across both passes, versus 104–158 ms for both direct-save methods combined.
+- **Individual downloads** had the smallest sampled peak but took 6.8–7.2 times as long as Download ZIP in the same first pass. The 1,999 intentional 220 ms delays alone account for about 440 seconds per run. The individual path did not use the paired export pool. Browser permissions can also interrupt multiple downloads.
+
+All 28,000 outputs passed verification. Across all seven runs for each watermark, the JPEG manifests matched byte for byte. The text runs produced 880,282,006 bytes of JPEG data each and the logo runs produced 868,749,702 bytes each. All 12 bulk runs returned exactly 2,000 completed worker crops. The page JavaScript heap after garbage collection was 33–34 MB across all runs, which excludes most of the image, browser and archive memory.
