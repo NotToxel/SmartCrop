@@ -1,6 +1,6 @@
 import { chromium } from "playwright";
 import { createHash } from "node:crypto";
-import { statSync } from "node:fs";
+import { statSync, readFileSync } from "node:fs";
 import { resolve, parse } from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -16,11 +16,22 @@ const [
   maxMP = "Infinity",
 ] = process.argv.slice(2);
 assert(dir, "Pass a directory of distinct high-resolution JPEGs");
+const methods = (process.env.METHODS ?? "zip").split(",");
+const labels = {
+  zip: "Download ZIP",
+  disk: "Save ZIP to disk",
+  folder: "Save to folder",
+  files: "Download individual files",
+};
+for (const method of methods) assert(Object.hasOwn(labels, method));
 const modes = (process.env.DECORATION ?? "none").split(",");
 for (const mode of modes)
   assert(["none", "text", "logo", "border", "tiled"].includes(mode));
 assert(
-  modes.length === 1 || !process.env.KEEP_ZIP,
+  (modes.length === 1 &&
+    methods.length === 1 &&
+    ["zip", "disk"].includes(methods[0])) ||
+    !process.env.KEEP_ZIP,
   "Choose one export when retaining a ZIP",
 );
 const n = Number(count);
@@ -84,9 +95,22 @@ console.log({
   meanPixels: Math.round(pixels.reduce((a, b) => a + b) / n),
 });
 // Reuse the validated source list, but run each scenario in a fresh browser.
-for (const mode of modes) await benchmark(mode);
-async function benchmark(decoration) {
-  console.log("Decoration", decoration);
+for (const mode of modes) {
+  let reference;
+  for (const method of methods) {
+    const digest = await benchmark(mode, method);
+    reference ??= digest;
+    assert.equal(digest, reference, "The methods produced different JPEGs");
+  }
+}
+async function benchmark(decoration, method) {
+  console.log(
+    "Decoration",
+    decoration,
+    "method",
+    method,
+    new Date().toISOString(),
+  );
   const browser = await chromium.launch({ channel: "chrome", headless: true });
   try {
     const page = await browser.newPage({
@@ -97,7 +121,8 @@ async function benchmark(decoration) {
     const errors = [];
     page.on("pageerror", (e) => errors.push(e.message));
     page.on("request", (r) => {
-      if (/^https?:/.test(r.url())) errors.push(r.url());
+      if (/^https?:/.test(r.url()) && r.url() !== "http://localhost/hires")
+        errors.push(r.url());
     });
     await page.addInitScript((decoration) => {
       let workerFiles = 0,
@@ -205,7 +230,29 @@ async function benchmark(decoration) {
         }),
       );
     }, decoration);
-    await page.goto(pathToFileURL(resolve(html)).href);
+    if (process.env.METHODS) {
+      // A secure origin supplies the browser's real, isolated file system.
+      // Serve the same self-contained HTML to every method without a network.
+      const url = "http://localhost/hires";
+      await page.route(url, (r) =>
+        r.fulfill({ path: resolve(html), contentType: "text/html" }),
+      );
+      await page.addInitScript(() => {
+        window.showDirectoryPicker = () => navigator.storage.getDirectory();
+        window.showSaveFilePicker = async () =>
+          (await navigator.storage.getDirectory()).getFileHandle(
+            "SmartCrop.zip",
+            { create: true },
+          );
+      });
+      await page.goto(url);
+      console.log(
+        "Quota MB",
+        await page.evaluate(async () =>
+          Math.round((await navigator.storage.estimate()).quota / 1e6),
+        ),
+      );
+    } else await page.goto(pathToFileURL(resolve(html)).href);
     const cdp = await page.context().newCDPSession(page);
     async function metrics(start) {
       const elapsedMs = Date.now() - start;
@@ -297,10 +344,15 @@ async function benchmark(decoration) {
     const button = page.locator("button.export");
     assert.match(await button.innerText(), new RegExp(String(2 * n)));
     await button.click();
-    const download = page.waitForEvent("download", { timeout: 1800000 });
+    const downloads = [];
+    page.on("download", (d) => downloads.push(d));
+    const result = page.locator(".toast").first();
+    const timeout = 1800000;
     await page.evaluate(() => window.stats());
     const begin = Date.now();
-    await page.getByRole("button", { name: "Download ZIP" }).click();
+    await page
+      .getByRole("button", { name: labels[method], exact: true })
+      .click();
     const reportProgress = setInterval(async () => {
       const progress = await page
         .locator(".saving .meterLine")
@@ -308,44 +360,115 @@ async function benchmark(decoration) {
         .catch(() => "");
       if (progress) console.log("Exporting", progress.replace(/\s+/g, " "));
     }, 30000);
-    const path = await download
-      .then((file) => file.path())
-      .finally(() => {
-        clearInterval(reportProgress);
-        monitor?.kill();
-      });
+    let stats, downloadPaths;
+    try {
+      await result.waitFor({ timeout });
+      const message = await result.innerText();
+      console.log(message);
+      assert.match(
+        message,
+        /^(ZIP download requested|Downloads requested|Saved ZIP|Saved to folder)/,
+      );
+      if (method === "zip" || method === "files") {
+        const count = method === "zip" ? 1 : 2 * n;
+        for (let tries = 0; downloads.length < count && tries < 150; tries++)
+          await page.waitForTimeout(100);
+        assert.equal(downloads.length, count);
+        downloadPaths = await Promise.all(downloads.map((d) => d.path()));
+      }
+    } finally {
+      clearInterval(reportProgress);
+      monitor?.kill();
+    }
+    stats = await metrics(begin);
     console.log(
       "export",
-      await metrics(begin),
-      "ZIP bytes",
-      statSync(path).size,
+      stats,
       "page decode and capture",
       await page.evaluate(() => window.decodeCount()),
     );
-    if (process.env.CHECK_POOL === "1") {
+    if (process.env.CHECK_POOL === "1" && method !== "files") {
       const counters = await page.evaluate(() => window.decodeCount());
       assert.equal(counters.workerFiles, n);
       assert.equal(counters.completedCrops, n * 2);
       if (decoration !== "none")
         assert(counters.styles >= 1 && counters.styles <= 4);
     }
-    if (process.env.KEEP_ZIP)
-      await (await download).saveAs(process.env.KEEP_ZIP);
-    // Verify CRCs, JPEG dimensions, and names without loading the entire ZIP into memory.
-    const report = JSON.parse(
-      execFileSync(
-        "python",
-        [
-          "-c",
-          `
+    // Verification begins after timing and process sampling have stopped.
+    if (method === "disk") {
+      const copied = page.waitForEvent("download", { timeout });
+      await page.evaluate(async () => {
+        const file = await (
+          await (
+            await navigator.storage.getDirectory()
+          ).getFileHandle("SmartCrop.zip")
+        ).getFile();
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(file);
+        link.download = "check.zip";
+        link.click();
+      });
+      downloadPaths = [await (await copied).path()];
+    }
+    let records;
+    if (method === "folder") {
+      records = await page.evaluate(async () => {
+        const root = await navigator.storage.getDirectory(),
+          out = [];
+        for await (const dir of root.values()) {
+          if (dir.kind !== "directory") throw Error("Unexpected file");
+          for await (const handle of dir.values()) {
+            const file = await handle.getFile();
+            const hash = await crypto.subtle.digest(
+              "SHA-256",
+              await file.arrayBuffer(),
+            );
+            out.push([
+              dir.name + "/" + file.name,
+              file.size,
+              Array.from(new Uint8Array(hash), (b) =>
+                b.toString(16).padStart(2, "0"),
+              ).join(""),
+            ]);
+          }
+        }
+        return out;
+      });
+      assert.equal(
+        await page.evaluate(() => localStorage.getItem("smartcrop-folder-v1")),
+        null,
+      );
+    } else if (method === "files") {
+      records = downloadPaths.map((path, i) => {
+        const name = downloads[i].suggestedFilename();
+        const data = readFileSync(path);
+        return [
+          (name.endsWith("_portrait.jpg") ? "portrait/" : "landscape/") + name,
+          data.length,
+          createHash("sha256").update(data).digest("hex"),
+        ];
+      });
+    } else {
+      const path = downloadPaths[0];
+      console.log("ZIP bytes", statSync(path).size);
+      if (process.env.KEEP_ZIP) await downloads[0].saveAs(process.env.KEEP_ZIP);
+      // Verify CRCs, JPEG dimensions, and names without loading the entire ZIP into memory.
+      const report = JSON.parse(
+        execFileSync(
+          "python",
+          [
+            "-c",
+            `
 import hashlib,json,sys,zipfile
 from io import BytesIO
 from PIL import Image
+records=[]
 digest=hashlib.sha256()
 with zipfile.ZipFile(sys.argv[1]) as z:
  for entry in z.infolist():
   data=z.read(entry)
   digest.update(data)
+  records.append([entry.filename,len(data),hashlib.sha256(data).hexdigest()])
   with Image.open(BytesIO(data)) as image:
    size=(1080,2340) if entry.filename.startswith("portrait/") else (1920,1080)
    if image.format!="JPEG" or image.size!=size: raise ValueError(entry.filename)
@@ -359,17 +482,35 @@ with zipfile.ZipFile(sys.argv[1]) as z:
      mark=image.crop((w//2-54,h//2-30,w//2+54,h//2+30)) if sys.argv[2]=="tiled" else image.crop((max(0,w-160),h-72,w-10,h-10))
      pixels=mark.get_flattened_data() if hasattr(mark,"get_flattened_data") else mark.getdata()
      if sum(1 for r,g,b in pixels if r>190 and g<70 and b>190)<100:raise ValueError("Missing watermark "+entry.filename)
- print(json.dumps([z.namelist(),digest.hexdigest()]))
+ print(json.dumps([records,digest.hexdigest()]))
 `,
-          path,
-          decoration,
-        ],
-        { windowsHide: true, encoding: "utf8", maxBuffer: 8 * 1024 * 1024 },
-      ),
+            path,
+            decoration,
+          ],
+          { windowsHide: true, encoding: "utf8", maxBuffer: 8 * 1024 * 1024 },
+        ),
+      );
+      records = report[0];
+      console.log("JPEG payload SHA-256", report[1]);
+    }
+    records.sort(([a], [b]) => a.localeCompare(b));
+    assert.deepEqual(
+      records.map(([name]) => name).sort(),
+      [...expected].sort(),
     );
-    assert.deepEqual(report[0].sort(), [...expected].sort());
     assert.deepEqual(errors, []);
-    console.log("Verified", 2 * n, "files. JPEG payload SHA-256", report[1]);
+    const digest = createHash("sha256")
+      .update(JSON.stringify(records))
+      .digest("hex");
+    console.log(
+      "Verified",
+      records.length,
+      "files",
+      records.reduce((sum, [, size]) => sum + size, 0),
+      "bytes, manifest",
+      digest,
+    );
+    return digest;
   } finally {
     await browser.close();
   }
