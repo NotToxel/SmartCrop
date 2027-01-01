@@ -1,3 +1,4 @@
+import { exportCapacity, exportLimit } from "./exportLanes";
 import { retain } from "./metadata";
 import ExportWorker from "./export.worker?worker&inline";
 import {
@@ -69,16 +70,25 @@ export function exportPool(
   tasks: Crop[],
   c: Config,
   cached: (t: Crop) => boolean,
+  ceiling = 6,
 ) {
   const memory =
     (navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 0;
   const cores = navigator.hardwareConcurrency || 2;
-  const count =
-    memory >= 16 && cores >= 12 && !matchMedia("(pointer: coarse)").matches
-      ? 4
-      : memory >= 8 && cores >= 6
-        ? 2
-        : 1;
+  const largest = tasks.reduce((max, { photo }) => {
+    const pixels = photo.w * photo.h;
+    return pixels <= 32_000_000 ? Math.max(max, pixels) : max;
+  }, 0);
+  const count = Math.min(
+    ceiling,
+    exportLimit(
+      cores,
+      memory,
+      matchMedia("(pointer: coarse)").matches,
+      largest,
+    ),
+  );
+  const capacity = exportCapacity(count);
   // Send settings once per worker. A removed background may leave a second,
   // full-size original logo in the editor that is never needed for drawing.
   const style =
@@ -118,7 +128,21 @@ export function exportPool(
       break;
     }
   }
-  lanes.forEach(add);
+  const idle = lanes.slice();
+  function refill() {
+    while (cursor < tasks.length && ready.size < capacity.target && idle.length)
+      add(idle.pop()!);
+  }
+  refill();
+  let last = performance.now();
+  const timer =
+    ready.size && count > 1
+      ? window.setInterval(() => {
+          const now = performance.now();
+          if (!document.hidden) capacity.tick(now - last);
+          last = now;
+        }, 100)
+      : undefined;
   return {
     async take(i: number) {
       const item = ready.get(i);
@@ -130,7 +154,9 @@ export function exportPool(
         processed ?? (await browserJpegs(job, style).catch(() => null));
       if (closed) return null;
       ready.delete(i);
-      add(lane);
+      if (!processed) capacity.failure();
+      if (processed || (!ready.size && !idle.length)) idle.push(lane);
+      refill();
       if (blobs && c.metadata) {
         for (const [j, r] of job.regions.entries())
           blobs[j] = await retain(job.file, blobs[j], r.width, r.height);
@@ -140,6 +166,7 @@ export function exportPool(
     close() {
       if (closed) return;
       closed = true;
+      window.clearInterval(timer);
       lanes.forEach((lane) => lane.close());
       ready.clear();
     },

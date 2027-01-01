@@ -451,7 +451,7 @@ async function benchmark(decoration, method) {
       assert.equal(counters.workerFiles, n);
       assert.equal(counters.completedCrops, n * 2);
       if (decoration !== "none")
-        assert(counters.styles >= 1 && counters.styles <= 4);
+        assert(counters.styles >= 1 && counters.styles <= 6);
     }
     if (storagePath) {
       const paths = readdirSync(storagePath, { recursive: true });
