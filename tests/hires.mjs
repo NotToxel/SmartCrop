@@ -6,6 +6,7 @@ import { pathToFileURL } from "node:url";
 
 import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
+import { once } from "node:events";
 
 // Use real disk-backed JPEG files. Hash the inputs and check every downloaded crop.
 const [
@@ -294,6 +295,9 @@ async function benchmark(decoration, method) {
     console.log("scan", await metrics(start));
     assert.equal(await page.locator("h1 span").innerText(), String(n));
     assert.equal(await page.locator(".issue").count(), 0);
+    const button = page.locator("button.export");
+    assert.match(await button.innerText(), new RegExp(String(2 * n)));
+    await button.click();
     // Sample the same Chrome processes throughout export. Summed working
     // sets may double-count shared pages, so also report the renderer alone.
     let monitor;
@@ -318,7 +322,8 @@ async function benchmark(decoration, method) {
         if (!$ps) { break }
         $r = ($ps | Where-Object {$renderers -contains $_.Id} | Measure-Object -Property WorkingSet64 -Sum).Sum
         $all = ($ps | Measure-Object -Property WorkingSet64 -Sum).Sum
-        Write-Output "$r,$all"
+        $privateBytes = ($ps | Measure-Object -Property PrivateMemorySize64 -Sum).Sum
+        Write-Output "$r,$all,$privateBytes"
         Start-Sleep -Milliseconds 250
       }`,
         ],
@@ -327,23 +332,40 @@ async function benchmark(decoration, method) {
       monitor.stdout.setEncoding("utf8");
       let data = "";
       monitor.stdout.on("data", (s) => (data += s));
+      // Start before the click and exclude PowerShell startup from the timer.
+      await once(monitor.stdout, "data", {
+        signal: AbortSignal.timeout(15000),
+      });
       monitor.once("close", () => {
         const samples = data
           .trim()
           .split(/\r?\n/)
           .filter(Boolean)
-          .map((line) => line.split(",").map(Number));
-        if (samples.length)
-          console.log("Export sampled peak MB", {
-            renderer: Math.round(Math.max(...samples.map((s) => s[0])) / 1e6),
-            chrome: Math.round(Math.max(...samples.map((s) => s[1])) / 1e6),
-            samples: samples.length,
-          });
+          .map((line) => line.split(",").map(Number))
+          .filter(
+            (values) => values.length === 3 && values.every(Number.isFinite),
+          );
+        const mb = (v) => Math.round(v / 1e6);
+        for (const [i, measure] of [
+          "rendererWorkingSet",
+          "chromeWorkingSet",
+          "chromePrivateBytes",
+        ].entries()) {
+          const values = samples.map((row) => row[i]);
+          console.log(
+            "Memory MB",
+            measure,
+            JSON.stringify({
+              baseline: mb(values[0]),
+              mean: mb(values.reduce((a, b) => a + b, 0) / values.length),
+              peak: mb(Math.max(...values)),
+              last: mb(values.at(-1)),
+              samples: values.length,
+            }),
+          );
+        }
       });
     }
-    const button = page.locator("button.export");
-    assert.match(await button.innerText(), new RegExp(String(2 * n)));
-    await button.click();
     const downloads = [];
     page.on("download", (d) => downloads.push(d));
     const result = page.locator(".toast").first();
@@ -360,7 +382,7 @@ async function benchmark(decoration, method) {
         .catch(() => "");
       if (progress) console.log("Exporting", progress.replace(/\s+/g, " "));
     }, 30000);
-    let stats, downloadPaths;
+    let stats, downloadPaths, end;
     try {
       await result.waitFor({ timeout });
       const message = await result.innerText();
@@ -377,16 +399,27 @@ async function benchmark(decoration, method) {
         downloadPaths = await Promise.all(downloads.map((d) => d.path()));
       }
     } finally {
+      end = Date.now();
       clearInterval(reportProgress);
-      monitor?.kill();
+      if (monitor) {
+        const closed = once(monitor, "close");
+        monitor.kill();
+        await closed;
+      }
     }
     stats = await metrics(begin);
+    stats.elapsedMs = end - begin;
     console.log(
       "export",
       stats,
       "page decode and capture",
       await page.evaluate(() => window.decodeCount()),
     );
+    if (method === "files")
+      assert.equal(
+        (await page.evaluate(() => window.decodeCount())).workerFiles,
+        0,
+      );
     if (process.env.CHECK_POOL === "1" && method !== "files") {
       const counters = await page.evaluate(() => window.decodeCount());
       assert.equal(counters.workerFiles, n);
