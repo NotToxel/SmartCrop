@@ -19,7 +19,9 @@ async function sampleFiles(indices: number[]) {
   return Promise.all(
     indices.map(async (i) => {
       const [name, data] = library[i];
-      const blob = await (await fetch(data)).blob();
+      const response = await fetch(data);
+      if (!response.ok) throw Error(name);
+      const blob = await response.blob();
       return new File([blob], name, { type: blob.type, lastModified: 1 });
     }),
   );
@@ -43,6 +45,8 @@ export function Samples({
   const examples = available.filter((i) =>
     /^(Kingfisher|Pug|Truck|Half_Dome|Elephant)\./.test(library[i][0]),
   );
+  const [loading, setLoading] = useState(false);
+  const [failed, setFailed] = useState(false);
   const [chosen, select] = useState(() => starter);
   const [ai, setAI] = useState(autoFocus);
   return (
@@ -103,6 +107,11 @@ export function Samples({
           </button>
         ))}
       </div>
+      {failed && (
+        <p role="alert">
+          Couldn’t load the samples. Retry or add your own photos.
+        </p>
+      )}
       <div className="sampleActions">
         <label>
           <input
@@ -114,10 +123,22 @@ export function Samples({
         </label>
         <button
           className="primary"
-          disabled={!chosen.length}
-          onClick={async () => add(await sampleFiles(chosen), ai)}
+          disabled={loading || !chosen.length}
+          onClick={async () => {
+            setLoading(true);
+            setFailed(false);
+            try {
+              add(await sampleFiles(chosen), ai);
+            } catch {
+              setFailed(true);
+            } finally {
+              setLoading(false);
+            }
+          }}
         >
-          Add selected ({chosen.length})
+          {loading
+            ? "Loading samples…"
+            : "Add selected (" + chosen.length + ")"}
         </button>
       </div>
     </>

@@ -3,10 +3,28 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <link rel="icon" href="data:," />
     <title>SmartCrop — Crop and resize photos</title>
   </head>
   <body style="margin: 0">
-    <div id="root"></div>
+    <div id="root">
+      <div id="startup" role="status" style="display:grid;place-content:center;min-height:100dvh;padding:24px;box-sizing:border-box;text-align:center;gap:12px;font:15px/1.5 system-ui;color:#334766;background:#f5f7fc">
+        <strong style="font-size:24px;color:#183559">SmartCrop</strong>
+        <noscript>Enable JavaScript to edit photos in this browser.</noscript>
+        <div id="loading" hidden>Loading the editor and local AI tools…</div>
+        <div id="slow" hidden>
+          Still waiting? Check your connection or reopen the complete HTML file.
+          <br /><a href="">Reload SmartCrop</a>
+        </div>
+      </div>
+    </div>
+    <script>
+      document.getElementById("loading").hidden = false;
+      setTimeout(function () {
+        var slow = document.getElementById("slow");
+        if (slow) slow.hidden = false;
+      }, 12000);
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

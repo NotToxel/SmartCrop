@@ -91,20 +91,38 @@ const names = new Intl.Collator(undefined, {
 const storage = "smartcrop-v2";
 function load() {
   try {
-    const saved = {
-      ...defaults,
-      ...JSON.parse(
-        localStorage.getItem(storage) ||
-          localStorage.getItem("smartcrop-v1") ||
-          "{}",
-      ),
-      ...(!localStorage.getItem(storage) ? { route: "Crop both" } : {}),
-    } as Config;
+    const stored = localStorage.getItem(storage);
+    const raw = JSON.parse(
+      stored || localStorage.getItem("smartcrop-v1") || "{}",
+    );
+    // Merge only known, correctly typed values. An incomplete size from
+    // older storage must not prevent the workspace from mounting.
+    function restore<T extends object>(base: T, source: any): T {
+      const result = { ...base };
+      for (const key of Object.keys(base) as (keyof T)[]) {
+        const value = source?.[key];
+        if (
+          typeof value === typeof base[key] &&
+          typeof value !== "object" &&
+          (typeof value !== "number" || Number.isFinite(value))
+        )
+          result[key] = value;
+      }
+      return result;
+    }
+    const saved = restore(defaults, raw);
+    for (const key of keys) {
+      const slot = restore(defaults[key], raw?.[key]);
+      for (const dim of ["w", "h"] as const)
+        if (!Number.isSafeInteger(slot[dim]) || slot[dim] < 1)
+          slot[dim] = defaults[key][dim];
+      saved[key] = slot;
+    }
+    if (!stored) saved.route = "Crop both";
     if (saved.markType !== "Image" && saved.markType !== "Text") {
       saved.markType = "Text";
       saved.watermark = false;
     }
-    Reflect.deleteProperty(saved, "handle");
     if (saved.engine === "Lanczos") saved.engine = "Pica";
     return saved;
   } catch {

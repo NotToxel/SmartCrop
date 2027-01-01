@@ -13,7 +13,15 @@ notices.push(read("src/samples/credits.txt"),"object-assign\n"+read("node_module
   "U²-Net small by Xuebin Qin et al. (ONNX via rembg) and ONNX Model Zoo super-resolution-10, Apache License 2.0",
   "YuNet\n"+read("src/yunet-license.txt"),"ONNX Runtime\n"+read("src/ort-license.txt"), read("Apache-2.0.txt"),
 );
-const html = read("dist/index.html").replace(
+// Vite inlines the runtime and models in the head. Let the browser paint
+// the startup state before it receives the large module on a slow connection.
+const built = read("dist/index.html");
+const start = built.indexOf('<script type="module"');
+const end = built.indexOf("</script>", start) + "</script>".length;
+const body = built.lastIndexOf("</body>");
+if (start < 0 || end <= start || body <= end) throw Error("Missing inline app module");
+const ordered = built.slice(0, start) + built.slice(end, body) + built.slice(start, end) + built.slice(body);
+const html = ordered.replace(
   "</body>",
   () =>
     '<template id="third-party-notices">' +
