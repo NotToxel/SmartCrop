@@ -18,9 +18,17 @@ The app runs in a recent desktop version of Chrome or Edge. Add photos or a fold
 
 To make a standalone offline build, run `npm run build` and open the generated `SmartCrop.html` in a recent desktop version of Chrome or Edge. It includes the app, face model, image conversion runtime, and font in one file.
 
+## Saving large collections
+
+SmartCrop checks for missing watermark content and oversized crops before starting an export. Available space on a chosen drive cannot be measured reliably from the browser. Allow room for the completed files and any temporary writes.
+
+**Save to folder** can resume the last interrupted folder export where browser storage is available. After a reload, add the same originals in the same order and restore your settings, logo and edits. Choose **Resume folder export** and select the same folder. SmartCrop checks each completed crop against its input, settings and saved bytes before continuing. It stops if a file is missing or changed. Starting a new folder export replaces the checkpoint. ZIP downloads cannot be resumed.
+
+The checkpoint contains checksums, extensions and numeric suffixes in local browser storage. It contains no photo data, filenames or folder permissions. Completion clears it. Use the same browser and site or standalone file. Clearing site data removes recovery information.
+
 ## Quick Edit and framing
 
-Choose **Try sample photos** for an offline library of 20 images. The **Off-centre subjects** set selects five examples and checks AI subject framing for all photos. In **Framing**, enable **AI subject framing** to estimate the center of a foreground subject when no face qualifies. This uses the local U²-Net mask, with an image contrast fallback for scenery. It does not identify object categories. Dragging takes priority.
+Choose **Try sample photos** for a library of 20 images. The website includes the starter mix and loads the other examples when you open the picker. The **Off-centre subjects** set selects five examples and checks AI subject framing for all photos. In **Framing**, enable **AI subject framing** to estimate the center of a foreground subject when no face qualifies. This uses the local U²-Net mask, with an image contrast fallback for scenery. It does not identify object categories. Dragging takes priority.
 
 Open a photo with the expand icon. Choose a slot to customize dimensions and zoom. Enable **Custom crop** and drag a corner or edge. Turn off **Lock ratio** for free cropping, which sets the output dimensions from the selected source pixels. **Resize only** and **Background only** isolate those steps. **Preview output** includes all output effects. **Preview all** renders a contact sheet of kept crops, including ones hidden by filters. Pages show up to 30 crops with final names and dimensions. Click a preview to adjust the photo.
 
@@ -79,7 +87,7 @@ See the [resize and cutout measurements](docs/benchmarks.md) for test results an
 
 Photo pixels and crop edits are processed on the device. Settings may be stored in browser local storage. The hosted page must be downloaded from GitHub Pages, and the app uses no analytics or photo upload service.
 
-Face detection can miss faces or identify unrelated objects. Review important results. Very large images and some camera RAW variants may fail or exceed browser memory limits. ZIP exports have a 4 GB format limit, and practical browser limits can be lower. By default, exports omit original metadata. Enable **Keep photo metadata** under Output to copy available EXIF capture and digitization times, time offsets, camera and lens names, author and copyright into JPEG, PNG and WebP. The original filesystem creation time cannot be set by a normal browser download. GPS, camera serials, thumbnails, orientation and proprietary tags are excluded. Preview output reports whether supported metadata was found.
+Face detection can miss faces or identify unrelated objects. Review important results. Very large images and some camera RAW variants may fail or exceed browser memory limits. **Download ZIP** has a 4 GB limit and practical browser limits can be lower. Where available, **Save ZIP to disk** streams a ZIP64 archive directly to a file. Use a ZIP64-compatible extractor. By default, exports omit original metadata. Enable **Keep photo metadata** under Output to copy available EXIF capture and digitization times, time offsets, camera and lens names, author and copyright into JPEG, PNG and WebP. The original filesystem creation time cannot be set by a normal browser download. GPS, camera serials, thumbnails, orientation and proprietary tags are excluded. Preview output reports whether supported metadata was found.
 
 The deployment workflow builds a static site; it does not run a load test or establish a service level for a particular visitor count. The standalone bundle is intentionally self-contained and is about 28 MB before transfer compression, so first load time depends on the user's connection and device.
 
@@ -106,6 +114,11 @@ node tests/subjects.mjs # offline samples, framing and phone layout
 node tests/design.mjs # mobile preview, saved naming template and PNG comparison
 node tests/export.mjs # routing, cancellation and simulated folder writes
 node tests/enhance.mjs # offline AI, resize, and watermark checks
+node tests/site.mjs # hosted downloads, corrupted asset recovery and offline export
+node tests/resume.mjs # verify completed files across reloads
+node tests/disk.mjs # ZIP64 contents and storage errors
+node tests/zip64.mjs # stream over 4 GiB of synthetic data to a counting sink
+node tests/mobile-webkit.mjs # requires Playwright WebKit
 node tests/startup.mjs # interrupted load, retry, invalid settings and offline sample import
 node tests/limited.mjs # CPU throttling, low memory hint and unavailable scan workers
 node tests/cancel-ai.mjs # cancel a stalled background removal and retry export
@@ -128,7 +141,7 @@ npm run formats   # conversion and ZIP export; downloads a fixture unless HEIC_F
 npm run format    # format source and tests with Prettier
 ```
 
-The production build embeds the face model, ONNX Runtime Web, and ImageMagick WebAssembly runtime. `dist/index.html` is the GitHub Pages artifact; `SmartCrop.html` is the portable offline release.
+Deploy the entire `dist/` directory to GitHub Pages. The hosted page loads same-origin processing tools as needed over HTTPS and checks the SHA-256 digest of each downloaded component. Models and runtimes are reused within the page. Use `SmartCrop.html` for fully offline use. It embeds the processing tools and all samples.
 
 ## GitHub Pages deployment
 

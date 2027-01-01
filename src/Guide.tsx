@@ -284,7 +284,7 @@ const topics = [
       [
         "Save files",
         device.folder
-          ? "Download ZIP groups files by size. For large collections, use Save to folder to write directly to disk."
+          ? "For large collections, choose Save to folder or Save ZIP to disk where available. Download ZIP keeps the archive in memory."
           : "Download ZIP groups files by size. If the archive would exceed 4 GB, export smaller selections.",
       ],
     ],
@@ -292,6 +292,14 @@ const topics = [
       [
         "Does SmartCrop upload my photos?",
         "Processing stays on this device. The browser remembers settings after a refresh. Photos, crop edits and uploaded logos disappear when you reload.",
+      ],
+      [
+        "Can I work offline?",
+        "The website downloads processing tools and extra samples as needed. Download the standalone HTML file before going offline to keep every feature available.",
+      ],
+      [
+        "How do I resume a folder export?",
+        "Use the same browser, photos, order and settings. Reapply any custom edits and logo after a reload. Choose Resume folder export and select the original folder. SmartCrop checks the saved files before continuing. Starting a fresh folder export replaces this progress.",
       ],
       [
         "Can I keep the original capture date?",

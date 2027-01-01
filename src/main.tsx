@@ -1,4 +1,4 @@
-import { modelStatus } from "./models";
+import { modelStatus, retryModels } from "./models";
 import { savedCount } from "./recovery";
 import { exportIssue } from "./crop";
 import { PreviewAll } from "./Review";
@@ -643,6 +643,7 @@ function App() {
   }
   async function run(batch: Photo[], cfg = c, deep = false) {
     if (task.running || !batch.length) return;
+    retryModels();
     task.running = true;
     removed.current.clear();
     status("Scanning");
@@ -779,6 +780,7 @@ function App() {
   }
 
   function update(changes: Partial<Config>) {
+    if (changes.autoFocus) retryModels();
     const next = { ...c, ...changes };
     if (task.running && next.scanFaces !== c.scanFaces) {
       next.scanFaces = c.scanFaces;
@@ -988,6 +990,7 @@ function App() {
   });
   async function output(mode: string, items = tasks) {
     if (!canExport) return;
+    retryModels();
     const resume = mode === "Resume";
     if (resume) mode = "Folder";
     close();

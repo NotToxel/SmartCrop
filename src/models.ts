@@ -23,7 +23,13 @@ export const modelStatus = {
   },
   read: () => loading,
 };
-const retry = new Set<string>();
+// Hold off automatic retries while a large collection is being processed.
+// A new user action or reconnection can immediately retry failed requests.
+const retry = new Map<string, number>();
+export function retryModels() {
+  for (const url of retry.keys()) retry.set(url, 0);
+}
+window.addEventListener("online", retryModels);
 async function download(url: string) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 45000);
@@ -45,7 +51,7 @@ async function download(url: string) {
     retry.delete(url);
     return new Uint8Array(data);
   } catch {
-    retry.add(url);
+    retry.set(url, Date.now() + 30000);
     throw new ComponentError();
   } finally {
     clearTimeout(timer);
@@ -55,6 +61,8 @@ async function download(url: string) {
 export function model(i: number): Promise<Part> {
   const part = parts[i];
   if (!part.startsWith("./model-")) return Promise.resolve(part);
+  if ((retry.get(part) ?? 0) > Date.now())
+    return Promise.reject(new ComponentError());
   let pending = cache.get(i);
   if (!pending) {
     pending = download(part).catch((error) => {
