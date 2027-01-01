@@ -307,5 +307,162 @@
       "jpegBytes": 868749702,
       "manifestSHA256": "46b6917d47d826355585bd3c4e27cb0274369b97d3ee0d5bee235f05e40986fe"
     }
+  ],
+  "diskProfileHarness": "6ff8662",
+  "diskProfileResults": [
+    {
+      "method": "folder",
+      "watermark": "text",
+      "scanMs": 42148,
+      "export": {
+        "elapsedMs": 110988,
+        "timerP95": 57,
+        "timerMax": 117,
+        "heapMB": 33
+      },
+      "memoryMB": {
+        "rendererWorkingSet": {
+          "baseline": 989,
+          "mean": 1343,
+          "peak": 1603,
+          "last": 1054,
+          "samples": 337
+        },
+        "chromeWorkingSet": {
+          "baseline": 1404,
+          "mean": 1810,
+          "peak": 2070,
+          "last": 1507,
+          "samples": 337
+        },
+        "chromePrivateBytes": {
+          "baseline": 687,
+          "mean": 1065,
+          "peak": 1308,
+          "last": 767,
+          "samples": 337
+        }
+      },
+      "completedWorkerCrops": 2000,
+      "jpegBytes": 880282006,
+      "manifestSHA256": "4e0ef0e3077ced3b24a4f32b8d4301699c8dbe460185b08209ebfaf84268c876",
+      "opfsBytesOnDisk": 881822860
+    },
+    {
+      "method": "folder",
+      "watermark": "logo",
+      "scanMs": 49880,
+      "export": {
+        "elapsedMs": 128874,
+        "timerP95": 58,
+        "timerMax": 158,
+        "heapMB": 33
+      },
+      "memoryMB": {
+        "rendererWorkingSet": {
+          "baseline": 991,
+          "mean": 1329,
+          "peak": 1569,
+          "last": 1036,
+          "samples": 371
+        },
+        "chromeWorkingSet": {
+          "baseline": 1406,
+          "mean": 1836,
+          "peak": 2099,
+          "last": 1489,
+          "samples": 371
+        },
+        "chromePrivateBytes": {
+          "baseline": 688,
+          "mean": 1091,
+          "peak": 1392,
+          "last": 749,
+          "samples": 371
+        }
+      },
+      "completedWorkerCrops": 2000,
+      "jpegBytes": 868749702,
+      "manifestSHA256": "46b6917d47d826355585bd3c4e27cb0274369b97d3ee0d5bee235f05e40986fe",
+      "opfsBytesOnDisk": 870290556
+    },
+    {
+      "method": "disk",
+      "watermark": "text",
+      "scanMs": 52773,
+      "export": {
+        "elapsedMs": 119110,
+        "timerP95": 59,
+        "timerMax": 113,
+        "heapMB": 33
+      },
+      "memoryMB": {
+        "rendererWorkingSet": {
+          "baseline": 992,
+          "mean": 1366,
+          "peak": 1612,
+          "last": 1298,
+          "samples": 349
+        },
+        "chromeWorkingSet": {
+          "baseline": 1405,
+          "mean": 1822,
+          "peak": 2070,
+          "last": 1748,
+          "samples": 349
+        },
+        "chromePrivateBytes": {
+          "baseline": 692,
+          "mean": 1078,
+          "peak": 1319,
+          "last": 988,
+          "samples": 349
+        }
+      },
+      "completedWorkerCrops": 2000,
+      "jpegBytes": 880282006,
+      "manifestSHA256": "4e0ef0e3077ced3b24a4f32b8d4301699c8dbe460185b08209ebfaf84268c876",
+      "archiveBytes": 880726104,
+      "opfsBytesOnDisk": 880727502
+    },
+    {
+      "method": "disk",
+      "watermark": "logo",
+      "scanMs": 48262,
+      "export": {
+        "elapsedMs": 116590,
+        "timerP95": 59,
+        "timerMax": 118,
+        "heapMB": 34
+      },
+      "memoryMB": {
+        "rendererWorkingSet": {
+          "baseline": 978,
+          "mean": 1357,
+          "peak": 1681,
+          "last": 1203,
+          "samples": 339
+        },
+        "chromeWorkingSet": {
+          "baseline": 1395,
+          "mean": 1816,
+          "peak": 2137,
+          "last": 1651,
+          "samples": 339
+        },
+        "chromePrivateBytes": {
+          "baseline": 700,
+          "mean": 1072,
+          "peak": 1346,
+          "last": 877,
+          "samples": 339
+        }
+      },
+      "completedWorkerCrops": 2000,
+      "jpegBytes": 868749702,
+      "manifestSHA256": "46b6917d47d826355585bd3c4e27cb0274369b97d3ee0d5bee235f05e40986fe",
+      "archiveBytes": 869193800,
+      "opfsBytesOnDisk": 869195198
+    }
   ]
 }
