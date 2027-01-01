@@ -320,7 +320,7 @@ async function benchmark(decoration, method) {
     let monitor, storagePath;
     if (process.platform === "win32") {
       const session = await browser.newBrowserCDPSession();
-      if (persistent && ["disk", "folder"].includes(method)) {
+      if (persistent && ["disk", "folder", "zip"].includes(method)) {
         const { arguments: args } = await session.send(
           "Browser.getBrowserCommandLine",
         );
@@ -451,7 +451,10 @@ async function benchmark(decoration, method) {
             counters.styles <= (method === "files" ? 2 : 6),
         );
     }
-    if (storagePath) {
+    if (
+      storagePath &&
+      (method !== "zip" || statSync(downloadPaths[0]).size >= 32 * 1024 * 1024)
+    ) {
       const paths = readdirSync(storagePath, { recursive: true });
       const bytes = paths.reduce((sum, path) => {
         const file = statSync(resolve(storagePath, path));

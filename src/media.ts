@@ -1,3 +1,4 @@
+import { ZipBuffer } from "./zipBuffer";
 import { recovery } from "./recovery";
 import { ZipWriter, BlobReader } from "@zip.js/zip.js/lib/zip-core-native.js";
 import { device } from "./device";
@@ -379,8 +380,7 @@ export async function save(
     throw Error(
       "A ZIP supports up to 65,534 crops. Select fewer photos or use Save to folder.",
     );
-  // Hand each encoded crop to the browser as a Blob. Avoid a second batch-sized byte array.
-  const chunks: Blob[] = [];
+  const zipBuffer = new ZipBuffer();
   let size = 0,
     bytes = 0;
   const archive = new Zip((error, data) => {
@@ -390,14 +390,7 @@ export async function save(
       throw Error(
         "ZIP exceeds 4 GB. Use Save to folder or select fewer photos.",
       );
-    // Blob snapshots the bytes. Avoid an additional JS copy of every JPEG.
-    chunks.push(
-      new Blob([
-        data.buffer instanceof ArrayBuffer
-          ? new Uint8Array(data.buffer, data.byteOffset, data.byteLength)
-          : new Uint8Array(data),
-      ]),
-    );
+    zipBuffer.push(data);
   });
   // Pair adjacent sizes so both use the same in-flight source decode. Keep
   // writes sequential and restrict the extra canvas to modest browser resizes.
@@ -530,6 +523,7 @@ export async function save(
         const entry = new ZipPassThrough(folder + "/" + name);
         archive.add(entry);
         entry.push(new Uint8Array(await b.arrayBuffer()), true);
+        await zipBuffer.flush();
       } else {
         // Prepare the next JPEGs while downloads are being dispatched. Space
         // browser requests even when results are cached or finish together.
@@ -560,7 +554,12 @@ export async function save(
     }
     if (mode === "ZIP") {
       archive.end();
-      download(new Blob(chunks, { type: "application/zip" }), "SmartCrop.zip");
+      const file = await zipBuffer.finish();
+      if (signal.aborted) return null;
+      if (file.size !== size)
+        throw Error("Incomplete ZIP. Try saving to a folder.");
+      download(file, "SmartCrop.zip");
+      zipBuffer.downloaded();
     }
     journal?.finish();
     return mode === "ZIP" ? size : bytes;
@@ -571,6 +570,7 @@ export async function save(
     if (pool) signal.removeEventListener("abort", pool.close);
     pool?.close();
     encoder?.close();
+    await zipBuffer.dispose();
     await disk?.abort().catch(() => {});
   }
 }
