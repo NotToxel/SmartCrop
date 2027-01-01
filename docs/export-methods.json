@@ -158,6 +158,80 @@
       "jpegBytes": 868749702,
       "manifestSHA256": "46b6917d47d826355585bd3c4e27cb0274369b97d3ee0d5bee235f05e40986fe",
       "archiveBytes": 869193800
+    },
+    {
+      "method": "folder",
+      "watermark": "text",
+      "scanMs": 48226,
+      "export": {
+        "elapsedMs": 118574,
+        "timerP95": 59,
+        "timerMax": 129,
+        "heapMB": 33
+      },
+      "memoryMB": {
+        "rendererWorkingSet": {
+          "baseline": 993,
+          "mean": 1339,
+          "peak": 1600,
+          "last": 984,
+          "samples": 355
+        },
+        "chromeWorkingSet": {
+          "baseline": 1401,
+          "mean": 2285,
+          "peak": 2924,
+          "last": 2443,
+          "samples": 355
+        },
+        "chromePrivateBytes": {
+          "baseline": 705,
+          "mean": 1728,
+          "peak": 2576,
+          "last": 2089,
+          "samples": 355
+        }
+      },
+      "completedWorkerCrops": 2000,
+      "jpegBytes": 880282006,
+      "manifestSHA256": "4e0ef0e3077ced3b24a4f32b8d4301699c8dbe460185b08209ebfaf84268c876"
+    },
+    {
+      "method": "folder",
+      "watermark": "logo",
+      "scanMs": 45736,
+      "export": {
+        "elapsedMs": 101501,
+        "timerP95": 57,
+        "timerMax": 115,
+        "heapMB": 33
+      },
+      "memoryMB": {
+        "rendererWorkingSet": {
+          "baseline": 1025,
+          "mean": 1343,
+          "peak": 1657,
+          "last": 1040,
+          "samples": 306
+        },
+        "chromeWorkingSet": {
+          "baseline": 1438,
+          "mean": 2303,
+          "peak": 2928,
+          "last": 2468,
+          "samples": 306
+        },
+        "chromePrivateBytes": {
+          "baseline": 731,
+          "mean": 1746,
+          "peak": 2504,
+          "last": 2092,
+          "samples": 306
+        }
+      },
+      "completedWorkerCrops": 2000,
+      "jpegBytes": 868749702,
+      "manifestSHA256": "46b6917d47d826355585bd3c4e27cb0274369b97d3ee0d5bee235f05e40986fe"
     }
   ]
 }
