@@ -1,6 +1,6 @@
 import { chromium } from "playwright";
 import { createHash } from "node:crypto";
-import { statSync, readFileSync } from "node:fs";
+import { statSync, readFileSync, readdirSync } from "node:fs";
 import { resolve, parse } from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -116,12 +116,25 @@ async function benchmark(decoration, method) {
     method,
     new Date().toISOString(),
   );
-  const browser = await chromium.launch({ channel: "chrome", headless: true });
+  // Off-the-record storage can retain the entire OPFS payload in memory.
+  // An empty profile path creates a new disposable on-disk profile per run.
+  const launch = { channel: "chrome", headless: true };
+  const options = { offline: true, viewport: { width: 1440, height: 900 } };
+  const persistent =
+    process.env.DISK_PROFILE === "1"
+      ? await chromium.launchPersistentContext("", {
+          ...launch,
+          ...options,
+          args: ["--enable-automation"],
+        })
+      : undefined;
+  const browser = persistent
+    ? persistent.browser()
+    : await chromium.launch(launch);
   try {
-    const page = await browser.newPage({
-      offline: true,
-      viewport: { width: 1440, height: 900 },
-    });
+    const page = persistent
+      ? persistent.pages()[0]
+      : await browser.newPage(options);
     console.log(browser.version());
     const errors = [];
     page.on("pageerror", (e) => errors.push(e.message));
@@ -304,9 +317,18 @@ async function benchmark(decoration, method) {
     await button.click();
     // Sample the same Chrome processes throughout export. Summed working
     // sets may double-count shared pages, so also report the renderer alone.
-    let monitor;
+    let monitor, storagePath;
     if (process.platform === "win32") {
       const session = await browser.newBrowserCDPSession();
+      if (persistent && ["disk", "folder"].includes(method)) {
+        const { arguments: args } = await session.send(
+          "Browser.getBrowserCommandLine",
+        );
+        const profile = args
+          .find((arg) => arg.startsWith("--user-data-dir="))
+          .slice("--user-data-dir=".length);
+        storagePath = resolve(profile, "Default", "File System");
+      }
       const { processInfo } = await session.send("SystemInfo.getProcessInfo");
       const ids = processInfo.map((p) => Number(p.id)).join(",");
       const renderers = processInfo
@@ -431,6 +453,28 @@ async function benchmark(decoration, method) {
       if (decoration !== "none")
         assert(counters.styles >= 1 && counters.styles <= 4);
     }
+    if (storagePath) {
+      const paths = readdirSync(storagePath, { recursive: true });
+      const bytes = paths.reduce((sum, path) => {
+        const file = statSync(resolve(storagePath, path));
+        return sum + (file.isFile() ? file.size : 0);
+      }, 0);
+      console.log("OPFS disk bytes", bytes);
+      assert(
+        bytes >=
+          (await page.evaluate(async () => {
+            const root = await navigator.storage.getDirectory();
+            let sum = 0;
+            for await (const entry of root.values()) {
+              if (entry.kind === "file") sum += (await entry.getFile()).size;
+              else
+                for await (const file of entry.values())
+                  sum += (await file.getFile()).size;
+            }
+            return sum;
+          })),
+      );
+    }
     // Verification begins after timing and process sampling have stopped.
     if (method === "disk") {
       const copied = page.waitForEvent("download", { timeout });
@@ -549,6 +593,7 @@ with zipfile.ZipFile(sys.argv[1]) as z:
     );
     return digest;
   } finally {
-    await browser.close();
+    if (persistent) await persistent.close();
+    else await browser.close();
   }
 }
