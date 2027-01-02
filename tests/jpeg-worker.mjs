@@ -11,7 +11,7 @@ try {
   await page.addInitScript(() => {
     const slot = (w, h) => ({ enabled: true, w, h, min: 0, preset: "" });
     localStorage.setItem(
-      "smartcrop-v2",
+      "cropperoni-v2",
       JSON.stringify({
         Portrait: slot(320, 400),
         Landscape: slot(640, 360),
@@ -22,7 +22,7 @@ try {
       }),
     );
   });
-  await page.goto(new URL("../SmartCrop.html", import.meta.url).href);
+  await page.goto(new URL("../Cropperoni.html", import.meta.url).href);
   // PNG inputs use the separate encode-only worker even on large exports.
   await page
     .locator("input[type=file]")

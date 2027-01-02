@@ -14,11 +14,11 @@ try {
   const errors = [];
   p.on("pageerror", (e) => errors.push(e.message));
   await p.route("http://localhost/app", (r) =>
-    r.fulfill({ path: "SmartCrop.html", contentType: "text/html" }),
+    r.fulfill({ path: "Cropperoni.html", contentType: "text/html" }),
   );
   await p.addInitScript(() => {
     localStorage.setItem(
-      "smartcrop-v2",
+      "cropperoni-v2",
       JSON.stringify({
         scanFaces: false,
         Portrait: { w: 320, h: 400 },

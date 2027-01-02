@@ -9,7 +9,7 @@ try {
   const page = await browser.newPage({ offline: true });
   await page.addInitScript(() => {
     localStorage.setItem(
-      "smartcrop-v2",
+      "cropperoni-v2",
       JSON.stringify({
         scanFaces: false,
         Portrait: { w: 320, h: 400 },
@@ -62,7 +62,7 @@ try {
       },
     });
   });
-  await page.goto(new URL("../SmartCrop.html", import.meta.url).href);
+  await page.goto(new URL("../Cropperoni.html", import.meta.url).href);
   const buffer = readFileSync("src/Lake.jpg");
   await page
     .locator("input[type=file]")

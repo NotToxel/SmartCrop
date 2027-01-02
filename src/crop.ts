@@ -34,7 +34,7 @@ export const defaults = {
   logoWidth: 20,
   inset: 3,
   watermark: false,
-  caption: "© SmartCrop",
+  caption: "© Cropperoni",
   position: "Bottom right",
   opacity: 65,
   size: 36,

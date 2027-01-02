@@ -23,13 +23,13 @@ try {
         if (choice !== "Disk") delete window.showSaveFilePicker;
         if (choice === "None") delete window.showDirectoryPicker;
         localStorage.setItem(
-          "smartcrop-v2",
+          "cropperoni-v2",
           JSON.stringify({ scanFaces: false }),
         );
       },
       { choice, low },
     );
-    await page.goto(new URL("../SmartCrop.html", import.meta.url).href);
+    await page.goto(new URL("../Cropperoni.html", import.meta.url).href);
     await page
       .locator("input[type=file]")
       .first()

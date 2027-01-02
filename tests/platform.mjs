@@ -19,7 +19,7 @@ try {
         value: touch ? "Android Chrome/159" : "Macintosh Chrome/159",
       });
     }, touch);
-    await page.goto(new URL("../SmartCrop.html", import.meta.url).href);
+    await page.goto(new URL("../Cropperoni.html", import.meta.url).href);
     await page.getByRole("button", { name: "Help" }).click();
     assert.match(
       await page.locator(".environment").innerText(),

@@ -7,7 +7,7 @@ try {
     offline: true,
     viewport: { width: 1280, height: 800 },
   });
-  await page.goto(new URL("../SmartCrop.html", import.meta.url).href);
+  await page.goto(new URL("../Cropperoni.html", import.meta.url).href);
   const click = (name) =>
     page.getByRole("button", { name, exact: true }).click();
   const toggle = (name) =>

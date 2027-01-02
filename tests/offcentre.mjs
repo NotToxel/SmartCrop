@@ -8,7 +8,7 @@ try {
     deviceScaleFactor: 0.65,
   });
   p.setDefaultTimeout(20000);
-  await p.goto(new URL("../SmartCrop.html", import.meta.url).href);
+  await p.goto(new URL("../Cropperoni.html", import.meta.url).href);
   const btn = (name) => p.getByRole("button", { name, exact: true });
   assert.equal(await btn("Reset all").count(), 0);
   await btn("Try sample photos").click();

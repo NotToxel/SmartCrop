@@ -7,7 +7,7 @@ try {
   page.on("pageerror", (e) => errors.push(e.message));
   await page.addInitScript(() => {
     localStorage.setItem(
-      "smartcrop-v2",
+      "cropperoni-v2",
       JSON.stringify({
         removeBackground: true,
         scanFaces: false,
@@ -29,7 +29,7 @@ try {
       return send.call(this, msg, ...args);
     };
   });
-  await page.goto(new URL("../SmartCrop.html", import.meta.url).href);
+  await page.goto(new URL("../Cropperoni.html", import.meta.url).href);
   await page
     .locator("input[type=file]")
     .first()

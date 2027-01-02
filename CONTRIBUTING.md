@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for helping improve SmartCrop. Please open an issue first for larger changes so the intended behavior can be discussed before implementation.
+Thanks for helping improve Cropperoni. Please open an issue first for larger changes so the intended behavior can be discussed before implementation.
 
 ## Local setup
 

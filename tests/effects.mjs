@@ -9,7 +9,7 @@ try {
     viewport: { width: 1360, height: 900 },
   });
   p.setDefaultTimeout(8000);
-  await p.goto(new URL("../SmartCrop.html", import.meta.url).href);
+  await p.goto(new URL("../Cropperoni.html", import.meta.url).href);
   const role = (r, name) => p.getByRole(r, { name, exact: true });
   const click = (name) => role("button", name).click();
   const combo = (name) => role("combobox", name);

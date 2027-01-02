@@ -22,7 +22,7 @@ const browser = await chromium.launch({ channel: "chrome" });
 try {
   const p = await browser.newPage({ offline: true });
   p.setDefaultTimeout(5000);
-  await p.goto(new URL("../SmartCrop.html", import.meta.url).href);
+  await p.goto(new URL("../Cropperoni.html", import.meta.url).href);
   await p.getByRole("switch", { name: "Portrait" }).click();
   await p
     .locator("input[type=file]")

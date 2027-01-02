@@ -47,7 +47,7 @@ const html = ordered.replace(
     notices.join("\n\n").replaceAll("&", "&amp;").replaceAll("<", "&lt;") +
     "</template></body>",
 );
-writeFileSync("SmartCrop.html", html);
+writeFileSync("Cropperoni.html", html);
 // The hosted editor shares the standalone code, but downloads the exact
 // compressed bytes for each capability on demand from the same site.
 let site = html;
@@ -72,3 +72,4 @@ for (const name of readdirSync("src/samples")) {
   writeFileSync("dist/sample-" + name, bytes);
 }
 writeFileSync("dist/index.html", site);
+writeFileSync("dist/favicon.ico", readFileSync("src/brand/favicon.ico"));

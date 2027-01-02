@@ -1,3 +1,4 @@
+import logo from "./brand/cropperoni.svg?inline";
 import { modelStatus, retryModels } from "./models";
 import { savedCount } from "./recovery";
 import { exportIssue } from "./crop";
@@ -91,10 +92,11 @@ const names = new Intl.Collator(undefined, {
   numeric: true,
   sensitivity: "base",
 });
-const storage = "smartcrop-v2";
+const storage = "cropperoni-v2";
 function load() {
   try {
-    const stored = localStorage.getItem(storage);
+    const stored =
+      localStorage.getItem(storage) || localStorage.getItem("smartcrop-v2");
     const raw = JSON.parse(
       stored || localStorage.getItem("smartcrop-v1") || "{}",
     );
@@ -114,6 +116,7 @@ function load() {
       return result;
     }
     const saved = restore(defaults, raw);
+    if (saved.caption === "© SmartCrop") saved.caption = defaults.caption;
     for (const key of keys) {
       const slot = restore(defaults[key], raw?.[key]);
       for (const dim of ["w", "h"] as const)
@@ -1228,18 +1231,8 @@ function App() {
     >
       <header>
         <div className="brand">
-          <svg viewBox="0 0 40 40" width="37" height="37">
-            <rect width="40" height="40" rx="11" fill="currentColor" />
-            <path
-              d="M12 7v18q0 3 3 3h18M7 12h18q3 0 3 3v18"
-              stroke="white"
-              strokeWidth="3.2"
-              strokeLinecap="round"
-              fill="none"
-            />
-            <circle cx="20" cy="20" r="2.7" fill="white" />
-          </svg>
-          SmartCrop <span className="version">v{__VERSION__}</span>
+          <img src={logo} width="164" height="33" alt="Cropperoni" />
+          <span className="version">v{__VERSION__}</span>
         </div>
         <span className="local">
           <LockKeyhole size={15} />
@@ -1247,7 +1240,7 @@ function App() {
         </span>
         <button
           className="help"
-          title={device.touch ? "Using SmartCrop" : "Using SmartCrop (F1)"}
+          title={device.touch ? "Using Cropperoni" : "Using Cropperoni (F1)"}
           aria-label="Help"
           aria-haspopup="dialog"
           onClick={() => show("help")}
@@ -1812,7 +1805,7 @@ function App() {
         </Dialog>
       )}
       {modal === "help" && (
-        <Dialog title="Using SmartCrop" close={close}>
+        <Dialog title="Using Cropperoni" close={close}>
           <Guide
             samples={!photos.length && !scanning}
             open={(name) => {

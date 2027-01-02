@@ -155,9 +155,6 @@ header {
   gap: 11px;
   margin-right: auto;
 }
-.brand svg {
-  color: var(--blue);
-}
 .local {
   font-size: 13px;
   color: #5c6980;
@@ -812,8 +809,9 @@ dialog.large {
     font-size: 19px;
     gap: 7px;
   }
-  .brand svg {
-    width: 31px;
+  .brand img {
+    width: 132px;
+    height: 27px;
   }
   .export {
     min-width: 0;
@@ -996,7 +994,7 @@ article {
   }
   .version {
     position: absolute;
-    left: 38px;
+    left: 32px;
     bottom: 0;
     background: none;
     padding: 0;
@@ -3739,7 +3737,7 @@ dialog:has(.guide) {
   border-color: #8796ab;
 }
 .faceChoices > div button[aria-pressed="true"]::after {
-  content: "✓";
+  content: "âœ“";
   font-size: 11px;
   color: white;
   background: var(--blue);

@@ -13,7 +13,7 @@ try {
   p.setDefaultTimeout(5000);
   await p.addInitScript(() =>
     localStorage.setItem(
-      "smartcrop-v2",
+      "cropperoni-v2",
       JSON.stringify({
         Portrait: { enabled: false, w: 500, h: 600, min: 85, preset: "" },
         Landscape: { enabled: true, w: 800, h: 500, min: 85, preset: "" },
@@ -24,7 +24,7 @@ try {
       }),
     ),
   );
-  await p.goto(new URL("../SmartCrop.html", import.meta.url).href);
+  await p.goto(new URL("../Cropperoni.html", import.meta.url).href);
   const click = (name) =>
     p.getByRole("button", { name, exact: typeof name === "string" }).click();
   const toggle = (name) => p.getByRole("switch", { name, exact: true }).click();

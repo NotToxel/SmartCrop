@@ -7,7 +7,7 @@ try {
     viewport: { width: 1600, height: 920 },
   });
   p.setDefaultTimeout(7000);
-  await p.goto(new URL("../SmartCrop.html", import.meta.url).href);
+  await p.goto(new URL("../Cropperoni.html", import.meta.url).href);
   const click = (name) => p.getByRole("button", { name }).click();
   await click(/Try sample/);
   await click(/Add selected/);

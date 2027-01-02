@@ -59,7 +59,7 @@ Run with Node 24, the project dependencies and Chrome installed.
 
 ```sh
 node tests/benchmark.mjs
-node tests/report.mjs node_modules/.cache/smartcrop/results.json measurements.csv
+node tests/report.mjs node_modules/.cache/cropperoni/results.json measurements.csv
 ```
 
 For the app comparison set PEOPLE_ONLY=1 and MODES=native,96px in the environment before running the benchmark. To rerun the standalone alternatives test use ALTERNATIVES=1 instead. That mode downloads PP-HumanSeg and verifies the model checksum.
@@ -107,7 +107,7 @@ Export time fell by 37.5% in these two runs. Scanning took 3.20 seconds longer. 
 
 Both downloads were 1,050,779,862 bytes. The verifier checked every expected filename, ZIP entry CRC, image format and dimensions. Both runs produced the same SHA-256 over concatenated JPEG payloads in archive order, `63951ac5ea3c1db607b8c07c56f767548db1532d85bde486c7c2db332a46aab2`. ZIP timestamps may differ.
 
-Run `node tests/hires.mjs /path/to/photos SmartCrop.html 1000` with Python and Pillow installed. Use simple, unique JPEG filenames and a local build. The test excludes fixture preparation and verification from the timings. Playwright discards the download when the browser closes.
+Run `node tests/hires.mjs /path/to/photos Cropperoni.html 1000` with Python and Pillow installed. Use simple, unique JPEG filenames and a local build. The test excludes fixture preparation and verification from the timings. Playwright discards the download when the browser closes.
 
 The development build shares decoding between consecutive Browser crops of the same photo on devices with at least four logical cores when the combined output is at most eight million pixels and background removal is off. For exports of at least 20 crops, a worker encodes JPEGs up to five million output pixels each. Drawing stays on the same canvas path as Preview output. A trial that moved drawing to an offscreen canvas changed pixel values, so it was discarded.
 
@@ -145,9 +145,9 @@ The first card appeared at 1.79 s. Total processing took 9 min 26 s. Export acco
 
 Chrome decoded the originals 1,000 times during export. The downloaded ZIP contained 917,335,094 bytes. All 2,000 filenames, CRCs, JPEG formats and dimensions passed verification. There were no HTTP requests or page errors. The input digest was `92c0c61b614611b0c8511b180b19e4a025005c236b3c93a478858afc7d9cd42d` and the combined JPEG payload SHA-256 was `63271c8929b1881bb8475b5e89402408d1e6f5163e5567c18bba20b97ed44bb6`.
 
-Run `node tests/hires.mjs DIR SmartCrop.html 1000 12 24` to enforce these pixel bounds. The source directory needs at least 1,000 distinct qualifying files.
+Run `node tests/hires.mjs DIR Cropperoni.html 1000 12 24` to enforce these pixel bounds. The source directory needs at least 1,000 distinct qualifying files.
 
-With **Face scanning** off and AI framing off, a second import of the identical 1,000 sources took 40.79 s (13.79 s or 25% faster). The first card appeared after 1.29 s, peak renderer working set was 1,802 MB, and all 1,000 thumbnails were produced with zero detections. This was a separate scan-only run using the profiling harness. The browser still decodes all 19.05 billion pixels. Set the environment variable `SKIP_FACES=1` for `node tests/profile-scan.mjs DIR 1000 1 SmartCrop.html` to measure this mode.
+With **Face scanning** off and AI framing off, a second import of the identical 1,000 sources took 40.79 s (13.79 s or 25% faster). The first card appeared after 1.29 s, peak renderer working set was 1,802 MB, and all 1,000 thumbnails were produced with zero detections. This was a separate scan-only run using the profiling harness. The browser still decodes all 19.05 billion pixels. Set the environment variable `SKIP_FACES=1` for `node tests/profile-scan.mjs DIR 1000 1 Cropperoni.html` to measure this mode.
 
 ## Export worker comparison
 
@@ -265,7 +265,7 @@ The 1,000 Unsplash Lite originals match the ordered input digest above. Each fil
 ```powershell
 $env:DECORATION = 'text,logo'
 $env:CHECK_POOL = '1'
-node tests/hires.mjs C:/path/to/photos SmartCrop.html 1000 12 24
+node tests/hires.mjs C:/path/to/photos Cropperoni.html 1000 12 24
 ```
 
 | Watermark with border | Scan | ZIP export | Crops/s | ZIP size | Timer p95 / max | Renderer peak |
@@ -285,7 +285,7 @@ Build the standalone file and run the following in PowerShell on Windows with Ch
 $env:METHODS = 'zip,disk,folder,files'
 $env:DECORATION = 'text,logo'
 $env:CHECK_POOL = '1'
-node tests/hires.mjs C:/path/to/photos SmartCrop.html 1000 12 24
+node tests/hires.mjs C:/path/to/photos Cropperoni.html 1000 12 24
 ```
 
 Each method gets a fresh offline Chrome session for text and another for a transparent PNG. The same 32 px border and two output sizes apply throughout. The harness serves the standalone file from an intercepted loopback URL so Chrome provides an isolated origin. The save pickers return handles in Chrome’s origin-private file system (OPFS). The application writes and closes real streams. Folder writes include recovery checksums. OPFS performance and quotas may differ from those of a user-selected drive. Regular ZIP and individual files go through Chrome’s download manager. The test browser permits multiple downloads automatically.

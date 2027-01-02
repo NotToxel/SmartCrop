@@ -1490,7 +1490,7 @@ const patterns: Record<string, string> = {
   "Folder and original number": "{folder}_{number}_{slot}",
   "Sequence and size": "xxx-of-{total}_{slot}",
 };
-const storeKey = "smartcrop-naming";
+const storeKey = "cropperoni-naming";
 type Template = Omit<typeof namingDefaults, "project">;
 function Naming({
   c,
@@ -1516,7 +1516,13 @@ function Naming({
   }
   const [saved, setSaved] = useState<Record<string, Template>>(() => {
     try {
-      return JSON.parse(localStorage.getItem(storeKey) || "{}") || {};
+      return (
+        JSON.parse(
+          localStorage.getItem(storeKey) ||
+            localStorage.getItem("smartcrop-naming") ||
+            "{}",
+        ) || {}
+      );
     } catch {
       return {};
     }

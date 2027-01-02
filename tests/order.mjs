@@ -8,7 +8,7 @@ try {
     viewport: { width: 1440, height: 980 },
   });
   p.setDefaultTimeout(6000);
-  await p.goto(new URL("../SmartCrop.html", import.meta.url).href);
+  await p.goto(new URL("../Cropperoni.html", import.meta.url).href);
   const files = ["Portrait", "Lake", "Friends"].map((key, i) => ({
     name: ["Photo 10.jpg", "Photo 2.jpg", "Photo 1.jpg"][i],
     mimeType: "image/jpeg",

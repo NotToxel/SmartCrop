@@ -38,7 +38,7 @@ test("ZIP buffering handles unavailable storage, cleanup and a failed write", as
             };
           },
           async removeEntry(name) {
-            assert.match(name, /^smartcrop-export-/);
+            assert.match(name, /^cropperoni-export-/);
             removed++;
           },
         };

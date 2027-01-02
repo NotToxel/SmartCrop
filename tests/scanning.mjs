@@ -20,7 +20,7 @@ try {
       return post.call(this, message, ...args);
     };
   });
-  await p.goto(new URL("../SmartCrop.html", import.meta.url).href);
+  await p.goto(new URL("../Cropperoni.html", import.meta.url).href);
   const button = (name) =>
     p.getByRole("button", { name, exact: typeof name === "string" });
   const toggle = (name) => p.getByRole("switch", { name, exact: true });

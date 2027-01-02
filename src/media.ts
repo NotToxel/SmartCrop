@@ -360,7 +360,7 @@ export async function save(
   const destination: FileSystemFileHandle | undefined =
     mode === "Disk"
       ? await (window as any).showSaveFilePicker({
-          suggestedName: "SmartCrop.zip",
+          suggestedName: "Cropperoni.zip",
           types: [
             {
               description: "ZIP archive",
@@ -558,7 +558,7 @@ export async function save(
       if (signal.aborted) return null;
       if (file.size !== size)
         throw Error("Incomplete ZIP. Try saving to a folder.");
-      download(file, "SmartCrop.zip");
+      download(file, "Cropperoni.zip");
       zipBuffer.downloaded();
     }
     journal?.finish();

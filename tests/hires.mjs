@@ -11,7 +11,7 @@ import { once } from "node:events";
 // Use real disk-backed JPEG files. Hash the inputs and check every downloaded crop.
 const [
   dir,
-  html = "SmartCrop.html",
+  html = "Cropperoni.html",
   count = "1000",
   minMP = "0",
   maxMP = "Infinity",
@@ -206,7 +206,7 @@ async function benchmark(decoration, method) {
           thickness: 32,
           color: "#00ff80",
           watermark: decoration !== "border",
-          caption: "SmartCrop",
+          caption: "Cropperoni",
           ink: "#ff00ff",
           size: 84,
           position: "Bottom right",
@@ -240,7 +240,7 @@ async function benchmark(decoration, method) {
       }
       const size = (w, h) => ({ enabled: true, w, h, min: 0, preset: "" });
       localStorage.setItem(
-        "smartcrop-v2",
+        "cropperoni-v2",
         JSON.stringify({
           ...overlay,
           Portrait: size(1080, 2340),
@@ -259,7 +259,7 @@ async function benchmark(decoration, method) {
         window.showDirectoryPicker = () => navigator.storage.getDirectory();
         window.showSaveFilePicker = async () =>
           (await navigator.storage.getDirectory()).getFileHandle(
-            "SmartCrop.zip",
+            "Cropperoni.zip",
             { create: true },
           );
       });
@@ -483,7 +483,7 @@ async function benchmark(decoration, method) {
         const file = await (
           await (
             await navigator.storage.getDirectory()
-          ).getFileHandle("SmartCrop.zip")
+          ).getFileHandle("Cropperoni.zip")
         ).getFile();
         const link = document.createElement("a");
         link.href = URL.createObjectURL(file);
@@ -517,7 +517,7 @@ async function benchmark(decoration, method) {
         return out;
       });
       assert.equal(
-        await page.evaluate(() => localStorage.getItem("smartcrop-folder-v1")),
+        await page.evaluate(() => localStorage.getItem("cropperoni-folder-v1")),
         null,
       );
     } else if (method === "files") {

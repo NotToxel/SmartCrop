@@ -237,7 +237,7 @@ const topics = [
       ],
       [
         "Why does AI upscale show Browser?",
-        "AI runs only when the crop needs enlarging. SmartCrop uses the browser for reductions.",
+        "AI runs only when the crop needs enlarging. Cropperoni uses the browser for reductions.",
       ],
     ],
   },
@@ -290,7 +290,7 @@ const topics = [
     ],
     questions: [
       [
-        "Does SmartCrop upload my photos?",
+        "Does Cropperoni upload my photos?",
         "Processing stays on this device. The browser remembers settings after a refresh. Photos, crop edits and uploaded logos disappear when you reload.",
       ],
       [
@@ -299,7 +299,7 @@ const topics = [
       ],
       [
         "How do I resume a folder export?",
-        "Use the same browser, photos, order and settings. Reapply any custom edits and logo after a reload. Choose Resume folder export and select the original folder. SmartCrop checks the saved files before continuing. Starting a fresh folder export replaces this progress.",
+        "Use the same browser, photos, order and settings. Reapply any custom edits and logo after a reload. Choose Resume folder export and select the original folder. Cropperoni checks the saved files before continuing. Starting a fresh folder export replaces this progress.",
       ],
       [
         "Can I keep the original capture date?",
@@ -459,7 +459,7 @@ export function Guide({
         </div>
       </div>
       <small className="environment">
-        SmartCrop v{__VERSION__} · {device.browser} · {device.os}
+        Cropperoni v{__VERSION__} · {device.browser} · {device.os}
       </small>
     </div>
   );

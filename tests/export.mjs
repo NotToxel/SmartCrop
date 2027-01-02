@@ -38,7 +38,7 @@ try {
       },
     });
   });
-  await p.goto(new URL("../SmartCrop.html", import.meta.url).href);
+  await p.goto(new URL("../Cropperoni.html", import.meta.url).href);
   const btn = (name) =>
     p.getByRole("button", { name, exact: typeof name === "string" });
   const click = async (name) => btn(name).click();

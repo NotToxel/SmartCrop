@@ -9,11 +9,11 @@ try {
   page.on("pageerror", (e) => errors.push(e.message));
 
   await page.route("http://localhost/test", (r) =>
-    r.fulfill({ path: "SmartCrop.html", contentType: "text/html" }),
+    r.fulfill({ path: "Cropperoni.html", contentType: "text/html" }),
   );
   await page.addInitScript(() => {
     localStorage.setItem(
-      "smartcrop-v2",
+      "cropperoni-v2",
       JSON.stringify({
         scanFaces: false,
         rename: true,
@@ -93,7 +93,7 @@ try {
   await page.getByText(/Saved to folder/).waitFor();
   assert.equal(await page.evaluate(() => window.writes), 21);
   assert.equal(
-    await page.evaluate(() => localStorage.getItem("smartcrop-folder-v1")),
+    await page.evaluate(() => localStorage.getItem("cropperoni-folder-v1")),
     null,
   );
   console.log(

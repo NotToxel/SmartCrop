@@ -3,7 +3,7 @@ import { createServer } from "node:http";
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 
-const html = readFileSync("SmartCrop.html", "utf8");
+const html = readFileSync("Cropperoni.html", "utf8");
 const cut = html.indexOf('<script type="module"');
 assert(cut > html.indexOf('id="startup"'));
 const requests = [];
@@ -27,7 +27,7 @@ try {
   page.on("pageerror", (e) => errors.push(e.message));
   await page.addInitScript(() => {
     localStorage.setItem(
-      "smartcrop-v2",
+      "cropperoni-v2",
       JSON.stringify({
         Portrait: null,
         Landscape: { h: 0 },
@@ -43,7 +43,7 @@ try {
   });
   await page.goto("http://127.0.0.1:" + server.address().port);
   await page.getByText(/Loading the editor/).waitFor();
-  const reload = page.getByRole("link", { name: "Reload SmartCrop" });
+  const reload = page.getByRole("link", { name: "Reload Cropperoni" });
   await reload.waitFor({ timeout: 16000 });
   await reload.click({ noWaitAfter: true });
   await page.waitForFunction(

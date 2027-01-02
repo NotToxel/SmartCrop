@@ -1,5 +1,5 @@
 {
-  "name": "smartcrop",
+  "name": "cropperoni",
   "version": "1.4.0",
   "description": "Offline batch photo cropping with local face detection",
   "scripts": {

@@ -9,7 +9,7 @@ try {
     viewport: { width: 1360, height: 860 },
   });
   p.setDefaultTimeout(12000);
-  await p.goto(new URL("../SmartCrop.html", import.meta.url).href);
+  await p.goto(new URL("../Cropperoni.html", import.meta.url).href);
   const click = (name) =>
     p
       .getByRole("button", { name, exact: typeof name === "string" })

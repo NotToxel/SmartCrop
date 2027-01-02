@@ -47,7 +47,7 @@ try {
     if (m.type() === "error" || m.type() === "warning")
       console.log(m.text().slice(0, 220));
   });
-  await page.goto(new URL("../SmartCrop.html", import.meta.url).href);
+  await page.goto(new URL("../Cropperoni.html", import.meta.url).href);
   await page.locator("input[type=file]").first().setInputFiles(files);
   await page
     .locator("article")

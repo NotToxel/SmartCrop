@@ -207,7 +207,7 @@ try {
       if (disableFaces)
         await p.addInitScript(() => {
           localStorage.setItem(
-            "smartcrop-v2",
+            "cropperoni-v2",
             JSON.stringify({ scanFaces: false }),
           );
         });

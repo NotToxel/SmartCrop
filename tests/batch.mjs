@@ -8,7 +8,7 @@ try {
     viewport: { width: 1360, height: 880 },
   });
   page.on("pageerror", (e) => console.log(e.message));
-  await page.goto(new URL("../SmartCrop.html", import.meta.url).href);
+  await page.goto(new URL("../Cropperoni.html", import.meta.url).href);
   const requests = [];
   page.on("request", (r) => {
     if (/^https?:/.test(r.url())) requests.push(r.url());

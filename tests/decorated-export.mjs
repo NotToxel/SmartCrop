@@ -72,7 +72,7 @@ try {
       ctx.fillRect(0, 0, 100, 80);
       ctx.clearRect(36, 25, 28, 30);
       localStorage.setItem(
-        "smartcrop-v2",
+        "cropperoni-v2",
         JSON.stringify({
           Portrait: slot(320, 400),
           Landscape: slot(640, 360),
@@ -91,7 +91,7 @@ try {
         }),
       );
     }, settings);
-    await page.goto(new URL("../SmartCrop.html", import.meta.url).href);
+    await page.goto(new URL("../Cropperoni.html", import.meta.url).href);
     await page
       .locator("input[type=file]")
       .first()

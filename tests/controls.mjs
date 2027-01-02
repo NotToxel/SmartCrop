@@ -7,7 +7,7 @@ try {
     viewport: { width: 1360, height: 880 },
   });
   page.setDefaultTimeout(6000);
-  await page.goto(new URL("../SmartCrop.html", import.meta.url).href);
+  await page.goto(new URL("../Cropperoni.html", import.meta.url).href);
   const role = (r, name) => page.getByRole(r, { name, exact: true });
   const click = (name) => role("button", name).click();
   const toggle = (name) => role("switch", name).click();

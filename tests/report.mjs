@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 const rows = JSON.parse(
   readFileSync(
-    process.argv[2] || "node_modules/.cache/smartcrop/results.json",
+    process.argv[2] || "node_modules/.cache/cropperoni/results.json",
     "utf8",
   ),
 );

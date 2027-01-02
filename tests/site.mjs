@@ -35,7 +35,7 @@ const server = createServer((req, res) => {
   else res.end(data);
 });
 await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
-const url = "http://127.0.0.1:" + server.address().port + "/SmartCrop/";
+const url = "http://127.0.0.1:" + server.address().port + "/Cropperoni/";
 const browser = await chromium.launch({ channel: "chrome", headless: true });
 try {
   const page = await browser.newPage({

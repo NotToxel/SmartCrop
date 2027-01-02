@@ -8,7 +8,7 @@ const browser = await chromium.launch({ channel: "chrome", headless: true });
 try {
   const p = await browser.newPage({ offline: true });
   await p.addInitScript(() => {
-    localStorage.setItem("smartcrop-v2", JSON.stringify({ scanFaces: false }));
+    localStorage.setItem("cropperoni-v2", JSON.stringify({ scanFaces: false }));
     const decode = window.createImageBitmap.bind(window);
     const post = Worker.prototype.postMessage;
     const gate = new Promise((resolve) => (window.release = resolve));
@@ -35,7 +35,7 @@ try {
       return post.call(this, message, ...args);
     };
   });
-  await p.goto(new URL("../SmartCrop.html", import.meta.url).href);
+  await p.goto(new URL("../Cropperoni.html", import.meta.url).href);
   const buffer = readFileSync("src/Lake.jpg");
   await p
     .locator("input[type=file]")

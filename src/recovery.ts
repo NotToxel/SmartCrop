@@ -8,7 +8,7 @@ import {
 
 // Save only digests, extension and collision suffix. Never persist a path,
 // file handle, photo, watermark, or permission to read a folder.
-const key = "smartcrop-folder-v1";
+const key = "cropperoni-folder-v1";
 type RecordData = [string, string, string, number];
 const block = 64;
 function read(i: number): RecordData[] {

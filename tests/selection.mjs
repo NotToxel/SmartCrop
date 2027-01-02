@@ -7,7 +7,7 @@ try {
     viewport: { width: 1440, height: 1000 },
   });
   p.setDefaultTimeout(7000);
-  await p.goto(new URL("../SmartCrop.html", import.meta.url).href);
+  await p.goto(new URL("../Cropperoni.html", import.meta.url).href);
   await p.getByRole("button", { name: /Try sample/ }).click();
   await p.getByRole("button", { name: /Add selected/ }).click();
   await p.locator("article").nth(4).waitFor();

@@ -14,7 +14,7 @@ try {
       console.log(m.text().slice(0, 250));
   });
   page.on("pageerror", (e) => console.error(e.message));
-  await page.goto(new URL("../SmartCrop.html", import.meta.url).href);
+  await page.goto(new URL("../Cropperoni.html", import.meta.url).href);
   await page.waitForTimeout(900);
   const body = () => page.locator("body").innerText();
   console.log((await body()).slice(0, 350));

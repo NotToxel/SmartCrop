@@ -1,6 +1,6 @@
 // Keep small downloads in memory. Once a ZIP grows large, stage the
 // remaining archive in browser-private storage with bounded write batches.
-const prefix = "smartcrop-export-";
+const prefix = "cropperoni-export-";
 const MiB = 1024 * 1024;
 
 type Scratch = {
@@ -19,9 +19,10 @@ async function scratch(): Promise<Scratch | undefined> {
     };
     if (directory.keys) {
       for await (const name of directory.keys()) {
-        const match = /^smartcrop-export-(\d{13})-[a-f0-9-]{36}\.tmp$/.exec(
-          name,
-        );
+        const match =
+          /^(?:cropperoni|smartcrop)-export-(\d{13})-[a-f0-9-]{36}\.tmp$/.exec(
+            name,
+          );
         if (match && Date.now() - Number(match[1]) > 86400000)
           await root.removeEntry(name).catch(() => {});
       }

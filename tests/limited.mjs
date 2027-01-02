@@ -19,7 +19,7 @@ try {
     Object.defineProperty(navigator, "deviceMemory", { value: 2 });
     Object.defineProperty(navigator, "hardwareConcurrency", { value: 8 });
     localStorage.setItem(
-      "smartcrop-v2",
+      "cropperoni-v2",
       JSON.stringify({
         Portrait: { w: 320, h: 400, min: 0 },
         Landscape: { w: 640, h: 360, min: 0 },
@@ -43,7 +43,7 @@ try {
       }
     };
   });
-  await page.goto(new URL("../SmartCrop.html", import.meta.url).href);
+  await page.goto(new URL("../Cropperoni.html", import.meta.url).href);
   const cdp = await page.context().newCDPSession(page);
   await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
   const input = page.locator("input[type=file]").first();

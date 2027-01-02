@@ -7,7 +7,7 @@ try {
     viewport: { width: 1360, height: 880 },
   });
   p.setDefaultTimeout(5000);
-  await p.goto(new URL("../SmartCrop.html", import.meta.url).href);
+  await p.goto(new URL("../Cropperoni.html", import.meta.url).href);
   const menu = (label) => p.getByRole("combobox", { name: label, exact: true });
   const trigger = (name) =>
     p.getByRole("button", { name: name + " preset", exact: true });

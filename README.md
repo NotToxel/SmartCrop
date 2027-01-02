@@ -1,14 +1,16 @@
-# SmartCrop
+# <img src="src/brand/favicon.svg" width="36" alt=""> Cropperoni
 
-**Crop photos with local face detection.** SmartCrop creates portrait and landscape crops for a whole folder of photos, then lets you review and export them in your browser.
+[Logo and icon ideas](docs/assets/pepperoni.png) · [More concepts](docs/assets/concepts.png)
 
-[**Open SmartCrop**](https://nottoxel.github.io/SmartCrop/) · [Download standalone HTML](https://github.com/NotToxel/SmartCrop/releases/latest/download/SmartCrop.html) · [Report an issue](https://github.com/NotToxel/SmartCrop/issues)
+**Crop photos with local face detection.** Cropperoni creates portrait and landscape crops for a whole folder of photos, then lets you review and export them in your browser.
 
-[![CI and GitHub Pages](https://github.com/NotToxel/SmartCrop/actions/workflows/pages.yml/badge.svg)](https://github.com/NotToxel/SmartCrop/actions/workflows/pages.yml)
+[**Open Cropperoni**](https://nottoxel.github.io/Cropperoni/) · [Download standalone HTML](https://github.com/NotToxel/Cropperoni/releases/latest/download/Cropperoni.html) · [Report an issue](https://github.com/NotToxel/Cropperoni/issues)
 
-![SmartCrop desktop interface](docs/assets/smartcrop-desktop.png)
+[![CI and GitHub Pages](https://github.com/NotToxel/Cropperoni/actions/workflows/pages.yml/badge.svg)](https://github.com/NotToxel/Cropperoni/actions/workflows/pages.yml)
 
-## Use SmartCrop
+![Cropperoni desktop interface](docs/assets/cropperoni-desktop.png)
+
+## Use Cropperoni
 
 Choose **Try sample photos** to see how the same picture fits a phone wallpaper and a widescreen display. Drag a crop or focus it and use the arrow keys to adjust it. Check **Kept** and **Skipped** before exporting. Filters only change the view. Use **Export selected** to save a subset. [See the selection toolbar](docs/assets/selection.png).
 
@@ -16,17 +18,17 @@ Open **Help** or press F1 to try the interactive crop example, look up shortcuts
 
 The app runs in a recent desktop version of Chrome or Edge. Add photos or a folder, choose output sizes, review the proposed crops, adjust framing where needed, then export.
 
-To make a standalone offline build, run `npm run build` and open the generated `SmartCrop.html` in a recent desktop version of Chrome or Edge. It includes the app, face model, image conversion runtime, and font in one file.
+To make a standalone offline build, run `npm run build` and open the generated `Cropperoni.html` in a recent desktop version of Chrome or Edge. It includes the app, face model, image conversion runtime, and font in one file.
 
 ## Saving large collections
 
 The export menu prioritizes **Save ZIP to disk**, then **Save to folder** if the ZIP picker is unavailable, for 500 or more kept crops. On devices reporting limited CPU or memory, the threshold is 100. Smaller selections keep the usual order. You can always choose a different supported method.
 
-**Download ZIP** starts in memory and attempts to move the archive to browser-private storage at 32 MiB. Subsequent writes are grouped in roughly 4 MiB chunks. If storage cannot be opened, the archive stays in memory. A write failure cancels the download. SmartCrop requests deletion of the temporary archive on cancellation, on failure or one minute after starting the download. If the page closes early, a temporary copy may remain until the next large ZIP export after 24 hours or until you clear site data. Allow room for both the temporary archive and the download.
+**Download ZIP** starts in memory and attempts to move the archive to browser-private storage at 32 MiB. Subsequent writes are grouped in roughly 4 MiB chunks. If storage cannot be opened, the archive stays in memory. A write failure cancels the download. Cropperoni requests deletion of the temporary archive on cancellation, on failure or one minute after starting the download. If the page closes early, a temporary copy may remain until the next large ZIP export after 24 hours or until you clear site data. Allow room for both the temporary archive and the download.
 
-SmartCrop checks for missing watermark content and oversized crops before starting an export. Available space on a chosen drive cannot be measured reliably from the browser. Allow room for the completed files and any temporary writes.
+Cropperoni checks for missing watermark content and oversized crops before starting an export. Available space on a chosen drive cannot be measured reliably from the browser. Allow room for the completed files and any temporary writes.
 
-**Save to folder** can resume the last interrupted folder export where browser storage is available. After a reload, add the same originals in the same order and restore your settings, logo and edits. Choose **Resume folder export** and select the same folder. SmartCrop checks each completed crop against its input, settings and saved bytes before continuing. It stops if a file is missing or changed. Starting a new folder export replaces the checkpoint. ZIP downloads cannot be resumed.
+**Save to folder** can resume the last interrupted folder export where browser storage is available. After a reload, add the same originals in the same order and restore your settings, logo and edits. Choose **Resume folder export** and select the same folder. Cropperoni checks each completed crop against its input, settings and saved bytes before continuing. It stops if a file is missing or changed. Starting a new folder export replaces the checkpoint. ZIP downloads cannot be resumed.
 
 The checkpoint contains checksums, extensions and numeric suffixes in local browser storage. It contains no photo data, filenames or folder permissions. Completion clears it. Use the same browser and site or standalone file. Clearing site data removes recovery information.
 
@@ -48,7 +50,7 @@ In **Rename files**, choose a pattern and insert fields at the cursor. Add liter
 
 Export shows progress for the kept crops. For 20 or more crops, the progress window estimates throughput and time remaining after the first few saves. Canceling a ZIP discards it before download. Canceling a folder or individual export leaves previously written files or download requests in place. Check the browser’s Downloads view for transfer status.
 
-For large JPEG exports, choose **Browser** resizing and **Save to folder** where available. This writes each result directly and avoids holding a ZIP until the download starts. Exports of at least 20 crops can process multiple JPEGs in the background. SmartCrop starts with up to four workers, adjusts concurrency using source dimensions, available hardware hints and page responsiveness, and can use up to six workers. Individual downloads use up to two workers and space browser requests at least 125 ms apart. Each worker handles both sizes together. This path supports JPEG originals up to 32 MP and JPEG outputs up to 5 MP each, including borders, text or image watermarks and optional metadata. Rotated and tiled watermarks work too. Other formats, larger sizes, background removal and other resize engines use the standard renderer.
+For large JPEG exports, choose **Browser** resizing and **Save to folder** where available. This writes each result directly and avoids holding a ZIP until the download starts. Exports of at least 20 crops can process multiple JPEGs in the background. Cropperoni starts with up to four workers, adjusts concurrency using source dimensions, available hardware hints and page responsiveness, and can use up to six workers. Individual downloads use up to two workers and space browser requests at least 125 ms apart. Each worker handles both sizes together. This path supports JPEG originals up to 32 MP and JPEG outputs up to 5 MP each, including borders, text or image watermarks and optional metadata. Rotated and tiled watermarks work too. Other formats, larger sizes, background removal and other resize engines use the standard renderer.
 
 ## Features
 
@@ -57,7 +59,7 @@ For large JPEG exports, choose **Browser** resizing and **Save to folder** where
 - Review and edit results while photos are processing. Pause, resume, cancel, filter, and export kept crops.
 - Export JPEG, PNG, or WebP with quality, watermark, border, and filename settings. Save to a folder where the browser supports it, or download a ZIP.
 - Open common image formats through the browser and local WebAssembly decoders, including HEIC/HEIF and TIFF where supported by the bundled decoder.
-- Keep photo processing in the browser. SmartCrop has no application server and does not upload photos.
+- Keep photo processing in the browser. Cropperoni has no application server and does not upload photos.
 
 ## Output tools
 
@@ -108,7 +110,7 @@ Useful commands:
 
 ```sh
 npm test          # crop geometry and naming tests
-npm run build     # type-check and create dist/index.html plus SmartCrop.html
+npm run build     # type-check and create dist/index.html plus Cropperoni.html
 node tests/editor.mjs # drag handles, toolbar, navigation and field insertion
 node tests/offcentre.mjs # off-centre subject positions
 node tests/watermark.mjs # logo cutout, color wheel and manual placement
@@ -147,7 +149,7 @@ npm run formats   # conversion and ZIP export; downloads a fixture unless HEIC_F
 npm run format    # format source and tests with Prettier
 ```
 
-Deploy the entire `dist/` directory to GitHub Pages. The hosted page loads same-origin processing tools as needed over HTTPS and checks the SHA-256 digest of each downloaded component. Models and runtimes are reused within the page. Use `SmartCrop.html` for fully offline use. It embeds the processing tools and all samples.
+Deploy the entire `dist/` directory to GitHub Pages. The hosted page loads same-origin processing tools as needed over HTTPS and checks the SHA-256 digest of each downloaded component. Models and runtimes are reused within the page. Use `Cropperoni.html` for fully offline use. It embeds the processing tools and all samples.
 
 ## GitHub Pages deployment
 
@@ -173,7 +175,7 @@ The workflow also supports manual runs from **Actions → CI and GitHub Pages �
 
 ## Credits and licenses
 
-SmartCrop is distributed under the [Apache License 2.0](Apache-2.0.txt). Third party notices are embedded in the standalone HTML release. The detector uses [YuNet](https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet); image decoding uses [Magick WASM](https://github.com/dlemstra/magick-wasm); inference uses [ONNX Runtime Web](https://github.com/microsoft/onnxruntime). The starter and off-centre photographs are from Unsplash and are covered by the [Unsplash License](https://unsplash.com/license). The [additional sample credits](src/samples/credits.txt) identify the ten scikit-image examples.
+Cropperoni is distributed under the [Apache License 2.0](Apache-2.0.txt). Third party notices are embedded in the standalone HTML release. The detector uses [YuNet](https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet); image decoding uses [Magick WASM](https://github.com/dlemstra/magick-wasm); inference uses [ONNX Runtime Web](https://github.com/microsoft/onnxruntime). The starter and off-centre photographs are from Unsplash and are covered by the [Unsplash License](https://unsplash.com/license). The [additional sample credits](src/samples/credits.txt) identify the ten scikit-image examples.
 
 [Pica](https://github.com/nodeca/pica) provides Magic Kernel Sharp. The bundled Apache 2.0 models include [MediaPipe Selfie Segmentation](https://huggingface.co/onnx-community/mediapipe_selfie_segmentation), [U²-Net small](https://github.com/xuebinqin/U-2-Net) from [rembg](https://github.com/danielgatis/rembg/releases/download/v0.0.0/u2netp.onnx) and [super-resolution-10](https://huggingface.co/onnxmodelzoo/super-resolution-10) from ONNX Model Zoo.
 

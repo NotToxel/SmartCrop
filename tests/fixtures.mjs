@@ -3,7 +3,7 @@ const files =
   "banana1.bmp banana2.bmp banana3.bmp book.bmp bool.jpg bush.jpg ceramic.bmp cross.jpg doll.bmp elefant.bmp flower.jpg fullmoon.bmp grave.jpg llama.bmp memorial.jpg music.JPG person1.jpg person2.bmp person3.jpg person4.jpg person5.jpg person6.jpg person7.jpg person8.bmp scissors.JPG sheep.jpg stone1.JPG stone2.JPG teddy.jpg tennis.jpg".split(
     " ",
   );
-export const fixtures = "node_modules/.cache/smartcrop/";
+export const fixtures = "node_modules/.cache/cropperoni/";
 mkdirSync(fixtures, { recursive: true });
 const queue = files.flatMap((f) => [
   "data_GT/" + f,
