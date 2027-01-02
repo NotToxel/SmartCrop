@@ -284,7 +284,7 @@ const topics = [
       [
         "Save files",
         device.folder
-          ? "For large collections, choose Save to folder or Save ZIP to disk where available. Download ZIP keeps the archive in memory."
+          ? "For large collections, choose Save to folder or Save ZIP to disk where available. Download ZIP can use temporary browser storage for larger archives."
           : "Download ZIP groups files by size. If the archive would exceed 4 GB, export smaller selections.",
       ],
     ],

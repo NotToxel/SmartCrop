@@ -20,6 +20,10 @@ To make a standalone offline build, run `npm run build` and open the generated `
 
 ## Saving large collections
 
+The export menu prioritizes **Save ZIP to disk**, then **Save to folder** if the ZIP picker is unavailable, for 500 or more kept crops. On devices reporting limited CPU or memory, the threshold is 100. Smaller selections keep the usual order. You can always choose a different supported method.
+
+**Download ZIP** starts in memory and attempts to move the archive to browser-private storage at 32 MiB. Subsequent writes are grouped in roughly 4 MiB chunks. If storage cannot be opened, the archive stays in memory. A write failure cancels the download. SmartCrop requests deletion of the temporary archive on cancellation, on failure or one minute after starting the download. If the page closes early, a temporary copy may remain until the next large ZIP export after 24 hours or until you clear site data. Allow room for both the temporary archive and the download.
+
 SmartCrop checks for missing watermark content and oversized crops before starting an export. Available space on a chosen drive cannot be measured reliably from the browser. Allow room for the completed files and any temporary writes.
 
 **Save to folder** can resume the last interrupted folder export where browser storage is available. After a reload, add the same originals in the same order and restore your settings, logo and edits. Choose **Resume folder export** and select the same folder. SmartCrop checks each completed crop against its input, settings and saved bytes before continuing. It stops if a file is missing or changed. Starting a new folder export replaces the checkpoint. ZIP downloads cannot be resumed.
@@ -44,7 +48,7 @@ In **Rename files**, choose a pattern and insert fields at the cursor. Add liter
 
 Export shows progress for the kept crops. For 20 or more crops, the progress window estimates throughput and time remaining after the first few saves. Canceling a ZIP discards it before download. Canceling a folder or individual export leaves previously written files or download requests in place. Check the browser’s Downloads view for transfer status.
 
-For large JPEG exports, choose **Browser** resizing and **Save to folder** where available. This writes each result directly and avoids holding a ZIP until the download starts. Both ZIP and folder exports of at least 20 crops can process multiple JPEGs in the background. SmartCrop chooses one to four workers based on device capacity and handles both sizes together. This path supports JPEG originals up to 32 MP and JPEG outputs up to 5 MP each, including borders, text or image watermarks and optional metadata. Rotated and tiled watermarks work too. Other formats, larger sizes, background removal and other resize engines use the standard renderer.
+For large JPEG exports, choose **Browser** resizing and **Save to folder** where available. This writes each result directly and avoids holding a ZIP until the download starts. Exports of at least 20 crops can process multiple JPEGs in the background. SmartCrop starts with up to four workers, adjusts concurrency using source dimensions, available hardware hints and page responsiveness, and can use up to six workers. Individual downloads use up to two workers and space browser requests at least 125 ms apart. Each worker handles both sizes together. This path supports JPEG originals up to 32 MP and JPEG outputs up to 5 MP each, including borders, text or image watermarks and optional metadata. Rotated and tiled watermarks work too. Other formats, larger sizes, background removal and other resize engines use the standard renderer.
 
 ## Features
 
@@ -125,6 +129,8 @@ node tests/cancel-ai.mjs # cancel a stalled background removal and retry export
 node tests/decorated-export.mjs # compare watermarks and borders across ZIP, folder, fallback and preview
 node tests/jpeg-worker.mjs # compare JPEG encoding with the fallback path
 node tests/scan-order.mjs # first visible photos when decodes finish out of order
+node tests/individual.mjs # download pacing, file parity and cancellation
+node tests/export-advice.mjs # recommendations on desktop and constrained devices
 node tests/hires.mjs /path/to/photos # full export with 1,000 distinct JPEGs and Python Pillow
 node tests/guide.mjs # interactive help at desktop and phone widths
 node tests/order.mjs # gallery sorting and selection order

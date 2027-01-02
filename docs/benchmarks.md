@@ -336,3 +336,33 @@ The first pass used Playwright's default off-the-record contexts. OPFS writes in
 - **Individual downloads** had the smallest sampled peak but took 6.8–7.2 times as long as Download ZIP in the same first pass. The 1,999 intentional 220 ms delays alone account for about 440 seconds per run. The individual path did not use the paired export pool. Browser permissions can also interrupt multiple downloads.
 
 All 28,000 outputs passed verification. Across all seven runs for each watermark, the JPEG manifests matched byte for byte. The text runs produced 880,282,006 bytes of JPEG data each and the logo runs produced 868,749,702 bytes each. All 12 bulk runs returned exactly 2,000 completed worker crops. The page JavaScript heap after garbage collection was 33–34 MB across all runs, which excludes most of the image, browser and archive memory.
+
+## Adaptive exports in the v1.4.0 development build
+
+[Raw results](adaptive-exports.json) and [earlier comparison](export-methods.json)
+
+Build 2e9074f processed the same ordered set of 1,000 unique 12–24 MP JPEGs as 3793c70. Each run exported 2,000 JPEGs at quality 90 with a 32 px border and a bottom-right text or transparent PNG watermark. All 16,000 files matched the earlier SHA-256 manifests byte for byte. Times exclude scanning and verification.
+
+| Destination | Mark | Earlier seconds | New seconds | Earlier peak MB | New peak MB |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Folder | Text | 111.0 | 142.3 | 2070 | 2180 |
+| Folder | Logo | 128.9 | 115.1 | 2099 | 2208 |
+| ZIP64 to disk | Text | 119.1 | 245.6 | 2070 | 2151 |
+| ZIP64 to disk | Logo | 116.6 | 133.4 | 2137 | 2261 |
+| Download ZIP | Text | 127.8 | 117.5 | 2872 | 2246 |
+| Download ZIP | Logo | 139.5 | 141.9 | 2816 | 2261 |
+| Individual | Text | 764.6 | 262.3 | 1671 | 1972 |
+| Individual | Logo | 812.2 | 256.8 | 1648 | 1953 |
+
+We used fresh persistent profiles in offline headless Chrome 159 on Windows with an i5-12600KF and 32 GB RAM. Earlier individual runs used private profiles. Peak memory sums sampled Chrome process working sets and may count shared pages twice.
+
+Individual downloads took 66–68% less time with two workers and overlapping download delays, at a cost of about 300 MB more peak memory. The 95th percentile interval for a 50 ms page timer fell from 90–100 ms to 54–55 ms. Temporary browser storage reduced regular ZIP peak memory by 20–22%.
+
+Direct saves varied with system load. CPU usage reached 100% during the 245.6 s run. In four alternating-order checks on 150 photos (earlier, new, new, earlier), text ZIP64 took 19.5, 15.7, 14.7 and 16.8 seconds. We repeated both text direct saves with all 1,000 photos and verified all 8,000 additional files.
+
+| Full repeat | Earlier seconds | New seconds | Earlier peak MB | New peak MB |
+| --- | ---: | ---: | ---: | ---: |
+| ZIP64 to disk | 111.0 | 75.4 | 2153 | 2282 |
+| Folder | 102.1 | 73.7 | 2052 | 2283 |
+
+The repeat shows a speed benefit at higher memory use on this machine. The spread across runs makes a general speed estimate for direct saves unreliable.
